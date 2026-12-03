@@ -1,12 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
 using WorkoutTracker.Shared.Dtos;
 
 namespace WorkoutTracker.IntegrationTests;
 
-public class HealthEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public class HealthEndpointTests(TestAppFactory factory)
+    : IClassFixture<TestAppFactory>
 {
     [Fact]
     public async Task GetHealth_ReturnsHealthy()

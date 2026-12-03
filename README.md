@@ -67,8 +67,28 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 ```bash
 dotnet build WorkoutTracker.slnx
 dotnet test WorkoutTracker.slnx
-dotnet run --project src/WorkoutTracker.Api
 ```
+
+The tests create and delete their own temporary SQLite files, so they need no setup.
+
+To run the app, set the database connection string in an environment variable. It is never stored in the repository. The app stops at startup with an error if it is missing.
+
+```bash
+ConnectionStrings__Default="Data Source=workouttracker.db" dotnet run --project src/WorkoutTracker.Api
+```
+
+The database file is created in `src/WorkoutTracker.Api/` and is ignored by Git. The app applies any pending database migrations when it starts.
+
+### Database migrations
+
+The `dotnet ef` tool is pinned in `dotnet-tools.json`. To add a migration after changing the models:
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <Name> --project src/WorkoutTracker.Api --output-dir Data/Migrations
+```
+
+Schema changes need the maintainer's approval before they are merged.
 
 ## Testing
 
