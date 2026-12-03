@@ -22,12 +22,17 @@ namespace WorkoutTracker.Api.Services;
 /// the first exercise on the day with the same library exercise.</item>
 /// <item>"Sets done" counts at most the planned sets of each exercise, so an
 /// extra set never shows more than the total.</item>
+/// <item>Before the first set of an exercise today, it gets a weight
+/// suggestion when last time hit every rep, or is marked "missed reps" when it
+/// didn't (<see cref="WeightSuggestionRules"/>). After a set is logged neither
+/// shows, so the user is asked at most once per workout.</item>
 /// </list>
 /// </remarks>
 public sealed class TodayService(
     IWorkoutPlanRepository plans,
     IExerciseRepository exercises,
     IWorkoutLogRepository workoutLog,
+    IUserSettingsRepository settings,
     ICurrentUser currentUser,
     IUserClock clock)
 {
@@ -85,29 +90,46 @@ public sealed class TodayService(
 
         var library = (await exercises.GetByIdsAsync(exerciseIds, cancellationToken)).ToDictionary(e => e.Id);
         var loggedToday = await workoutLog.GetSetsOnAsync(userId, today, cancellationToken);
-        var lastTime = (await workoutLog.GetLastTimeAsync(userId, exerciseIds, today, cancellationToken))
-            .ToDictionary(p => p.ExerciseId);
+        var history = (await workoutLog.GetRecentAsync(
+                userId, exerciseIds, today, WeightSuggestionRules.SessionsNeeded, cancellationToken))
+            .GroupBy(p => p.ExerciseId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(p => p.Date).ToList());
+        var unit = (await settings.GetAsync(userId, cancellationToken))?.WeightUnit ?? WeightUnit.Lb;
 
         var setsByPlannedExercise = AssignLoggedSets(planned, loggedToday);
 
         var dtos = planned.Select(e =>
         {
             var exercise = library.GetValueOrDefault(e.ExerciseId);
-            var past = lastTime.GetValueOrDefault(e.ExerciseId);
+            var sessions = history.GetValueOrDefault(e.ExerciseId) ?? [];
+            var past = sessions.FirstOrDefault();
+            var equipment = (exercise?.Equipment ?? []).Select(x => x.Equipment).Order().ToList();
+            var mainMuscle = exercise?.MuscleGroup ?? default;
+            var targetReps = SetRules.PrescribedReps(plan.Focus, e.Reps);
+            var loggedSets = setsByPlannedExercise[e.Id];
+            var before = loggedSets.Count == 0 && past is not null;
+            var suggestion = before
+                ? WeightSuggestionRules.Suggest(
+                    [.. sessions.Select(p => (IReadOnlyCollection<SetLog>)p.Sets)], e.Sets, targetReps, equipment, mainMuscle, unit)
+                : null;
+            var weightLb = e.WeightLb
+                ?? (past is null || !EquipmentNeeds.UsesWeight(equipment) ? null : WeightSuggestionRules.WorkingWeightLb([.. past.Sets]));
             return new TodayExerciseDto(
                 e.Id,
                 e.ExerciseId,
                 exercise?.Name ?? "Unknown exercise",
-                [.. (exercise?.Equipment ?? []).Select(x => x.Equipment).Order()],
-                exercise?.MuscleGroup ?? default,
+                equipment,
+                mainMuscle,
                 [.. (exercise?.HelperMuscles ?? []).Select(h => h.MuscleGroup).Order()],
                 e.Order,
                 e.Sets,
                 e.Reps,
-                SetRules.PrescribedReps(plan.Focus, e.Reps),
-                e.WeightLb,
+                targetReps,
+                weightLb,
                 past is null ? null : new LastTimeDto(past.Date, [.. past.Sets.Select(ToDto)]),
-                [.. setsByPlannedExercise[e.Id].Select(ToDto)]);
+                [.. loggedSets.Select(ToDto)],
+                suggestion,
+                before && !WeightSuggestionRules.HitEveryRep([.. past!.Sets], e.Sets, targetReps));
         }).ToList();
 
         var setsTotal = dtos.Sum(e => e.Sets);

@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-03, after #20 added one-click set logging and turned on journey steps 4, 5, 7, 13 and 14 (and the set checks in 9, 12 and 16), plus the browser test that logs a set. Just before that, #41 let an exercise need several pieces of equipment (for example a barbell and a bench), added the Bench, Squat rack and Pull-up bar choices, and added 11 exercises._
+_Last updated: 2026-12-03, after #27 added weight suggestions and turned on journey steps 10 and 11 (and the week 2 Monday check in step 14), plus the browser test that accepts a suggestion. With that, every step of the main journey is tested. Before that, #20 added one-click set logging, and #41 let an exercise need several pieces of equipment (for example a barbell and a bench), added the Bench, Squat rack and Pull-up bar choices, and added 11 exercises._
 
 ## How the tests run
 
@@ -31,22 +31,22 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 | 7 | Wednesday and Friday go the same way, except one exercise falls short on reps | ✅ Yes |
 | 8 | They log out | ✅ Yes |
 | 9 | On Monday of week 2 they log back in, and their settings, plan and every set from week 1 are still there, unchanged | ✅ Yes |
-| 10 | The app suggests heavier weights where they hit every rep. They take the bigger step on one exercise, keep the same weight on another, and type their own weight on a third. The exercise where they fell short gets no suggestion | ⏳ Waiting for weight suggestions (#27) |
-| 11 | They log Monday at the new weights | ⏳ Waiting for #27 |
+| 10 | The app suggests heavier weights where they hit every rep (20 → 22.5 or 25 lb; in kilograms, round numbers like 11 or 12.5 kg; bodyweight exercises suggest 1 or 2 more reps). They take the bigger step on one exercise, keep the same weight on another, and type their own weight on a third. The exercise where they fell short gets no suggestion and keeps its weight | ✅ Yes |
+| 11 | They log Monday at the new weights | ✅ Yes |
 | 12 | They switch between pounds and kilograms and back, and nothing changes or drifts, including their logged weights | ✅ Yes |
 | 13 | They log Wednesday | ✅ Yes |
-| 14 | After Wednesday's workout they switch to a strength plan. It starts the next day, and everything they already did stays the same (Monday of week 2 is checked once #27 logs it) | ✅ Yes |
+| 14 | After Wednesday's workout they switch to a strength plan. It starts the next day, and everything they already did stays the same, including Monday of week 2 | ✅ Yes |
 | 15 | On a morning when they haven't trained yet, a new plan starts that same day | ✅ Yes |
 | 16 | A second user who signed up at the same time can't see or change any of the first user's things: settings, plans and logged sets (they can't read, edit, delete or reuse them, or log onto the first user's plan) | ✅ Yes |
 
-**In the browser**, a shorter version runs today:
+**In the browser**, a shorter version runs:
 
 - Sign up, switch to kilograms and kilometers, reload the page, log out, log back in, and the choice is still there.
 - Sign up, open **Plan** from the menu, pick building muscle, Monday/Wednesday/Friday and dumbbells, and create the plan. It starts today with 4 sets of 8–12, and it's still there after a reload.
 - Sign up and the home page says there's no plan yet, with a link to create one. Create a muscle plan that trains today, go back to the home page, and it shows today's full-body workout: 5 exercise cards at 4 sets of 8–12, about 45 minutes, and "0 of 20 sets done". Bodyweight exercises (like push-ups) show only sets and reps; exercises that lift a weight say "no weight yet".
 - On an exercise with no weight yet, the log button stays off until a starting weight is typed. Type 20 lb and log a set with one click: it shows as 12 reps at 20 lb, and the page says "1 of 20 sets done". It's still logged after a reload, and after logging out and back in. Editing it to 10 reps shows the change, and deleting it brings the count back to 0.
 
-The last part of the browser version (accept a weight suggestion) is written down and waits for #27.
+- On a later day, an exercise done two days earlier at 4 sets of 12 at 20 lb (every rep) shows "Ready to go up?" with 22.5 lb, 25 lb, "Stay at 20 lb" and "Other…". Other… starts at 20 and refuses 0. Picking 25 lb makes it today's weight: the next set logs at 25 lb with one click, and the suggestion doesn't come back, even after a reload.
 
 ## Accounts and signing in
 
@@ -87,7 +87,7 @@ On today's workout, each exercise has a button that logs the next set with one c
 
 - **One click logs the set as planned:** the top of the rep range (12 for 8–12) and the weight shown. Each set is saved on its own.
 - **The weight and reps can be changed first.** A set is marked as "adjusted" when its reps aren't the planned reps, or when the plan has a weight and the set's weight is different. The very first weight you type for an exercise (when the plan has none yet) is a starting weight, not an adjustment.
-- **The weight offered** is the one you last logged today, otherwise the plan's weight, otherwise last time's. With none, you type a starting weight in your own unit before you can log.
+- **The weight offered** is the one you last logged today, otherwise the one picked on the weight suggestion, otherwise the plan's weight, otherwise last time's. With none, you type a starting weight in your own unit before you can log.
 - **Weights are typed in your unit** (pounds or kilograms) and stored in pounds. A weight you leave as shown keeps its exact stored value, so nothing drifts.
 - **Exercises that lift only your body never take a weight.** That includes ones that need only a bench, squat rack or pull-up bar, like pull-ups. Exercises that lift a weight always need one. Reps must be between 1 and 1,000, and weights more than 0 and at most 2,000 lb.
 - **Only exercises on today's workout can be logged.** An exercise from another day, or one that isn't on your plan, is refused.
@@ -96,6 +96,22 @@ On today's workout, each exercise has a button that logs the next set with one c
 - **A logged set can be edited** (its reps and weight). Whether it counts as adjusted is worked out again.
 - **A logged set can be deleted.** It stops counting straight away, but is kept in the database marked as deleted. Deleting it twice is harmless, and a deleted set can't be edited.
 - **Sets from any earlier day can be read back** by their owner, for example to check last week's workout.
+
+## Weight suggestions
+
+When you start an exercise, the app suggests going up if you're ready. The rules are fixed (no AI), and they use only your own logged sets.
+
+- **A suggestion appears only when, last time, you hit every rep in every set**, counting the top of the range (12 for 8–12, 20 for 15–20). Doing fewer sets than planned, or any set below the top, means no suggestion.
+- **When you fell short,** there's no suggestion, just a note with last time's sets and "Same weight today", and the weight stays the same.
+- **The choice** is a small step, a bigger step, "Stay" (last time's weight) or "Other…" (type any weight). Whatever you pick becomes today's weight for that exercise, and you can still change it on any set.
+- **Step sizes depend on the equipment:** dumbbells and kettlebells +2.5 or +5 lb; a barbell +5 or +10 lb for upper body and +10 or +20 lb for legs, hips and lower back; machines, cables and bands +5 or +10 lb. When an exercise needs several things, the barbell decides first, then dumbbells or kettlebells, then machines; a bench, rack or pull-up bar never does.
+- **In kilograms the steps are 1, 2.5, 5 or 10 kg**, and the buttons always show round numbers (for example 10 kg → 11 or 12.5 kg), not converted pounds.
+- **Bodyweight exercises** suggest 1 or 2 more reps per set instead, and "Other…" takes reps.
+- **After 3 "Stay" answers in a row** (every rep hit, but the weight didn't go up), the card becomes a quieter line, "You've hit your reps 3 times. Go up whenever you're ready", which still has "Other…". Going up starts the count again.
+- **"Other…"** accepts any weight above 0 up to 2,000 lb (907.1 kg), in your own unit, and refuses 0, negative numbers and anything heavier. A weight typed in kilograms is stored as its exact value in pounds.
+- **You're asked at most once per exercise per workout:** after the first set of an exercise is logged today, the suggestion is gone.
+- **Exercises done before show last time's weight** as the target, instead of "no weight yet".
+- **Each user's suggestions come only from their own sets.** Another user's heavier sets on the same exercise never change yours.
 
 ## Units: pounds and kilograms, miles and kilometers
 
@@ -170,7 +186,7 @@ Every pull request also builds the real Docker image, starts it with an empty da
 
 These features aren't built yet, so they have no tests. Each one will add its tests and update this page:
 
-- Weight suggestions (#27). Today's workout tests log today's sets through the app, but sets on earlier days are still put straight into the database, because the app only logs sets for today
+- Logging sets on earlier days. The app only logs sets for today, so the tests for today's workout and weight suggestions put earlier workouts straight into the database
 - The "workout finished" summary (total sets, total weight lifted, personal bests)
 - Cardio logging (#22), progress history and streaks (#23)
 - Submitting your own exercises for review (#24) and logging offline (#25)

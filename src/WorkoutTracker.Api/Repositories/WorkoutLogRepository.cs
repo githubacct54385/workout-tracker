@@ -18,11 +18,16 @@ public interface IWorkoutLogRepository
 
     /// <summary>
     /// For each of these exercises, the sets (not deleted) from the user's most
-    /// recent session before a date that has a set of it. Exercises the user
-    /// has never done before that date are left out.
+    /// recent sessions before a date that have a set of it: at most
+    /// <paramref name="sessionsPerExercise"/> sessions each, most recent first.
+    /// Exercises the user has never done before that date are left out.
     /// </summary>
-    Task<List<PastSets>> GetLastTimeAsync(
-        Guid userId, IReadOnlyCollection<Guid> exerciseIds, DateOnly before, CancellationToken cancellationToken);
+    Task<List<PastSets>> GetRecentAsync(
+        Guid userId,
+        IReadOnlyCollection<Guid> exerciseIds,
+        DateOnly before,
+        int sessionsPerExercise,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// The user's set with this ID (deleted or not) and its session's date,
@@ -75,10 +80,14 @@ public sealed class WorkoutLogRepository(AppDbContext db) : IWorkoutLogRepositor
             .ThenBy(l => l.SetNumber)
             .ToListAsync(cancellationToken);
 
-    public async Task<List<PastSets>> GetLastTimeAsync(
-        Guid userId, IReadOnlyCollection<Guid> exerciseIds, DateOnly before, CancellationToken cancellationToken)
+    public async Task<List<PastSets>> GetRecentAsync(
+        Guid userId,
+        IReadOnlyCollection<Guid> exerciseIds,
+        DateOnly before,
+        int sessionsPerExercise,
+        CancellationToken cancellationToken)
     {
-        if (exerciseIds.Count == 0)
+        if (exerciseIds.Count == 0 || sessionsPerExercise < 1)
         {
             return [];
         }
@@ -86,31 +95,36 @@ public sealed class WorkoutLogRepository(AppDbContext db) : IWorkoutLogRepositor
         var earlier = SetsWithDate(userId)
             .Where(x => x.Date < before && exerciseIds.Contains(x.Set.ExerciseId));
 
-        var latest = await earlier
-            .GroupBy(x => x.Set.ExerciseId)
-            .Select(g => new { ExerciseId = g.Key, Date = g.Max(x => x.Date) })
+        // Which days each exercise was done on (small: one row per exercise per day).
+        var days = await earlier
+            .Select(x => new { x.Set.ExerciseId, x.Date })
+            .Distinct()
             .ToListAsync(cancellationToken);
-        if (latest.Count == 0)
+        var recent = days
+            .GroupBy(d => d.ExerciseId)
+            .Select(g => (ExerciseId: g.Key, Dates: g.Select(d => d.Date).OrderDescending().Take(sessionsPerExercise).ToList()))
+            .ToList();
+        if (recent.Count == 0)
         {
             return [];
         }
 
-        var dates = latest.Select(l => l.Date).Distinct().ToList();
+        var dates = recent.SelectMany(r => r.Dates).Distinct().ToList();
         var candidates = await earlier
             .Where(x => dates.Contains(x.Date))
             .ToListAsync(cancellationToken);
 
         return
         [
-            .. latest.Select(l => new PastSets(
-                l.ExerciseId,
-                l.Date,
+            .. recent.SelectMany(r => r.Dates.Select(date => new PastSets(
+                r.ExerciseId,
+                date,
                 [
                     .. candidates
-                        .Where(x => x.Set.ExerciseId == l.ExerciseId && x.Date == l.Date)
+                        .Where(x => x.Set.ExerciseId == r.ExerciseId && x.Date == date)
                         .Select(x => x.Set)
                         .OrderBy(s => s.SetNumber),
-                ])),
+                ]))),
         ];
     }
 
