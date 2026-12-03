@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-03, after #18 (create and regenerate a plan)._
+_Last updated: 2026-12-03, after #36 turned on the plan steps of the journey._
 
 ## How the tests run
 
@@ -23,23 +23,28 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 | Step | What happens | Tested yet? |
 |---|---|---|
 | 1 | A new user signs up and picks pounds or kilograms | ✅ Yes |
-| 2 | On Monday they create their plan, and it starts that day | ⏳ Not yet (#18 is built; the test is being turned on) |
+| 2 | On Monday they create their plan, and it starts that day | ✅ Yes |
 | 3 | Today's workout is a full-body day: 5 exercises, 4 sets of 8–12, no weights yet | ⏳ Waiting for "today's workout" (#19) |
 | 4 | They enter a starting weight and log every set with one click | ⏳ Waiting for set logging (#20) |
 | 5 | The day shows all 20 of 20 sets done | ⏳ Waiting for #20 |
 | 6 | Tuesday is a rest day | ⏳ Waiting for #19 |
 | 7 | Wednesday and Friday go the same way, except one exercise falls short on reps | ⏳ Waiting for #20 |
 | 8 | They log out | ✅ Yes |
-| 9 | On Monday of week 2 they log back in, and their settings are still there (their plan and logged sets are checked once those features are on) | ✅ Partly |
+| 9 | On Monday of week 2 they log back in, and their settings and plan are still there (logged sets are checked once set logging is on) | ✅ Partly |
 | 10 | The app suggests heavier weights where they hit every rep. They take the bigger step on one exercise, keep the same weight on another, and type their own weight on a third. The exercise where they fell short gets no suggestion | ⏳ Waiting for weight suggestions (#27) |
 | 11 | They log Monday at the new weights | ⏳ Waiting for #27 |
 | 12 | They switch between pounds and kilograms and back, and nothing changes or drifts (checked for weights once sets exist) | ✅ Partly |
 | 13 | They log Wednesday | ⏳ Waiting for #20 |
 | 14 | After Wednesday's workout they switch to a strength plan. It starts the next day, and everything they already did stays the same | ⏳ Waiting for #20 |
-| 15 | On a morning when they haven't trained yet, a new plan starts that same day | ⏳ Not yet (#18 is built; the test is being turned on) |
-| 16 | A second user who signed up at the same time can't see or change any of the first user's things (settings today; plans and sets once those are on) | ✅ Partly |
+| 15 | On a morning when they haven't trained yet, a new plan starts that same day | ✅ Yes |
+| 16 | A second user who signed up at the same time can't see or change any of the first user's things: settings and plans today, logged sets once set logging is on | ✅ Partly |
 
-**In the browser**, a shorter version runs today: sign up, switch to kilograms and kilometers, reload the page, log out, log back in, and the choice is still there. The rest of the browser version (create a plan, log a set with one click, reload and it's still logged, accept a weight suggestion) is written down and waits for #19, #20 and #27.
+**In the browser**, a shorter version runs today:
+
+- Sign up, switch to kilograms and kilometers, reload the page, log out, log back in, and the choice is still there.
+- Sign up, open **Plan** from the menu, pick building muscle, Monday/Wednesday/Friday and dumbbells, and create the plan. It starts today with 4 sets of 8–12, and it's still there after a reload.
+
+The rest of the browser version (log a set with one click, reload and it's still logged, accept a weight suggestion) is written down and waits for #19, #20 and #27.
 
 ## Accounts and signing in
 
