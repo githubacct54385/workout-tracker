@@ -19,7 +19,14 @@ cleanup() { docker rm -f "$CONTAINER" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 echo "Building image from deploy/Dockerfile..."
-docker build --quiet --file deploy/Dockerfile --tag "$IMAGE" . >/dev/null
+build_log="$(mktemp)"
+if ! docker build --progress=plain --file deploy/Dockerfile --tag "$IMAGE" . >"$build_log" 2>&1; then
+  echo "Image build failed. Build output:"
+  cat "$build_log"
+  rm -f "$build_log"
+  exit 1
+fi
+rm -f "$build_log"
 
 echo "Starting container on port ${PORT}..."
 cleanup
