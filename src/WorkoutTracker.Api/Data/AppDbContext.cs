@@ -11,6 +11,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<Exercise> Exercises => Set<Exercise>();
 
+    public DbSet<ExerciseHelperMuscle> ExerciseHelperMuscles => Set<ExerciseHelperMuscle>();
+
     public DbSet<ExerciseSubmission> ExerciseSubmissions => Set<ExerciseSubmission>();
 
     public DbSet<WorkoutPlan> WorkoutPlans => Set<WorkoutPlan>();

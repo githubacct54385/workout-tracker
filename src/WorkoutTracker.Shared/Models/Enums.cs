@@ -22,20 +22,29 @@ public enum ExerciseStatus
     Rejected,
 }
 
-/// <summary>Main muscle group an exercise works. Used by the plan rules.</summary>
+/// <summary>
+/// A muscle group, as the plan rules and the body diagram use it. An exercise
+/// has one main muscle group and can have helper muscle groups.
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<MuscleGroup>))]
 public enum MuscleGroup
 {
     Chest,
-    Back,
+    UpperBack,
+    Lats,
+    LowerBack,
     Shoulders,
     Biceps,
     Triceps,
+    Forearms,
     Core,
     Quads,
     Hamstrings,
     Glutes,
+    Adductors,
     Calves,
+
+    /// <summary>Works the whole body; the body diagram colours every muscle lightly.</summary>
     FullBody,
 }
 

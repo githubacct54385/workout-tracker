@@ -302,6 +302,949 @@ namespace WorkoutTracker.Api.Data.Migrations
                     b.HasIndex("Status");
 
                     b.ToTable("Exercises");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000001"),
+                            Description = "Hands under shoulders, body in a straight line; lower your chest to the floor and push back up.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "Chest",
+                            Name = "Push-up",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000002"),
+                            Description = "Lie on a bench, lower the bar to mid-chest and press it back up.",
+                            Equipment = "Barbell",
+                            Kind = "Strength",
+                            MuscleGroup = "Chest",
+                            Name = "Barbell bench press",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000003"),
+                            Description = "Stand between the cables and bring your hands together in front of your chest with a slight bend in the elbows.",
+                            Equipment = "Cable",
+                            Kind = "Strength",
+                            MuscleGroup = "Chest",
+                            Name = "Cable chest fly",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000004"),
+                            Description = "Lie face down and lift your arms into a Y, then a T, then a W, squeezing your shoulder blades.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "UpperBack",
+                            Name = "Prone Y-T-W raise",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000005"),
+                            Description = "Hinge at the hips with a flat back and pull the dumbbells to your ribs.",
+                            Equipment = "Dumbbell",
+                            Kind = "Strength",
+                            MuscleGroup = "UpperBack",
+                            Name = "Dumbbell bent-over row",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000006"),
+                            Description = "Hold a band at shoulder height with straight arms and pull it apart until it touches your chest.",
+                            Equipment = "ResistanceBand",
+                            Kind = "Strength",
+                            MuscleGroup = "UpperBack",
+                            Name = "Band pull-apart",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000007"),
+                            Description = "Hang from a bar with palms facing away and pull until your chin is over the bar.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "Lats",
+                            Name = "Pull-up",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000008"),
+                            Description = "Pull the bar down to your upper chest, leading with your elbows.",
+                            Equipment = "Machine",
+                            Kind = "Strength",
+                            MuscleGroup = "Lats",
+                            Name = "Lat pulldown",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000009"),
+                            Description = "Lie face down and lift your arms, chest and legs off the floor; hold.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "LowerBack",
+                            Name = "Superman hold",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000010"),
+                            Description = "On a back-extension bench, lower your upper body and raise it until it is in line with your legs.",
+                            Equipment = "Machine",
+                            Kind = "Strength",
+                            MuscleGroup = "LowerBack",
+                            Name = "Back extension",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000011"),
+                            Description = "With a flat back, push the floor away and stand up with the bar close to your legs.",
+                            Equipment = "Barbell",
+                            Kind = "Strength",
+                            MuscleGroup = "LowerBack",
+                            Name = "Barbell deadlift",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000012"),
+                            Description = "Hips high in an upside-down V; bend your elbows to lower your head towards the floor and press back up.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "Shoulders",
+                            Name = "Pike push-up",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000013"),
+                            Description = "Press the dumbbells from shoulder height to overhead.",
+                            Equipment = "Dumbbell",
+                            Kind = "Strength",
+                            MuscleGroup = "Shoulders",
+                            Name = "Dumbbell shoulder press",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000014"),
+                            Description = "Raise the dumbbells out to the sides until your arms are level with your shoulders.",
+                            Equipment = "Dumbbell",
+                            Kind = "Strength",
+                            MuscleGroup = "Shoulders",
+                            Name = "Dumbbell lateral raise",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000015"),
+                            Description = "Hang from a bar with palms facing you and pull until your chin is over the bar.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "Biceps",
+                            Name = "Chin-up",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000016"),
+                            Description = "Keep your elbows at your sides and curl the dumbbells up to your shoulders.",
+                            Equipment = "Dumbbell",
+                            Kind = "Strength",
+                            MuscleGroup = "Biceps",
+                            Name = "Dumbbell biceps curl",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000017"),
+                            Description = "Stand on the band and curl the handles up to your shoulders.",
+                            Equipment = "ResistanceBand",
+                            Kind = "Strength",
+                            MuscleGroup = "Biceps",
+                            Name = "Band biceps curl",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000018"),
+                            Description = "Hands on a bench or chair behind you; bend your elbows to lower your hips and press back up.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "Triceps",
+                            Name = "Bench dip",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000019"),
+                            Description = "Hold one dumbbell overhead with both hands, lower it behind your head and straighten your arms.",
+                            Equipment = "Dumbbell",
+                            Kind = "Strength",
+                            MuscleGroup = "Triceps",
+                            Name = "Overhead dumbbell triceps extension",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000020"),
+                            Description = "Hang from a bar with straight arms for as long as you can hold on.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "Forearms",
+                            Name = "Dead hang",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000021"),
+                            Description = "Hold a heavy kettlebell in each hand and walk tall.",
+                            Equipment = "Kettlebell",
+                            Kind = "Strength",
+                            MuscleGroup = "Forearms",
+                            Name = "Farmer's carry",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000022"),
+                            Description = "Rest your forearms on your thighs, palms up, and curl the dumbbells with your wrists.",
+                            Equipment = "Dumbbell",
+                            Kind = "Strength",
+                            MuscleGroup = "Forearms",
+                            Name = "Dumbbell wrist curl",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000023"),
+                            Description = "Hold a straight line from head to heels on your forearms and toes.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "Core",
+                            Name = "Plank",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000024"),
+                            Description = "Stand side-on to the cable and press the handle straight out without letting it twist you.",
+                            Equipment = "Cable",
+                            Kind = "Strength",
+                            MuscleGroup = "Core",
+                            Name = "Cable Pallof press",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000025"),
+                            Description = "Sit your hips back and down until your thighs are level with the floor, then stand up.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "Quads",
+                            Name = "Bodyweight squat",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000026"),
+                            Description = "With the bar on your upper back, squat until your thighs are level with the floor and stand up.",
+                            Equipment = "Barbell",
+                            Kind = "Strength",
+                            MuscleGroup = "Quads",
+                            Name = "Barbell back squat",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000027"),
+                            Description = "Lower the platform until your knees are bent to about 90 degrees and press it back up.",
+                            Equipment = "Machine",
+                            Kind = "Strength",
+                            MuscleGroup = "Quads",
+                            Name = "Leg press",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000028"),
+                            Description = "Stand on one leg and hinge forward with a flat back until you feel the stretch, then stand up.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "Hamstrings",
+                            Name = "Bodyweight single-leg Romanian deadlift",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000029"),
+                            Description = "With soft knees and a flat back, slide the dumbbells down your legs and stand back up.",
+                            Equipment = "Dumbbell",
+                            Kind = "Strength",
+                            MuscleGroup = "Hamstrings",
+                            Name = "Dumbbell Romanian deadlift",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000030"),
+                            Description = "Lie face down on the machine and curl your heels towards your glutes.",
+                            Equipment = "Machine",
+                            Kind = "Strength",
+                            MuscleGroup = "Hamstrings",
+                            Name = "Lying leg curl",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000031"),
+                            Description = "Lie on your back, feet flat, and drive your hips up until your body is straight from knees to shoulders.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "Glutes",
+                            Name = "Glute bridge",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000032"),
+                            Description = "Upper back on a bench, bar across your hips; drive your hips up and squeeze.",
+                            Equipment = "Barbell",
+                            Kind = "Strength",
+                            MuscleGroup = "Glutes",
+                            Name = "Barbell hip thrust",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000033"),
+                            Description = "Hinge at the hips and snap them forward to swing the kettlebell to chest height.",
+                            Equipment = "Kettlebell",
+                            Kind = "Strength",
+                            MuscleGroup = "Glutes",
+                            Name = "Kettlebell swing",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000034"),
+                            Description = "Lie on your side and lift your bottom leg towards the ceiling.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "Adductors",
+                            Name = "Side-lying hip adduction",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000035"),
+                            Description = "Feet wide, toes out, hold a dumbbell between your legs and squat down and up.",
+                            Equipment = "Dumbbell",
+                            Kind = "Strength",
+                            MuscleGroup = "Adductors",
+                            Name = "Dumbbell sumo squat",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000036"),
+                            Description = "Stand on one foot on a step and rise onto your toes, then lower your heel below the step.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "Calves",
+                            Name = "Single-leg calf raise",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000037"),
+                            Description = "Hold the dumbbells at your sides and rise onto your toes.",
+                            Equipment = "Dumbbell",
+                            Kind = "Strength",
+                            MuscleGroup = "Calves",
+                            Name = "Dumbbell calf raise",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000038"),
+                            Description = "Squat, jump your feet back to a push-up, jump them in again and jump up.",
+                            Equipment = "None",
+                            Kind = "Strength",
+                            MuscleGroup = "FullBody",
+                            Name = "Burpee",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000039"),
+                            Description = "Squat with dumbbells at your shoulders and press them overhead as you stand up.",
+                            Equipment = "Dumbbell",
+                            Kind = "Strength",
+                            MuscleGroup = "FullBody",
+                            Name = "Dumbbell thruster",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000040"),
+                            Description = "Run at a pace you can keep for the whole session.",
+                            Equipment = "None",
+                            Kind = "Cardio",
+                            MuscleGroup = "Quads",
+                            Name = "Running",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000041"),
+                            Description = "Ride a bike or a stationary bike at a steady pace.",
+                            Equipment = "Machine",
+                            Kind = "Cardio",
+                            MuscleGroup = "Quads",
+                            Name = "Cycling",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000042"),
+                            Description = "Walk briskly at a pace that raises your breathing.",
+                            Equipment = "None",
+                            Kind = "Cardio",
+                            MuscleGroup = "Quads",
+                            Name = "Walking",
+                            Status = "Approved"
+                        });
+                });
+
+            modelBuilder.Entity("WorkoutTracker.Shared.Models.ExerciseHelperMuscle", b =>
+                {
+                    b.Property<Guid>("ExerciseId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MuscleGroup")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ExerciseId", "MuscleGroup");
+
+                    b.ToTable("ExerciseHelperMuscles");
+
+                    b.HasData(
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000001"),
+                            MuscleGroup = "Triceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000001"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000001"),
+                            MuscleGroup = "Core"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000002"),
+                            MuscleGroup = "Triceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000002"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000003"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000004"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000004"),
+                            MuscleGroup = "LowerBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000005"),
+                            MuscleGroup = "Lats"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000005"),
+                            MuscleGroup = "Biceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000005"),
+                            MuscleGroup = "Forearms"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000005"),
+                            MuscleGroup = "LowerBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000006"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000007"),
+                            MuscleGroup = "Biceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000007"),
+                            MuscleGroup = "UpperBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000007"),
+                            MuscleGroup = "Forearms"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000008"),
+                            MuscleGroup = "Biceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000008"),
+                            MuscleGroup = "UpperBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000009"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000009"),
+                            MuscleGroup = "Hamstrings"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000010"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000010"),
+                            MuscleGroup = "Hamstrings"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000011"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000011"),
+                            MuscleGroup = "Hamstrings"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000011"),
+                            MuscleGroup = "Quads"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000011"),
+                            MuscleGroup = "UpperBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000011"),
+                            MuscleGroup = "Forearms"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000012"),
+                            MuscleGroup = "Triceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000012"),
+                            MuscleGroup = "Chest"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000013"),
+                            MuscleGroup = "Triceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000013"),
+                            MuscleGroup = "UpperBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000014"),
+                            MuscleGroup = "UpperBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000015"),
+                            MuscleGroup = "Lats"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000015"),
+                            MuscleGroup = "UpperBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000015"),
+                            MuscleGroup = "Forearms"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000016"),
+                            MuscleGroup = "Forearms"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000017"),
+                            MuscleGroup = "Forearms"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000018"),
+                            MuscleGroup = "Chest"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000018"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000019"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000019"),
+                            MuscleGroup = "Core"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000020"),
+                            MuscleGroup = "Lats"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000020"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000021"),
+                            MuscleGroup = "Core"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000021"),
+                            MuscleGroup = "UpperBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000021"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000022"),
+                            MuscleGroup = "Biceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000023"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000023"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000024"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000024"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000025"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000025"),
+                            MuscleGroup = "Hamstrings"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000025"),
+                            MuscleGroup = "Adductors"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000026"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000026"),
+                            MuscleGroup = "Adductors"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000026"),
+                            MuscleGroup = "Hamstrings"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000026"),
+                            MuscleGroup = "LowerBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000026"),
+                            MuscleGroup = "Core"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000027"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000027"),
+                            MuscleGroup = "Hamstrings"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000027"),
+                            MuscleGroup = "Adductors"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000028"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000028"),
+                            MuscleGroup = "LowerBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000028"),
+                            MuscleGroup = "Core"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000029"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000029"),
+                            MuscleGroup = "LowerBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000029"),
+                            MuscleGroup = "Forearms"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000030"),
+                            MuscleGroup = "Calves"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000031"),
+                            MuscleGroup = "Hamstrings"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000031"),
+                            MuscleGroup = "Core"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000032"),
+                            MuscleGroup = "Hamstrings"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000032"),
+                            MuscleGroup = "Quads"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000033"),
+                            MuscleGroup = "Hamstrings"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000033"),
+                            MuscleGroup = "LowerBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000033"),
+                            MuscleGroup = "Core"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000033"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000034"),
+                            MuscleGroup = "Core"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000035"),
+                            MuscleGroup = "Quads"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000035"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000036"),
+                            MuscleGroup = "Core"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000037"),
+                            MuscleGroup = "Forearms"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000038"),
+                            MuscleGroup = "Chest"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000038"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000038"),
+                            MuscleGroup = "Triceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000038"),
+                            MuscleGroup = "Core"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000038"),
+                            MuscleGroup = "Quads"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000039"),
+                            MuscleGroup = "Quads"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000039"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000039"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000039"),
+                            MuscleGroup = "Triceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000039"),
+                            MuscleGroup = "Core"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000040"),
+                            MuscleGroup = "Hamstrings"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000040"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000040"),
+                            MuscleGroup = "Calves"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000041"),
+                            MuscleGroup = "Hamstrings"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000041"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000041"),
+                            MuscleGroup = "Calves"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000042"),
+                            MuscleGroup = "Hamstrings"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000042"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000042"),
+                            MuscleGroup = "Calves"
+                        });
                 });
 
             modelBuilder.Entity("WorkoutTracker.Shared.Models.ExerciseSubmission", b =>
@@ -592,6 +1535,15 @@ namespace WorkoutTracker.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("WorkoutTracker.Shared.Models.ExerciseHelperMuscle", b =>
+                {
+                    b.HasOne("WorkoutTracker.Shared.Models.Exercise", null)
+                        .WithMany("HelperMuscles")
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("WorkoutTracker.Shared.Models.ExerciseSubmission", b =>
                 {
                     b.HasOne("WorkoutTracker.Shared.Models.Exercise", null)
@@ -687,6 +1639,11 @@ namespace WorkoutTracker.Api.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("WorkoutTracker.Shared.Models.Exercise", b =>
+                {
+                    b.Navigation("HelperMuscles");
                 });
 
             modelBuilder.Entity("WorkoutTracker.Shared.Models.PlanDay", b =>

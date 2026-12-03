@@ -11,7 +11,11 @@ public class Exercise
 
     public ExerciseKind Kind { get; set; }
 
+    /// <summary>The main muscle group the exercise works.</summary>
     public MuscleGroup MuscleGroup { get; set; }
+
+    /// <summary>Other muscle groups that help, for example triceps in a bench press.</summary>
+    public List<ExerciseHelperMuscle> HelperMuscles { get; set; } = [];
 
     public Equipment Equipment { get; set; }
 
