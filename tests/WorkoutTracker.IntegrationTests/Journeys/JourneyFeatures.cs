@@ -20,7 +20,7 @@ namespace WorkoutTracker.IntegrationTests.Journeys;
 internal static class JourneyFeatures
 {
     /// <summary>#18: create and regenerate a plan, the fake clock and <c>X-Local-Date</c>.</summary>
-    public const string? Plans = "Needs #18 (create and regenerate a plan)";
+    public const string? Plans = null;
 
     /// <summary>#19: <c>GET /api/today</c> shows today's workout.</summary>
     public const string? Today = "Needs #19 (show today's workout)";

@@ -56,18 +56,56 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
     }
 
     /// <summary>
+    /// #18: sign up, open the plan page from the header, pick Muscle, Mon/Wed/Fri
+    /// and dumbbells, and create the plan. The page shows it starting today, at
+    /// 4 × 8–12, and it is still there after a reload. The browser sends its own
+    /// local date and the app uses the real clock here, so "today" is the
+    /// machine's date.
+    /// </summary>
+    [Fact]
+    public async Task CreatePlan_StartsToday_AndSurvivesReload()
+    {
+        var page = await browser.NewPageAsync();
+        var email = $"browser-{Guid.NewGuid():N}@example.test";
+
+        await page.GotoAsync("register");
+        await page.GetByLabel("Email").FillAsync(email);
+        await page.GetByLabel("Password").FillAsync(Password);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Create account" }).ClickAsync();
+        await Expect(page.Locator("header")).ToContainTextAsync(email);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Plan", Exact = true }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Create your plan" })).ToBeVisibleAsync();
+        await page.GetByLabel("Muscle: build size").CheckAsync();
+        foreach (var day in new[] { "Monday", "Wednesday", "Friday" })
+        {
+            await page.GetByLabel(day, new() { Exact = true }).CheckAsync();
+        }
+
+        await page.GetByLabel("Dumbbell", new() { Exact = true }).CheckAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Create plan" }).ClickAsync();
+
+        await Expect(page.GetByRole(AriaRole.Status)).ToContainTextAsync("Your new plan starts today");
+        await ExpectPlanStartedTodayAsync(page);
+
+        await page.ReloadAsync();
+        await ExpectPlanStartedTodayAsync(page);
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Regenerate plan" })).ToBeVisibleAsync();
+    }
+
+    /// <summary>
     /// The rest of the agreed browser run. Each part is turned on by the PR
     /// that builds its feature, and the Skip goes when all four have landed.
     /// </summary>
-    [Fact(Skip = "Needs #18/#19/#20/#27 (create a plan, today's workout, log sets, weight suggestions)")]
+    [Fact(Skip = "Needs #19/#20/#27 (today's workout, log sets, weight suggestions)")]
     public async Task CreatePlan_LogASetWithOneClick_StillLoggedAfterReload_AcceptASuggestion()
     {
         var page = await browser.NewPageAsync();
         await Task.CompletedTask;
         Assert.NotNull(page);
 
-        // #18: sign up, open the plan page, pick Muscle, Mon/Wed/Fri and
-        // dumbbells, and create the plan. The page shows the plan starting today.
+        // #18 (on, in CreatePlan_StartsToday_AndSurvivesReload): sign up and
+        // create the plan on the plan page. Repeat those steps here first.
 
         // #19: the home page shows today's workout: 5 exercises at 4 × 8–12.
 
@@ -78,6 +116,14 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
 
         // #27: on a later day (the #18 fake clock), the exercise shows
         // "Ready to go up?". Accept the bigger step: today's weight is the new one.
+    }
+
+    private static async Task ExpectPlanStartedTodayAsync(IPage page)
+    {
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Current plan" })).ToBeVisibleAsync();
+        await Expect(page.GetByText("Muscle focus, 3 days a week. Started today")).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Monday · Full body" })).ToBeVisibleAsync();
+        await Expect(page.Locator(".exercise-dose").First).ToHaveTextAsync("4 × 8–12");
     }
 
     private static async Task ExpectKgAndKmAsync(IPage page)
