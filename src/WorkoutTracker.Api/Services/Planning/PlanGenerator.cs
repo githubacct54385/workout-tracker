@@ -5,7 +5,10 @@ namespace WorkoutTracker.Api.Services.Planning;
 /// <summary>What the user picked when asking for a plan.</summary>
 /// <param name="Focus">The goal the plan is built around.</param>
 /// <param name="TrainingDays">The weekdays the user trains; 2 to 6 different days.</param>
-/// <param name="Equipment">The equipment the user has. Bodyweight (<see cref="Equipment.None"/>) is always included.</param>
+/// <param name="Equipment">
+/// The equipment the user has. Exercises that use it are preferred; bodyweight
+/// (<see cref="Equipment.None"/>) is always allowed as a fallback.
+/// </param>
 /// <param name="Seed">
 /// Optional variety: a different seed starts each muscle's exercise list at a
 /// different place. The same seed and inputs always give the same plan.
@@ -46,9 +49,12 @@ public sealed class PlanGenerationResult
 /// How a plan is built:
 /// <list type="number">
 /// <item>Only Approved, Strength-kind exercises whose equipment the user has (or bodyweight) are used.</item>
+/// <item>Equipment the user picked comes first: each slot takes an exercise with their equipment
+/// when one is left for it, and a bodyweight one only when none is.</item>
 /// <item>The picked weekdays are sorted Monday first, and the number of them decides the split.</item>
 /// <item>Each day walks its muscle slots in order, taking the next exercise for that muscle
-/// (sorted by name, then id) that is not already in the day, until the day is full.</item>
+/// (sorted by name, then id) that is not already in the day, until the day is full.
+/// Equipment and bodyweight exercises each keep their own place in that order.</item>
 /// <item>Days of the same type continue where the previous one stopped, so they vary when the library allows.</item>
 /// <item>A day that cannot be filled gets fewer exercises. A day with none at all is an error.</item>
 /// </list>
@@ -74,6 +80,7 @@ public sealed class PlanGenerator
             .OrderBy(e => e.Name, StringComparer.Ordinal)
             .ThenBy(e => e.Id)
             .ToList();
+        var tiers = PlanRules.PreferenceTiers(usable);
 
         var weekdays = request.TrainingDays.OrderBy(PlanRules.MondayFirstIndex).ToList();
         var split = PlanRules.SplitFor(weekdays.Count);
@@ -81,15 +88,15 @@ public sealed class PlanGenerator
         var reps = PlanRules.RepRangeFor(request.Focus).Low;
         var perDay = PlanRules.ExercisesPerDayFor(request.Focus);
 
-        // One cursor per (day type, slot), shared by every day of that type, so
-        // the second "Push" day carries on from where the first one stopped.
-        var cursors = new Dictionary<(SplitDayType, int), int>();
+        // One cursor per (day type, slot, tier), shared by every day of that
+        // type, so the second "Push" day carries on from where the first one stopped.
+        var cursors = new Dictionary<(SplitDayType, int, int), int>();
         var plan = new WorkoutPlan { Focus = request.Focus, DaysPerWeek = weekdays.Count };
 
         for (var i = 0; i < weekdays.Count; i++)
         {
             var dayType = split[i];
-            var picked = PickExercises(dayType, usable, perDay, request.Seed, cursors);
+            var picked = PickExercises(dayType, tiers, perDay, request.Seed, cursors);
             if (picked.Count == 0)
             {
                 errors.Add(
@@ -165,14 +172,18 @@ public sealed class PlanGenerator
 
     private static List<Exercise> PickExercises(
         SplitDayType dayType,
-        List<Exercise> usable,
+        IReadOnlyList<IReadOnlyList<Exercise>> tiers,
         int perDay,
         int seed,
-        Dictionary<(SplitDayType, int), int> cursors)
+        Dictionary<(SplitDayType, int, int), int> cursors)
     {
         var slots = PlanRules.MuscleSlotsFor(dayType);
+
+        // For each slot, its candidates in each tier: the user's equipment first, then bodyweight.
         var candidatesBySlot = slots
-            .Select(muscles => usable.Where(e => muscles.Contains(e.MuscleGroup)).ToList())
+            .Select(muscles => tiers
+                .Select(tier => tier.Where(e => muscles.Contains(e.MuscleGroup)).ToList())
+                .ToList())
             .ToList();
 
         var picked = new List<Exercise>();
@@ -186,25 +197,12 @@ public sealed class PlanGenerator
             addedThisRound = false;
             for (var slot = 0; slot < slots.Count && picked.Count < perDay; slot++)
             {
-                var candidates = candidatesBySlot[slot];
-                if (candidates.Count == 0)
+                for (var tier = 0; tier < tiers.Count; tier++)
                 {
-                    continue;
-                }
-
-                var key = (dayType, slot);
-                if (!cursors.TryGetValue(key, out var cursor))
-                {
-                    cursor = PositiveModulo(seed, candidates.Count);
-                }
-
-                for (var tried = 0; tried < candidates.Count; tried++)
-                {
-                    var candidate = candidates[(cursor + tried) % candidates.Count];
-                    if (usedToday.Add(candidate.Id))
+                    var candidate = TakeNext(candidatesBySlot[slot][tier], (dayType, slot, tier), seed, usedToday, cursors);
+                    if (candidate is not null)
                     {
                         picked.Add(candidate);
-                        cursors[key] = (cursor + tried + 1) % candidates.Count;
                         addedThisRound = true;
                         break;
                     }
@@ -213,6 +211,40 @@ public sealed class PlanGenerator
         }
 
         return picked;
+    }
+
+    /// <summary>
+    /// Takes the next candidate, from this cursor's place, that is not already in
+    /// the day, and moves the cursor past it. Null when every candidate is used.
+    /// </summary>
+    private static Exercise? TakeNext(
+        List<Exercise> candidates,
+        (SplitDayType, int, int) key,
+        int seed,
+        HashSet<Guid> usedToday,
+        Dictionary<(SplitDayType, int, int), int> cursors)
+    {
+        if (candidates.Count == 0)
+        {
+            return null;
+        }
+
+        if (!cursors.TryGetValue(key, out var cursor))
+        {
+            cursor = PositiveModulo(seed, candidates.Count);
+        }
+
+        for (var tried = 0; tried < candidates.Count; tried++)
+        {
+            var candidate = candidates[(cursor + tried) % candidates.Count];
+            if (usedToday.Add(candidate.Id))
+            {
+                cursors[key] = (cursor + tried + 1) % candidates.Count;
+                return candidate;
+            }
+        }
+
+        return null;
     }
 
     private static int PositiveModulo(int value, int divisor) => ((value % divisor) + divisor) % divisor;

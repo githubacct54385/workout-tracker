@@ -165,6 +165,25 @@ public static class PlanRules
         _ => throw new ArgumentOutOfRangeException(nameof(dayType), dayType, "Unknown day type."),
     };
 
+    /// <summary>
+    /// Splits the usable exercises into the order they are preferred in: first
+    /// the ones that use equipment the user picked, then bodyweight ones
+    /// (<see cref="Equipment.None"/>). A slot only takes a bodyweight exercise
+    /// when no unused equipment exercise is left for it. Each tier keeps the
+    /// order it is given.
+    /// </summary>
+    public static IReadOnlyList<IReadOnlyList<Exercise>> PreferenceTiers(IEnumerable<Exercise> usable)
+    {
+        ArgumentNullException.ThrowIfNull(usable);
+
+        var list = usable as IReadOnlyCollection<Exercise> ?? [.. usable];
+        return
+        [
+            [.. list.Where(e => e.Equipment != Equipment.None)],
+            [.. list.Where(e => e.Equipment == Equipment.None)],
+        ];
+    }
+
     /// <summary>The muscle slots for a day type, in pick order. Each slot is one exercise.</summary>
     public static IReadOnlyList<IReadOnlyList<MuscleGroup>> MuscleSlotsFor(SplitDayType dayType) =>
         MusclesByDayType[dayType];
