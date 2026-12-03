@@ -72,6 +72,10 @@ deploy/smoke-test.sh
 
 It builds `deploy/Dockerfile`, starts a throwaway container with an empty database on port 18080, checks the API and the front end, and removes the container.
 
+### Deploy to Fly.io
+
+The staging site runs on [Fly.io](https://fly.io). The one-time setup (account, app, volume and deploy token) is done by the maintainer; see [docs/fly-io-setup.md](docs/fly-io-setup.md).
+
 ### Build and test without Docker
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
