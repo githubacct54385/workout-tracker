@@ -12,8 +12,8 @@ public static class UnitConversion
     /// <summary>Kilograms in one pound, exact by definition.</summary>
     public const decimal KilogramsPerPound = 0.45359237m;
 
-    /// <summary>Kilometres in one mile, exact by definition.</summary>
-    public const decimal KilometresPerMile = 1.609344m;
+    /// <summary>Kilometers in one mile, exact by definition.</summary>
+    public const decimal KilometersPerMile = 1.609344m;
 
     /// <summary>Decimal places shown for weights, for example 61.2 kg.</summary>
     public const int WeightDecimals = 1;
@@ -39,11 +39,11 @@ public static class UnitConversion
 
     /// <summary>A stored distance in miles, converted and rounded for display.</summary>
     public static decimal ToDisplayDistance(decimal miles, DistanceUnit unit) =>
-        Round(unit == DistanceUnit.Km ? miles * KilometresPerMile : miles, DistanceDecimals);
+        Round(unit == DistanceUnit.Km ? miles * KilometersPerMile : miles, DistanceDecimals);
 
     /// <summary>A distance the user entered, converted to miles with no rounding.</summary>
     public static decimal ToStoredMiles(decimal value, DistanceUnit unit) =>
-        unit == DistanceUnit.Km ? value / KilometresPerMile : value;
+        unit == DistanceUnit.Km ? value / KilometersPerMile : value;
 
     /// <summary>
     /// The miles to store when the user edits a distance that was shown to them.
