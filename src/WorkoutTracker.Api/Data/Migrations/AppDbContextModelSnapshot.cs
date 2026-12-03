@@ -272,11 +272,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Equipment")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -308,7 +303,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000001"),
                             Description = "Hands under shoulders, body in a straight line; lower your chest to the floor and push back up.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Chest",
                             Name = "Push-up",
@@ -318,7 +312,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000002"),
                             Description = "Lie on a bench, lower the bar to mid-chest and press it back up.",
-                            Equipment = "Barbell",
                             Kind = "Strength",
                             MuscleGroup = "Chest",
                             Name = "Barbell bench press",
@@ -328,7 +321,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000003"),
                             Description = "Stand between the cables and bring your hands together in front of your chest with a slight bend in the elbows.",
-                            Equipment = "Cable",
                             Kind = "Strength",
                             MuscleGroup = "Chest",
                             Name = "Cable chest fly",
@@ -338,7 +330,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000004"),
                             Description = "Lie face down and lift your arms into a Y, then a T, then a W, squeezing your shoulder blades.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "UpperBack",
                             Name = "Prone Y-T-W raise",
@@ -348,7 +339,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000005"),
                             Description = "Hinge at the hips with a flat back and pull the dumbbells to your ribs.",
-                            Equipment = "Dumbbell",
                             Kind = "Strength",
                             MuscleGroup = "UpperBack",
                             Name = "Dumbbell bent-over row",
@@ -358,7 +348,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000006"),
                             Description = "Hold a band at shoulder height with straight arms and pull it apart until it touches your chest.",
-                            Equipment = "ResistanceBand",
                             Kind = "Strength",
                             MuscleGroup = "UpperBack",
                             Name = "Band pull-apart",
@@ -368,7 +357,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000007"),
                             Description = "Hang from a bar with palms facing away and pull until your chin is over the bar.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Lats",
                             Name = "Pull-up",
@@ -378,7 +366,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000008"),
                             Description = "Pull the bar down to your upper chest, leading with your elbows.",
-                            Equipment = "Machine",
                             Kind = "Strength",
                             MuscleGroup = "Lats",
                             Name = "Lat pulldown",
@@ -388,7 +375,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000009"),
                             Description = "Lie face down and lift your arms, chest and legs off the floor; hold.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "LowerBack",
                             Name = "Superman hold",
@@ -398,7 +384,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000010"),
                             Description = "On a back-extension bench, lower your upper body and raise it until it is in line with your legs.",
-                            Equipment = "Machine",
                             Kind = "Strength",
                             MuscleGroup = "LowerBack",
                             Name = "Back extension",
@@ -408,7 +393,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000011"),
                             Description = "With a flat back, push the floor away and stand up with the bar close to your legs.",
-                            Equipment = "Barbell",
                             Kind = "Strength",
                             MuscleGroup = "LowerBack",
                             Name = "Barbell deadlift",
@@ -418,7 +402,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000012"),
                             Description = "Hips high in an upside-down V; bend your elbows to lower your head toward the floor and press back up.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Shoulders",
                             Name = "Pike push-up",
@@ -428,7 +411,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000013"),
                             Description = "Press the dumbbells from shoulder height to overhead.",
-                            Equipment = "Dumbbell",
                             Kind = "Strength",
                             MuscleGroup = "Shoulders",
                             Name = "Dumbbell shoulder press",
@@ -438,7 +420,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000014"),
                             Description = "Raise the dumbbells out to the sides until your arms are level with your shoulders.",
-                            Equipment = "Dumbbell",
                             Kind = "Strength",
                             MuscleGroup = "Shoulders",
                             Name = "Dumbbell lateral raise",
@@ -448,7 +429,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000015"),
                             Description = "Hang from a bar with palms facing you and pull until your chin is over the bar.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Biceps",
                             Name = "Chin-up",
@@ -458,7 +438,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000016"),
                             Description = "Keep your elbows at your sides and curl the dumbbells up to your shoulders.",
-                            Equipment = "Dumbbell",
                             Kind = "Strength",
                             MuscleGroup = "Biceps",
                             Name = "Dumbbell biceps curl",
@@ -468,7 +447,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000017"),
                             Description = "Stand on the band and curl the handles up to your shoulders.",
-                            Equipment = "ResistanceBand",
                             Kind = "Strength",
                             MuscleGroup = "Biceps",
                             Name = "Band biceps curl",
@@ -478,7 +456,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000018"),
                             Description = "Hands on a bench or chair behind you; bend your elbows to lower your hips and press back up.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Triceps",
                             Name = "Bench dip",
@@ -488,7 +465,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000019"),
                             Description = "Hold one dumbbell overhead with both hands, lower it behind your head and straighten your arms.",
-                            Equipment = "Dumbbell",
                             Kind = "Strength",
                             MuscleGroup = "Triceps",
                             Name = "Overhead dumbbell triceps extension",
@@ -498,7 +474,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000020"),
                             Description = "Hang from a bar with straight arms for as long as you can hold on.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Forearms",
                             Name = "Dead hang",
@@ -508,7 +483,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000021"),
                             Description = "Hold a heavy kettlebell in each hand and walk tall.",
-                            Equipment = "Kettlebell",
                             Kind = "Strength",
                             MuscleGroup = "Forearms",
                             Name = "Farmer's carry",
@@ -518,7 +492,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000022"),
                             Description = "Rest your forearms on your thighs, palms up, and curl the dumbbells with your wrists.",
-                            Equipment = "Dumbbell",
                             Kind = "Strength",
                             MuscleGroup = "Forearms",
                             Name = "Dumbbell wrist curl",
@@ -528,7 +501,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000023"),
                             Description = "Hold a straight line from head to heels on your forearms and toes.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Core",
                             Name = "Plank",
@@ -538,7 +510,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000024"),
                             Description = "Stand side-on to the cable and press the handle straight out without letting it twist you.",
-                            Equipment = "Cable",
                             Kind = "Strength",
                             MuscleGroup = "Core",
                             Name = "Cable Pallof press",
@@ -548,7 +519,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000025"),
                             Description = "Sit your hips back and down until your thighs are level with the floor, then stand up.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Quads",
                             Name = "Bodyweight squat",
@@ -558,7 +528,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000026"),
                             Description = "With the bar on your upper back, squat until your thighs are level with the floor and stand up.",
-                            Equipment = "Barbell",
                             Kind = "Strength",
                             MuscleGroup = "Quads",
                             Name = "Barbell back squat",
@@ -568,7 +537,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000027"),
                             Description = "Lower the platform until your knees are bent to about 90 degrees and press it back up.",
-                            Equipment = "Machine",
                             Kind = "Strength",
                             MuscleGroup = "Quads",
                             Name = "Leg press",
@@ -578,7 +546,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000028"),
                             Description = "Stand on one leg and hinge forward with a flat back until you feel the stretch, then stand up.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Hamstrings",
                             Name = "Bodyweight single-leg Romanian deadlift",
@@ -588,7 +555,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000029"),
                             Description = "With soft knees and a flat back, slide the dumbbells down your legs and stand back up.",
-                            Equipment = "Dumbbell",
                             Kind = "Strength",
                             MuscleGroup = "Hamstrings",
                             Name = "Dumbbell Romanian deadlift",
@@ -598,7 +564,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000030"),
                             Description = "Lie face down on the machine and curl your heels toward your glutes.",
-                            Equipment = "Machine",
                             Kind = "Strength",
                             MuscleGroup = "Hamstrings",
                             Name = "Lying leg curl",
@@ -608,7 +573,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000031"),
                             Description = "Lie on your back, feet flat, and drive your hips up until your body is straight from knees to shoulders.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Glutes",
                             Name = "Glute bridge",
@@ -618,7 +582,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000032"),
                             Description = "Upper back on a bench, bar across your hips; drive your hips up and squeeze.",
-                            Equipment = "Barbell",
                             Kind = "Strength",
                             MuscleGroup = "Glutes",
                             Name = "Barbell hip thrust",
@@ -628,7 +591,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000033"),
                             Description = "Hinge at the hips and snap them forward to swing the kettlebell to chest height.",
-                            Equipment = "Kettlebell",
                             Kind = "Strength",
                             MuscleGroup = "Glutes",
                             Name = "Kettlebell swing",
@@ -638,7 +600,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000034"),
                             Description = "Lie on your side and lift your bottom leg toward the ceiling.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Adductors",
                             Name = "Side-lying hip adduction",
@@ -648,7 +609,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000035"),
                             Description = "Feet wide, toes out, hold a dumbbell between your legs and squat down and up.",
-                            Equipment = "Dumbbell",
                             Kind = "Strength",
                             MuscleGroup = "Adductors",
                             Name = "Dumbbell sumo squat",
@@ -658,7 +618,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000036"),
                             Description = "Stand on one foot on a step and rise onto your toes, then lower your heel below the step.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Calves",
                             Name = "Single-leg calf raise",
@@ -668,7 +627,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000037"),
                             Description = "Hold the dumbbells at your sides and rise onto your toes.",
-                            Equipment = "Dumbbell",
                             Kind = "Strength",
                             MuscleGroup = "Calves",
                             Name = "Dumbbell calf raise",
@@ -678,7 +636,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000038"),
                             Description = "Squat, jump your feet back to a push-up, jump them in again and jump up.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "FullBody",
                             Name = "Burpee",
@@ -688,7 +645,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000039"),
                             Description = "Squat with dumbbells at your shoulders and press them overhead as you stand up.",
-                            Equipment = "Dumbbell",
                             Kind = "Strength",
                             MuscleGroup = "FullBody",
                             Name = "Dumbbell thruster",
@@ -698,7 +654,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000040"),
                             Description = "Run at a pace you can keep for the whole session.",
-                            Equipment = "None",
                             Kind = "Cardio",
                             MuscleGroup = "Quads",
                             Name = "Running",
@@ -708,7 +663,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000041"),
                             Description = "Ride a bike or a stationary bike at a steady pace.",
-                            Equipment = "Machine",
                             Kind = "Cardio",
                             MuscleGroup = "Quads",
                             Name = "Cycling",
@@ -718,7 +672,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000042"),
                             Description = "Walk briskly at a pace that raises your breathing.",
-                            Equipment = "None",
                             Kind = "Cardio",
                             MuscleGroup = "Quads",
                             Name = "Walking",
@@ -728,7 +681,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000043"),
                             Description = "Feet up on a bench or chair, hands on the floor; lower your chest to the floor and push back up.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Chest",
                             Name = "Decline push-up",
@@ -738,7 +690,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000044"),
                             Description = "Hands close together under your chest, thumbs and index fingers touching; lower your chest to your hands and push back up.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Triceps",
                             Name = "Diamond push-up",
@@ -748,7 +699,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000045"),
                             Description = "From a high plank, push your hips up and back into an upside-down V, then return to the plank.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Shoulders",
                             Name = "Plank to downward dog",
@@ -758,7 +708,6 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000046"),
                             Description = "Lie under a sturdy table or a low bar, grip the edge and pull your chest up to it with your body straight.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "UpperBack",
                             Name = "Inverted row",
@@ -768,11 +717,340 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             Id = new Guid("5eed0000-0000-4000-8000-000000000047"),
                             Description = "Start with your chin over the bar (jump or step up), then lower yourself as slowly as you can.",
-                            Equipment = "None",
                             Kind = "Strength",
                             MuscleGroup = "Lats",
                             Name = "Negative pull-up",
                             Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000048"),
+                            Description = "Hold one dumbbell upright against your chest and squat until your thighs are level with the floor, then stand up.",
+                            Kind = "Strength",
+                            MuscleGroup = "Quads",
+                            Name = "Goblet squat",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000049"),
+                            Description = "Hold the dumbbells at your sides, step forward and lower your back knee toward the floor, then push back up.",
+                            Kind = "Strength",
+                            MuscleGroup = "Quads",
+                            Name = "Dumbbell lunge",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000050"),
+                            Description = "Lie on a bench, lower the dumbbells to the sides of your chest and press them back up.",
+                            Kind = "Strength",
+                            MuscleGroup = "Chest",
+                            Name = "Dumbbell bench press",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000051"),
+                            Description = "On a bench set to an incline, lower the dumbbells to your upper chest and press them back up.",
+                            Kind = "Strength",
+                            MuscleGroup = "Chest",
+                            Name = "Incline dumbbell press",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000052"),
+                            Description = "Lie on the floor, lower the dumbbells until your upper arms touch the floor and press them back up.",
+                            Kind = "Strength",
+                            MuscleGroup = "Chest",
+                            Name = "Dumbbell floor press",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000053"),
+                            Description = "Lie across a bench holding one dumbbell over your chest with both hands; lower it behind your head with slightly bent arms and pull it back.",
+                            Kind = "Strength",
+                            MuscleGroup = "Lats",
+                            Name = "Dumbbell pullover",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000054"),
+                            Description = "Upper back on a bench, a dumbbell on your hips; drive your hips up and squeeze.",
+                            Kind = "Strength",
+                            MuscleGroup = "Glutes",
+                            Name = "Dumbbell hip thrust",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000055"),
+                            Description = "Lie face down with your arms overhead, just off the floor; pull your elbows down to your sides, squeezing your back, then reach overhead again.",
+                            Kind = "Strength",
+                            MuscleGroup = "Lats",
+                            Name = "Prone lat pulldown",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000056"),
+                            Description = "Stand on the middle of a towel, hold both ends and curl them up, pressing down with your foot so you curl against it.",
+                            Kind = "Strength",
+                            MuscleGroup = "Biceps",
+                            Name = "Towel biceps curl",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000057"),
+                            Description = "Hold a rolled-up towel in both hands and wring it as hard as you can one way, then the other.",
+                            Kind = "Strength",
+                            MuscleGroup = "Forearms",
+                            Name = "Towel wring",
+                            Status = "Approved"
+                        },
+                        new
+                        {
+                            Id = new Guid("5eed0000-0000-4000-8000-000000000058"),
+                            Description = "Lie face down with your arms at your sides, just off the floor; sweep them out and overhead in a wide arc and back, keeping them lifted.",
+                            Kind = "Strength",
+                            MuscleGroup = "UpperBack",
+                            Name = "Reverse snow angel",
+                            Status = "Approved"
+                        });
+                });
+
+            modelBuilder.Entity("WorkoutTracker.Shared.Models.ExerciseEquipment", b =>
+                {
+                    b.Property<Guid>("ExerciseId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Equipment")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ExerciseId", "Equipment");
+
+                    b.ToTable("ExerciseEquipment", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000002"),
+                            Equipment = "Barbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000002"),
+                            Equipment = "Bench"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000003"),
+                            Equipment = "Cable"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000005"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000006"),
+                            Equipment = "ResistanceBand"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000007"),
+                            Equipment = "PullUpBar"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000008"),
+                            Equipment = "Machine"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000010"),
+                            Equipment = "Machine"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000011"),
+                            Equipment = "Barbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000013"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000014"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000015"),
+                            Equipment = "PullUpBar"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000016"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000017"),
+                            Equipment = "ResistanceBand"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000019"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000020"),
+                            Equipment = "PullUpBar"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000021"),
+                            Equipment = "Kettlebell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000022"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000024"),
+                            Equipment = "Cable"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000026"),
+                            Equipment = "Barbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000026"),
+                            Equipment = "SquatRack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000027"),
+                            Equipment = "Machine"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000029"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000030"),
+                            Equipment = "Machine"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000032"),
+                            Equipment = "Barbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000032"),
+                            Equipment = "Bench"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000033"),
+                            Equipment = "Kettlebell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000035"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000037"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000039"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000041"),
+                            Equipment = "Machine"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000047"),
+                            Equipment = "PullUpBar"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000048"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000049"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000050"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000050"),
+                            Equipment = "Bench"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000051"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000051"),
+                            Equipment = "Bench"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000052"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000053"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000053"),
+                            Equipment = "Bench"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000054"),
+                            Equipment = "Dumbbell"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000054"),
+                            Equipment = "Bench"
                         });
                 });
 
@@ -1374,6 +1652,126 @@ namespace WorkoutTracker.Api.Data.Migrations
                         {
                             ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000047"),
                             MuscleGroup = "Forearms"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000048"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000048"),
+                            MuscleGroup = "Adductors"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000048"),
+                            MuscleGroup = "Core"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000049"),
+                            MuscleGroup = "Glutes"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000049"),
+                            MuscleGroup = "Hamstrings"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000049"),
+                            MuscleGroup = "Adductors"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000050"),
+                            MuscleGroup = "Triceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000050"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000051"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000051"),
+                            MuscleGroup = "Triceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000052"),
+                            MuscleGroup = "Triceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000052"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000053"),
+                            MuscleGroup = "Chest"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000053"),
+                            MuscleGroup = "Triceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000053"),
+                            MuscleGroup = "Core"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000054"),
+                            MuscleGroup = "Hamstrings"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000054"),
+                            MuscleGroup = "Quads"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000055"),
+                            MuscleGroup = "UpperBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000055"),
+                            MuscleGroup = "Biceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000055"),
+                            MuscleGroup = "LowerBack"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000056"),
+                            MuscleGroup = "Forearms"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000057"),
+                            MuscleGroup = "Biceps"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000058"),
+                            MuscleGroup = "Shoulders"
+                        },
+                        new
+                        {
+                            ExerciseId = new Guid("5eed0000-0000-4000-8000-000000000058"),
+                            MuscleGroup = "LowerBack"
                         });
                 });
 
@@ -1665,6 +2063,15 @@ namespace WorkoutTracker.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("WorkoutTracker.Shared.Models.ExerciseEquipment", b =>
+                {
+                    b.HasOne("WorkoutTracker.Shared.Models.Exercise", null)
+                        .WithMany("Equipment")
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("WorkoutTracker.Shared.Models.ExerciseHelperMuscle", b =>
                 {
                     b.HasOne("WorkoutTracker.Shared.Models.Exercise", null)
@@ -1773,6 +2180,8 @@ namespace WorkoutTracker.Api.Data.Migrations
 
             modelBuilder.Entity("WorkoutTracker.Shared.Models.Exercise", b =>
                 {
+                    b.Navigation("Equipment");
+
                     b.Navigation("HelperMuscles");
                 });
 

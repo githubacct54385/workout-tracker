@@ -11,6 +11,13 @@ public class PlanGeneratorTests
     private static readonly Equipment[] EverythingAvailable =
         [Equipment.Dumbbell, Equipment.Barbell, Equipment.Kettlebell, Equipment.Machine, Equipment.Cable, Equipment.ResistanceBand];
 
+    /// <summary>The setup from #41: dumbbells, a barbell and a bench; no squat rack, pull-up bar or cable.</summary>
+    private static readonly Equipment[] MaintainersSetup = [Equipment.Dumbbell, Equipment.Barbell, Equipment.Bench];
+
+    private static readonly string[] DumbbellQuads = ["Goblet squat", "Dumbbell lunge"];
+
+    private static readonly string[] DumbbellChest = ["Dumbbell bench press", "Incline dumbbell press", "Dumbbell floor press"];
+
     private static readonly int[] SnapshotSeeds = [0, 1, 5];
 
     private readonly PlanGenerator _generator = new();
@@ -217,9 +224,8 @@ public class PlanGeneratorTests
 
         var plan = Generate(PlanFocus.Endurance, MonWedFri, [Equipment.Dumbbell], library);
 
-        var used = plan.Days.SelectMany(d => d.Exercises).Select(e => byId[e.ExerciseId].Equipment).ToHashSet();
-        Assert.Subset(new HashSet<Equipment> { Equipment.Dumbbell, Equipment.None }, used);
-        Assert.Contains(Equipment.Dumbbell, used);
+        var used = plan.Days.SelectMany(d => d.Exercises).SelectMany(e => Needs(byId[e.ExerciseId])).ToHashSet();
+        Assert.Equal([Equipment.Dumbbell], used);
     }
 
     [Fact]
@@ -232,7 +238,7 @@ public class PlanGeneratorTests
 
         var all = plan.Days.SelectMany(d => d.Exercises).ToList();
         Assert.NotEmpty(all);
-        Assert.All(all, e => Assert.Equal(Equipment.None, byId[e.ExerciseId].Equipment));
+        Assert.All(all, e => Assert.Empty(byId[e.ExerciseId].Equipment));
     }
 
     [Fact]
@@ -240,9 +246,14 @@ public class PlanGeneratorTests
     {
         // #39: with the seeded library and dumbbells, every slot that has a
         // dumbbell exercise takes one. The first round of slots is checked,
-        // where exercise N of the day fills slot N.
-        var library = ExerciseSeed.Exercises;
+        // where exercise N of the day fills the Nth slot that has anything
+        // usable (a slot with nothing usable is skipped, for example lats
+        // without a bench or pull-up bar).
+        var library = ExerciseSeed.Library;
         var byId = library.ToDictionary(e => e.Id);
+        var usable = library
+            .Where(e => e.Kind == ExerciseKind.Strength && Needs(e).All(x => x == Equipment.Dumbbell))
+            .ToList();
         var checkedSlots = 0;
 
         foreach (var focus in Enum.GetValues<PlanFocus>())
@@ -254,22 +265,21 @@ public class PlanGeneratorTests
 
                 for (var d = 0; d < plan.Days.Count; d++)
                 {
-                    var slots = PlanRules.MuscleSlotsFor(split[d]);
+                    var slots = PlanRules.MuscleSlotsFor(split[d])
+                        .Where(muscles => usable.Any(e => muscles.Contains(e.MuscleGroup)))
+                        .ToList();
                     var exercises = plan.Days[d].Exercises.OrderBy(e => e.Order).ToList();
                     for (var slot = 0; slot < Math.Min(slots.Count, exercises.Count); slot++)
                     {
                         var exercise = byId[exercises[slot].ExerciseId];
                         Assert.Contains(exercise.MuscleGroup, slots[slot]);
 
-                        var slotHasDumbbell = library.Any(e =>
-                            e.Kind == ExerciseKind.Strength
-                            && e.Equipment == Equipment.Dumbbell
-                            && slots[slot].Contains(e.MuscleGroup));
-                        var expected = slotHasDumbbell ? Equipment.Dumbbell : Equipment.None;
+                        var slotHasDumbbell = usable.Any(e => Needs(e).Length > 0 && slots[slot].Contains(e.MuscleGroup));
+                        Equipment[] expected = slotHasDumbbell ? [Equipment.Dumbbell] : [];
                         Assert.True(
-                            expected == exercise.Equipment,
+                            expected.SequenceEqual(Needs(exercise)),
                             $"{focus}, {days.Length} days, {plan.Days[d].Name} slot {slot + 1}: "
-                            + $"expected {expected} but got {exercise.Name}.");
+                            + $"expected {EquipmentNeeds.Label(expected)} but got {exercise.Name}.");
                         checkedSlots++;
                     }
                 }
@@ -282,18 +292,19 @@ public class PlanGeneratorTests
     [Fact]
     public void MuscleThreeDaysWithDumbbells_UsesDumbbellsWhereverTheLibraryHasThem()
     {
-        // The example from #39 and its PR. Before the change, Monday was:
+        // The example from #39 and its PR. Before #39, Monday was:
         // Bodyweight squat, Decline push-up, Dumbbell bent-over row,
         // Bodyweight single-leg Romanian deadlift, Dumbbell lateral raise.
-        // The seed list has no dumbbell exercise for quads or chest, so those stay bodyweight.
-        var names = ExerciseSeed.Exercises.ToDictionary(e => e.Id, e => e.Name);
+        // #41 added dumbbell exercises for quads and chest, so with no bench
+        // those slots now take the lunge and the floor press.
+        var names = ExerciseSeed.Library.ToDictionary(e => e.Id, e => e.Name);
 
-        var plan = Generate(PlanFocus.Muscle, MonWedFri, [Equipment.Dumbbell], ExerciseSeed.Exercises);
+        var plan = Generate(PlanFocus.Muscle, MonWedFri, [Equipment.Dumbbell], ExerciseSeed.Library);
 
         Assert.Equal(
             [
-                "Bodyweight squat",
-                "Decline push-up",
+                "Dumbbell lunge",
+                "Dumbbell floor press",
                 "Dumbbell bent-over row",
                 "Dumbbell Romanian deadlift",
                 "Dumbbell lateral raise",
@@ -328,9 +339,11 @@ public class PlanGeneratorTests
     {
         // #39 must not change bodyweight-only plans. This snapshot was taken
         // from the #17 generator: the seeded library, every focus, 2 to 6 days
-        // and three seeds.
+        // and three seeds. #41 retook it on purpose: pull-ups, chin-ups,
+        // negative pull-ups and dead hangs now need a pull-up bar, and four
+        // no-equipment pull exercises took their place.
         var expected = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "PlanSnapshots", "bodyweight-only-plans.txt"));
-        var names = ExerciseSeed.Exercises.ToDictionary(e => e.Id, e => e.Name);
+        var names = ExerciseSeed.Library.ToDictionary(e => e.Id, e => e.Name);
 
         var actual = new List<string>();
         foreach (var focus in Enum.GetValues<PlanFocus>())
@@ -339,7 +352,7 @@ public class PlanGeneratorTests
             {
                 foreach (var seed in SnapshotSeeds)
                 {
-                    var plan = _generator.Generate(new PlanRequest(focus, days, [], seed), ExerciseSeed.Exercises).Plan!;
+                    var plan = _generator.Generate(new PlanRequest(focus, days, [], seed), ExerciseSeed.Library).Plan!;
                     actual.Add(
                         $"{focus} | {days.Length} days | seed {seed} | "
                         + string.Join(" / ", plan.Days.Select(d =>
@@ -350,6 +363,90 @@ public class PlanGeneratorTests
         }
 
         Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void AnExerciseIsOnlyUsed_WhenTheUserHasAllOfItsItems()
+    {
+        // #41: Barbell + Squat rack needs both; Barbell alone is not enough.
+        List<Exercise> library =
+        [
+            NewExercise("Back squat", MuscleGroup.Quads, Equipment.Barbell, Equipment.SquatRack),
+            NewExercise("Bench press", MuscleGroup.Chest, Equipment.Barbell, Equipment.Bench),
+            NewExercise("Deadlift", MuscleGroup.Hamstrings, Equipment.Barbell),
+            NewExercise("Squat", MuscleGroup.Quads),
+            NewExercise("Push-up", MuscleGroup.Chest),
+        ];
+        var names = library.ToDictionary(e => e.Id, e => e.Name);
+
+        string[] Day(params Equipment[] has) =>
+            [.. Generate(PlanFocus.Strength, MonWedFri, has, library).Days[0].Exercises.OrderBy(e => e.Order).Select(e => names[e.ExerciseId])];
+
+        Assert.Equal(["Squat", "Push-up", "Deadlift"], Day(Equipment.Barbell));
+        Assert.Equal(["Squat", "Bench press", "Deadlift", "Push-up"], Day(Equipment.Barbell, Equipment.Bench));
+        Assert.Equal(["Back squat", "Push-up", "Deadlift", "Squat"], Day(Equipment.Barbell, Equipment.SquatRack));
+        Assert.Equal(["Squat", "Push-up"], Day(Equipment.Bench, Equipment.SquatRack));
+    }
+
+    [Fact]
+    public void MaintainersSetup_NeverGetsBackSquatsOrPullUpBarExercises()
+    {
+        // #41: dumbbells, a barbell and a bench, but no squat rack or pull-up bar.
+        var library = ExerciseSeed.Library;
+        var byId = library.ToDictionary(e => e.Id);
+        var used = new HashSet<string>();
+
+        foreach (var focus in Enum.GetValues<PlanFocus>())
+        {
+            foreach (var days in DaySetsForEachCount())
+            {
+                foreach (var seed in SnapshotSeeds)
+                {
+                    var plan = _generator.Generate(new PlanRequest(focus, days, MaintainersSetup, seed), library).Plan!;
+                    foreach (var exercise in plan.Days.SelectMany(d => d.Exercises).Select(e => byId[e.ExerciseId]))
+                    {
+                        Assert.DoesNotContain(Equipment.SquatRack, Needs(exercise));
+                        Assert.DoesNotContain(Equipment.PullUpBar, Needs(exercise));
+                        Assert.Subset(MaintainersSetup.ToHashSet(), Needs(exercise).ToHashSet());
+                        used.Add(exercise.Name);
+                    }
+                }
+            }
+        }
+
+        Assert.DoesNotContain("Barbell back squat", used);
+        Assert.DoesNotContain("Pull-up", used);
+        Assert.DoesNotContain("Chin-up", used);
+        Assert.DoesNotContain("Negative pull-up", used);
+        Assert.DoesNotContain("Dead hang", used);
+
+        // The bench opens up exercises that need two items.
+        Assert.Contains("Barbell bench press", used);
+        Assert.Contains("Incline dumbbell press", used);
+        Assert.Contains("Dumbbell pullover", used);
+    }
+
+    [Fact]
+    public void DumbbellsAndBench_FillChestWithBenchPressesAndQuadsWithGobletSquatsOrLunges()
+    {
+        // #41: full-body days fill slot 1 with quads and slot 2 with chest. With
+        // dumbbells and a bench, those slots never fall back to bodyweight, and
+        // over a week the chest slot uses both bench presses (the floor press,
+        // which needs no bench, takes its turn too).
+        var names = ExerciseSeed.Library.ToDictionary(e => e.Id, e => e.Name);
+
+        foreach (var seed in SnapshotSeeds)
+        {
+            var plan = _generator.Generate(
+                new PlanRequest(PlanFocus.Strength, MonWedFri, [Equipment.Dumbbell, Equipment.Bench], seed),
+                ExerciseSeed.Library).Plan!;
+            var days = plan.Days.Select(d => d.Exercises.OrderBy(e => e.Order).Select(e => names[e.ExerciseId]).ToList()).ToList();
+
+            Assert.All(days, d => Assert.Contains(d[0], DumbbellQuads));
+            Assert.All(days, d => Assert.Contains(d[1], DumbbellChest));
+            Assert.Contains("Dumbbell bench press", days.Select(d => d[1]));
+            Assert.Contains("Incline dumbbell press", days.Select(d => d[1]));
+        }
     }
 
     [Fact]
@@ -469,11 +566,11 @@ public class PlanGeneratorTests
     [InlineData(-7)]
     public void SameInputsAndSeed_GiveTheSamePlan_WithPickedEquipment(int seed)
     {
-        var reversed = ExerciseSeed.Exercises.Reverse().ToList();
+        var reversed = ExerciseSeed.Library.Reverse().ToList();
         var request = new PlanRequest(PlanFocus.Endurance, FiveDays(), [Equipment.Dumbbell, Equipment.ResistanceBand], seed);
 
-        var first = _generator.Generate(request, ExerciseSeed.Exercises).Plan!;
-        var again = _generator.Generate(request, ExerciseSeed.Exercises).Plan!;
+        var first = _generator.Generate(request, ExerciseSeed.Library).Plan!;
+        var again = _generator.Generate(request, ExerciseSeed.Library).Plan!;
         var shuffled = _generator.Generate(
             request with { Equipment = [Equipment.ResistanceBand, Equipment.Dumbbell], TrainingDays = [.. FiveDays().Reverse()] },
             reversed).Plan!;
@@ -547,16 +644,18 @@ public class PlanGeneratorTests
     // ---- The real seeded library ----
 
     [Fact]
-    public void SeededLibrary_FillsEveryDay_ForBodyweightDumbbellsAndAllEquipment()
+    public void SeededLibrary_FillsEveryDay_ForBodyweightDumbbellsAllEquipmentAndTheMaintainersSetup()
     {
         // The seed list has at least 6 bodyweight exercises for push and pull
-        // days, so every focus, day count and equipment choice gets full days,
-        // with bodyweight filling in where the picked equipment runs out.
+        // days (none of them needing a pull-up bar), so every focus, day count
+        // and equipment choice gets full days, with bodyweight filling in where
+        // the picked equipment runs out. "Maintainer's setup" is the one from #41.
         var equipmentOptions = new (string Name, Equipment[] Equipment)[]
         {
             ("bodyweight", []),
             ("dumbbells only", [Equipment.Dumbbell]),
             ("all equipment", EverythingAvailable),
+            ("maintainer's setup", MaintainersSetup),
         };
 
         var shortDays = new SortedSet<string>(StringComparer.Ordinal);
@@ -567,7 +666,7 @@ public class PlanGeneratorTests
             {
                 foreach (var days in DaySetsForEachCount())
                 {
-                    var plan = Generate(focus, days, equipment, ExerciseSeed.Exercises);
+                    var plan = Generate(focus, days, equipment, ExerciseSeed.Library);
 
                     Assert.Equal(days.Length, plan.Days.Count);
                     foreach (var day in plan.Days.Where(d => d.Exercises.Count < perDay))
@@ -624,21 +723,27 @@ public class PlanGeneratorTests
         return library;
     }
 
+    private static Exercise NewExercise(string name, MuscleGroup muscle, params Equipment[] needs) =>
+        NewExercise(name, muscle, needs.Length == 0 ? Equipment.None : needs[0], needs: needs);
+
     private static Exercise NewExercise(
         string name,
         MuscleGroup muscle,
         Equipment equipment,
         ExerciseStatus status = ExerciseStatus.Approved,
-        ExerciseKind kind = ExerciseKind.Strength) =>
+        ExerciseKind kind = ExerciseKind.Strength,
+        Equipment[]? needs = null) =>
         new()
         {
             Id = Guid.NewGuid(),
             Name = name,
             MuscleGroup = muscle,
-            Equipment = equipment,
+            Equipment = [.. (needs ?? [equipment]).Where(e => e != Equipment.None).Select(e => new ExerciseEquipment { Equipment = e })],
             Status = status,
             Kind = kind,
         };
+
+    private static Equipment[] Needs(Exercise exercise) => [.. exercise.Equipment.Select(e => e.Equipment).Order()];
 
     /// <summary>The plan as text, so two plans can be compared by value.</summary>
     private static string Describe(WorkoutPlan plan) =>

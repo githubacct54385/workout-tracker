@@ -167,8 +167,8 @@ public static class PlanRules
 
     /// <summary>
     /// Splits the usable exercises into the order they are preferred in: first
-    /// the ones that use equipment the user picked, then bodyweight ones
-    /// (<see cref="Equipment.None"/>). A slot only takes a bodyweight exercise
+    /// the ones that need equipment (the user has all of it by now), then
+    /// bodyweight ones, which need none. A slot only takes a bodyweight exercise
     /// when no unused equipment exercise is left for it. Each tier keeps the
     /// order it is given.
     /// </summary>
@@ -179,10 +179,13 @@ public static class PlanRules
         var list = usable as IReadOnlyCollection<Exercise> ?? [.. usable];
         return
         [
-            [.. list.Where(e => e.Equipment != Equipment.None)],
-            [.. list.Where(e => e.Equipment == Equipment.None)],
+            [.. list.Where(e => !IsBodyweight(e))],
+            [.. list.Where(IsBodyweight)],
         ];
     }
+
+    private static bool IsBodyweight(Exercise exercise) =>
+        EquipmentNeeds.IsBodyweight(exercise.Equipment.Select(e => e.Equipment));
 
     /// <summary>The muscle slots for a day type, in pick order. Each slot is one exercise.</summary>
     public static IReadOnlyList<IReadOnlyList<MuscleGroup>> MuscleSlotsFor(SplitDayType dayType) =>

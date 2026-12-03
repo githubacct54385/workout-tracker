@@ -99,7 +99,7 @@ public sealed class TodayService(
                 e.Id,
                 e.ExerciseId,
                 exercise?.Name ?? "Unknown exercise",
-                exercise?.Equipment ?? default,
+                [.. (exercise?.Equipment ?? []).Select(x => x.Equipment).Order()],
                 exercise?.MuscleGroup ?? default,
                 [.. (exercise?.HelperMuscles ?? []).Select(h => h.MuscleGroup).Order()],
                 e.Order,

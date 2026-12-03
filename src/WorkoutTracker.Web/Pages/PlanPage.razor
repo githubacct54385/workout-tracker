@@ -80,7 +80,7 @@
                         <label>
                             <input type="checkbox" checked="@form.Equipment.Contains(equipment)"
                                    @onchange="e => Toggle(form.Equipment, equipment, e)" />
-                            @EquipmentLabel(equipment)
+                            @EquipmentNeeds.Label(equipment)
                         </label>
                     }
                     <p class="hint">Bodyweight exercises are always included.</p>
@@ -196,7 +196,7 @@
         form.Days = [.. plan.Days.Select(d => d.DayOfWeek)];
         form.Equipment =
         [
-            .. plan.Days.SelectMany(d => d.Exercises).Select(e => e.Equipment).Where(e => e != Equipment.None),
+            .. plan.Days.SelectMany(d => d.Exercises).SelectMany(e => e.Equipment).Where(e => e != Equipment.None),
         ];
     }
 
@@ -227,12 +227,6 @@
         PlanFocus.Muscle => "Muscle: build size",
         PlanFocus.Endurance => "Endurance: lighter, high reps",
         _ => "General fitness",
-    };
-
-    private static string EquipmentLabel(Equipment equipment) => equipment switch
-    {
-        Equipment.ResistanceBand => "Resistance band",
-        _ => equipment.ToString(),
     };
 
     private sealed class ChoicesForm

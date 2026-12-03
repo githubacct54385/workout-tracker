@@ -37,7 +37,7 @@ public class DatabaseTests(TestAppFactory factory) : IClassFixture<TestAppFactor
             Name = "Goblet squat",
             Kind = ExerciseKind.Strength,
             MuscleGroup = MuscleGroup.Quads,
-            Equipment = Equipment.Dumbbell,
+            Equipment = [new ExerciseEquipment { Equipment = Equipment.Dumbbell }],
             Status = ExerciseStatus.Approved,
         };
         var completedAt = new DateTimeOffset(2026, 12, 3, 7, 30, 15, TimeSpan.Zero);

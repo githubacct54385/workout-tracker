@@ -48,7 +48,11 @@ public enum MuscleGroup
     FullBody,
 }
 
-/// <summary>Equipment an exercise needs. None means bodyweight only.</summary>
+/// <summary>
+/// A piece of equipment. An exercise lists every item it needs; an exercise
+/// with no items is bodyweight. None also means bodyweight, but is never
+/// stored as an item.
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<Equipment>))]
 public enum Equipment
 {
@@ -59,6 +63,11 @@ public enum Equipment
     Machine,
     Cable,
     ResistanceBand,
+
+    /// <summary>A flat bench you can press from; it also covers incline exercises.</summary>
+    Bench,
+    SquatRack,
+    PullUpBar,
 }
 
 /// <summary>The goal a user picks; the plan rules build the plan around it.</summary>

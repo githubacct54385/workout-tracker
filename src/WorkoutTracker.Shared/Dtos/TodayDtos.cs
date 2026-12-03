@@ -38,7 +38,7 @@ public sealed record NextTrainingDayDto(DateOnly Date, string Name);
 /// <param name="PlannedExerciseId">The planned exercise's ID (what a logged set points to).</param>
 /// <param name="ExerciseId">The exercise in the library.</param>
 /// <param name="Name">The exercise's name.</param>
-/// <param name="Equipment">The equipment it needs; None for bodyweight.</param>
+/// <param name="Equipment">Every item of equipment it needs, for example Dumbbell and Bench; empty for bodyweight.</param>
 /// <param name="MainMuscle">The main muscle group it trains.</param>
 /// <param name="HelperMuscles">Other muscle groups that help.</param>
 /// <param name="Order">Position within the day, starting at 1.</param>
@@ -52,7 +52,7 @@ public sealed record TodayExerciseDto(
     Guid PlannedExerciseId,
     Guid ExerciseId,
     string Name,
-    Equipment Equipment,
+    IReadOnlyList<Equipment> Equipment,
     MuscleGroup MainMuscle,
     IReadOnlyList<MuscleGroup> HelperMuscles,
     int Order,

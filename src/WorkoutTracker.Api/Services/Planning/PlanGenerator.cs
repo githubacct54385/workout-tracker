@@ -6,8 +6,9 @@ namespace WorkoutTracker.Api.Services.Planning;
 /// <param name="Focus">The goal the plan is built around.</param>
 /// <param name="TrainingDays">The weekdays the user trains; 2 to 6 different days.</param>
 /// <param name="Equipment">
-/// The equipment the user has. Exercises that use it are preferred; bodyweight
-/// (<see cref="Equipment.None"/>) is always allowed as a fallback.
+/// The equipment the user has. An exercise is only used when the user has every
+/// item it needs. Exercises that need equipment are preferred; bodyweight ones
+/// (no items) are always allowed as a fallback.
 /// </param>
 /// <param name="Seed">
 /// Optional variety: a different seed starts each muscle's exercise list at a
@@ -48,9 +49,10 @@ public sealed class PlanGenerationResult
 /// <remarks>
 /// How a plan is built:
 /// <list type="number">
-/// <item>Only Approved, Strength-kind exercises whose equipment the user has (or bodyweight) are used.</item>
-/// <item>Equipment the user picked comes first: each slot takes an exercise with their equipment
-/// when one is left for it, and a bodyweight one only when none is.</item>
+/// <item>Only Approved, Strength-kind exercises are used, and only when the user has every
+/// item of equipment they need (Barbell + Squat rack needs both). Bodyweight exercises need none.</item>
+/// <item>Equipment the user picked comes first: each slot takes an exercise that needs some of
+/// their equipment when one is left for it, and a bodyweight one only when none is.</item>
 /// <item>The picked weekdays are sorted Monday first, and the number of them decides the split.</item>
 /// <item>Each day walks its muscle slots in order, taking the next exercise for that muscle
 /// (sorted by name, then id) that is not already in the day, until the day is full.
@@ -72,11 +74,11 @@ public sealed class PlanGenerator
             return PlanGenerationResult.Failure(errors);
         }
 
-        var allowedEquipment = new HashSet<Equipment>(request.Equipment) { Equipment.None };
+        var userHas = new HashSet<Equipment>(request.Equipment);
         var usable = exercises
             .Where(e => e.Status == ExerciseStatus.Approved
                 && e.Kind == ExerciseKind.Strength
-                && allowedEquipment.Contains(e.Equipment))
+                && EquipmentNeeds.HasAll(e.Equipment.Select(x => x.Equipment), userHas))
             .OrderBy(e => e.Name, StringComparer.Ordinal)
             .ThenBy(e => e.Id)
             .ToList();
