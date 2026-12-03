@@ -3,6 +3,7 @@
 # database and checks that the app works from the outside.
 # Run from the repository root:  deploy/smoke-test.sh
 # Exits non-zero, and prints the container logs, if any check fails.
+# Checks the API, the front end, and sign-up, sign-in state and sign-out.
 set -euo pipefail
 
 IMAGE="workout-tracker:smoke-test"
@@ -56,6 +57,28 @@ done
 
 code="$(status /api/does-not-exist)"
 if [ "$code" = "404" ]; then pass "GET /api/does-not-exist returns 404"; else fail "GET /api/does-not-exist returns 404 (got $code)"; fi
+
+# Sign-up writes to the database, so this also proves the migrations ran
+# inside the image. The account is throwaway and lives only in this container.
+cookies="$(mktemp)"
+email="smoke-test-$(date +%s)-$RANDOM@example.test"
+password="smoke test passphrase $RANDOM"
+api() { curl --silent --cookie "$cookies" --cookie-jar "$cookies" "$@" || true; }
+
+code="$(api --output /dev/null --write-out '%{http_code}' --header 'Content-Type: application/json' \
+  --data "{\"email\":\"${email}\",\"password\":\"${password}\"}" "${BASE}/api/auth/register")"
+if [ "$code" = "200" ]; then pass "POST /api/auth/register creates an account"; else fail "POST /api/auth/register creates an account (got $code)"; fi
+
+me="$(api "${BASE}/api/auth/me")"
+if [[ "$me" == *"\"email\":\"${email}\""* ]]; then pass "GET /api/auth/me returns the signed-in user"; else fail "GET /api/auth/me returns the signed-in user (got: ${me:-no response})"; fi
+
+settings="$(api "${BASE}/api/settings")"
+if [[ "$settings" == *'"weightUnit":"Lb"'* ]]; then pass "GET /api/settings returns the user's settings"; else fail "GET /api/settings returns the user's settings (got: ${settings:-no response})"; fi
+
+code="$(api --output /dev/null --write-out '%{http_code}' --request POST "${BASE}/api/auth/logout")"
+after="$(api --output /dev/null --write-out '%{http_code}' "${BASE}/api/auth/me")"
+if [ "$code" = "204" ] && [ "$after" = "401" ]; then pass "POST /api/auth/logout signs the user out"; else fail "POST /api/auth/logout signs the user out (logout $code, then me $after)"; fi
+rm -f "$cookies"
 
 if [ "$(docker inspect --format '{{.State.Running}}' "$CONTAINER")" = "true" ]; then
   pass "container is still running"
