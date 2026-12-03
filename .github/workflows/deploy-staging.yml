@@ -42,7 +42,7 @@ jobs:
       # Builds the image on Fly.io's builder from deploy/Dockerfile.
       # --ha=false keeps it to one machine: SQLite can't be shared.
       - name: Deploy
-        run: fly deploy . --config deploy/fly.toml --dockerfile deploy/Dockerfile --ha=false --remote-only
+        run: flyctl deploy . --config deploy/fly.toml --dockerfile deploy/Dockerfile --ha=false --remote-only
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
 
