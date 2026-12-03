@@ -11,6 +11,8 @@ public class PlanGeneratorTests
     private static readonly Equipment[] EverythingAvailable =
         [Equipment.Dumbbell, Equipment.Barbell, Equipment.Kettlebell, Equipment.Machine, Equipment.Cable, Equipment.ResistanceBand];
 
+    private static readonly int[] SnapshotSeeds = [0, 1, 5];
+
     private readonly PlanGenerator _generator = new();
 
     // ---- Sets, reps and exercises per day by focus ----
@@ -234,6 +236,123 @@ public class PlanGeneratorTests
     }
 
     [Fact]
+    public void PickedEquipment_IsUsedBeforeBodyweight_InEverySlotThatHasSome()
+    {
+        // #39: with the seeded library and dumbbells, every slot that has a
+        // dumbbell exercise takes one. The first round of slots is checked,
+        // where exercise N of the day fills slot N.
+        var library = ExerciseSeed.Exercises;
+        var byId = library.ToDictionary(e => e.Id);
+        var checkedSlots = 0;
+
+        foreach (var focus in Enum.GetValues<PlanFocus>())
+        {
+            foreach (var days in DaySetsForEachCount())
+            {
+                var plan = Generate(focus, days, [Equipment.Dumbbell], library);
+                var split = PlanRules.SplitFor(days.Length);
+
+                for (var d = 0; d < plan.Days.Count; d++)
+                {
+                    var slots = PlanRules.MuscleSlotsFor(split[d]);
+                    var exercises = plan.Days[d].Exercises.OrderBy(e => e.Order).ToList();
+                    for (var slot = 0; slot < Math.Min(slots.Count, exercises.Count); slot++)
+                    {
+                        var exercise = byId[exercises[slot].ExerciseId];
+                        Assert.Contains(exercise.MuscleGroup, slots[slot]);
+
+                        var slotHasDumbbell = library.Any(e =>
+                            e.Kind == ExerciseKind.Strength
+                            && e.Equipment == Equipment.Dumbbell
+                            && slots[slot].Contains(e.MuscleGroup));
+                        var expected = slotHasDumbbell ? Equipment.Dumbbell : Equipment.None;
+                        Assert.True(
+                            expected == exercise.Equipment,
+                            $"{focus}, {days.Length} days, {plan.Days[d].Name} slot {slot + 1}: "
+                            + $"expected {expected} but got {exercise.Name}.");
+                        checkedSlots++;
+                    }
+                }
+            }
+        }
+
+        Assert.True(checkedSlots > 100);
+    }
+
+    [Fact]
+    public void MuscleThreeDaysWithDumbbells_UsesDumbbellsWhereverTheLibraryHasThem()
+    {
+        // The example from #39 and its PR. Before the change, Monday was:
+        // Bodyweight squat, Decline push-up, Dumbbell bent-over row,
+        // Bodyweight single-leg Romanian deadlift, Dumbbell lateral raise.
+        // The seed list has no dumbbell exercise for quads or chest, so those stay bodyweight.
+        var names = ExerciseSeed.Exercises.ToDictionary(e => e.Id, e => e.Name);
+
+        var plan = Generate(PlanFocus.Muscle, MonWedFri, [Equipment.Dumbbell], ExerciseSeed.Exercises);
+
+        Assert.Equal(
+            [
+                "Bodyweight squat",
+                "Decline push-up",
+                "Dumbbell bent-over row",
+                "Dumbbell Romanian deadlift",
+                "Dumbbell lateral raise",
+            ],
+            plan.Days[0].Exercises.OrderBy(e => e.Order).Select(e => names[e.ExerciseId]));
+    }
+
+    [Fact]
+    public void Bodyweight_FillsASlot_OnlyWhenNoEquipmentExerciseIsLeftForIt()
+    {
+        // Quads has no dumbbell exercise, so it falls back to bodyweight. Chest
+        // takes the dumbbell press first; when the slot comes round again, the
+        // press is already in the day, so the push-up fills it.
+        List<Exercise> library =
+        [
+            NewExercise("A push-up", MuscleGroup.Chest, Equipment.None),
+            NewExercise("Dumbbell press", MuscleGroup.Chest, Equipment.Dumbbell),
+            NewExercise("Barbell press", MuscleGroup.Chest, Equipment.Barbell),
+            NewExercise("Squat", MuscleGroup.Quads, Equipment.None),
+        ];
+        var names = library.ToDictionary(e => e.Id, e => e.Name);
+
+        var plan = Generate(PlanFocus.Strength, MonWedFri, [Equipment.Dumbbell], library);
+
+        Assert.All(plan.Days, d => Assert.Equal(
+            ["Squat", "Dumbbell press", "A push-up"],
+            d.Exercises.OrderBy(e => e.Order).Select(e => names[e.ExerciseId])));
+    }
+
+    [Fact]
+    public void NoEquipment_GivesTheSamePlansAsBeforeTheEquipmentRule()
+    {
+        // #39 must not change bodyweight-only plans. This snapshot was taken
+        // from the #17 generator: the seeded library, every focus, 2 to 6 days
+        // and three seeds.
+        var expected = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "PlanSnapshots", "bodyweight-only-plans.txt"));
+        var names = ExerciseSeed.Exercises.ToDictionary(e => e.Id, e => e.Name);
+
+        var actual = new List<string>();
+        foreach (var focus in Enum.GetValues<PlanFocus>())
+        {
+            foreach (var days in DaySetsForEachCount())
+            {
+                foreach (var seed in SnapshotSeeds)
+                {
+                    var plan = _generator.Generate(new PlanRequest(focus, days, [], seed), ExerciseSeed.Exercises).Plan!;
+                    actual.Add(
+                        $"{focus} | {days.Length} days | seed {seed} | "
+                        + string.Join(" / ", plan.Days.Select(d =>
+                            $"{d.DayOfWeek} {d.Name}: "
+                            + string.Join(", ", d.Exercises.OrderBy(e => e.Order).Select(e => names[e.ExerciseId])))));
+                }
+            }
+        }
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
     public void OnlyApprovedStrengthExercises_AreUsed()
     {
         var library = BigLibrary();
@@ -344,6 +463,25 @@ public class PlanGeneratorTests
         Assert.Equal(Describe(first), Describe(third));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    [InlineData(-7)]
+    public void SameInputsAndSeed_GiveTheSamePlan_WithPickedEquipment(int seed)
+    {
+        var reversed = ExerciseSeed.Exercises.Reverse().ToList();
+        var request = new PlanRequest(PlanFocus.Endurance, FiveDays(), [Equipment.Dumbbell, Equipment.ResistanceBand], seed);
+
+        var first = _generator.Generate(request, ExerciseSeed.Exercises).Plan!;
+        var again = _generator.Generate(request, ExerciseSeed.Exercises).Plan!;
+        var shuffled = _generator.Generate(
+            request with { Equipment = [Equipment.ResistanceBand, Equipment.Dumbbell], TrainingDays = [.. FiveDays().Reverse()] },
+            reversed).Plan!;
+
+        Assert.Equal(Describe(first), Describe(again));
+        Assert.Equal(Describe(first), Describe(shuffled));
+    }
+
     [Fact]
     public void ADifferentSeed_GivesADifferentButRepeatablePlan()
     {
@@ -409,13 +547,15 @@ public class PlanGeneratorTests
     // ---- The real seeded library ----
 
     [Fact]
-    public void SeededLibrary_FillsEveryDay_EvenWithBodyweightOnly()
+    public void SeededLibrary_FillsEveryDay_ForBodyweightDumbbellsAndAllEquipment()
     {
         // The seed list has at least 6 bodyweight exercises for push and pull
-        // days, so every focus, day count and equipment choice gets full days.
+        // days, so every focus, day count and equipment choice gets full days,
+        // with bodyweight filling in where the picked equipment runs out.
         var equipmentOptions = new (string Name, Equipment[] Equipment)[]
         {
             ("bodyweight", []),
+            ("dumbbells only", [Equipment.Dumbbell]),
             ("all equipment", EverythingAvailable),
         };
 

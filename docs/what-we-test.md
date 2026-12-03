@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-03, after #19 added today's workout (bodyweight exercises show no weight) and turned on journey steps 3 and 6._
+_Last updated: 2026-12-03, after #19 added today's workout (bodyweight exercises show no weight) and turned on journey steps 3 and 6, and #39 made plans prefer the equipment you pick._
 
 ## How the tests run
 
@@ -106,11 +106,13 @@ Plans are built by fixed rules, never by AI. The tests check that:
 - **Each kind of day only trains its own muscles** (for example, push days only chest, shoulders and triceps).
 - **The days you pick are your training days**, shown Monday first. You must pick between 2 and 6 different days.
 - **Only your equipment is used.** Exercises with no equipment are always allowed.
+- **Your equipment comes first.** If you pick dumbbells, every part of the day that has a dumbbell exercise gets one. A no-equipment exercise is used only where nothing with your equipment fits (for example, the real list has no dumbbell exercise for the front of the legs or the chest).
+- **Picking no equipment gives exactly the same plans as before this rule.** A saved copy of those plans, for every goal, number of days and variety setting, must still match.
 - **Only approved strength exercises are used.**
 - **No exercise appears twice in one day**, and days of the same kind use different exercises where possible.
 - **Starting weights are left empty**, so the first workout asks you.
 - **The same choices always give the same plan**, so plans are predictable.
-- **With the real exercise list, every day is full**, for every goal and every number of days, even with no equipment.
+- **With the real exercise list, every day is full**, for every goal and every number of days, with no equipment, with dumbbells only, and with all equipment.
 - If there aren't enough matching exercises, days get shorter rather than failing. If a day would have none at all, you're asked to add equipment.
 
 ## Creating and changing a plan

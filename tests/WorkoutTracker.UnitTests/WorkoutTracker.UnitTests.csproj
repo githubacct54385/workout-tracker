@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="PlanSnapshots\*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\WorkoutTracker.Shared\WorkoutTracker.Shared.csproj" />
     <ProjectReference Include="..\..\src\WorkoutTracker.Api\WorkoutTracker.Api.csproj" />
   </ItemGroup>
