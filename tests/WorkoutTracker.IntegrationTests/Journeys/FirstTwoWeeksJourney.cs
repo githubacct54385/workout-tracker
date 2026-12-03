@@ -22,9 +22,6 @@ namespace WorkoutTracker.IntegrationTests.Journeys;
 /// </remarks>
 internal sealed class FirstTwoWeeksJourney
 {
-    /// <summary>Monday of week 1. Any Monday works; the fake clock (#18) moves there.</summary>
-    public static readonly DateOnly Week1Monday = new(2027, 1, 4);
-
     private const int MuscleSets = 4;
     private const int MuscleMinReps = 8;
     private const int MuscleMaxReps = 12;
@@ -45,10 +42,19 @@ internal sealed class FirstTwoWeeksJourney
         _factory = factory;
         _moveClock = moveClock;
         StartUnit = startUnit;
+
+        // The fake clock can't go back, and every test replays the journey from
+        // step 1, so each journey starts on the first Monday after the clock's
+        // current date and only moves forward from there.
+        var today = factory.Today;
+        Week1Monday = today.AddDays(7 - (((int)today.DayOfWeek + 6) % 7));
         User = new JourneyDriver(factory.CreateBrowserClient(), $"journey-{Guid.NewGuid():N}@example.test");
     }
 
     public WeightUnit StartUnit { get; }
+
+    /// <summary>Monday of week 1: the first Monday after the app clock's date when the journey was made.</summary>
+    public DateOnly Week1Monday { get; }
 
     public WeightUnit OtherUnit => StartUnit == WeightUnit.Lb ? WeightUnit.Kg : WeightUnit.Lb;
 
@@ -419,7 +425,7 @@ internal sealed class FirstTwoWeeksJourney
     }
 
     /// <summary>The moment (UTC) of a day in the journey; weeks start on Monday.</summary>
-    private static DateTimeOffset Moment(int week, DayOfWeek day, int hour)
+    private DateTimeOffset Moment(int week, DayOfWeek day, int hour)
     {
         var daysAfterMonday = ((int)day + 6) % 7;
         var date = Week1Monday.AddDays(((week - 1) * 7) + daysAfterMonday);

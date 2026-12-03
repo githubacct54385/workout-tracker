@@ -18,8 +18,10 @@ namespace WorkoutTracker.IntegrationTests.Journeys;
 /// issue number, from <see cref="JourneyFeatures"/>. The PR for #18, #19, #20
 /// or #27 sets its constant there to null: that un-skips its tests here and
 /// adds its steps to every replay.</item>
-/// <item>The #18 PR also passes the fake clock to the journey in the constructor
-/// below, so the journey can move between days and weeks.</item>
+/// <item>The journey moves the app's fake clock (<see cref="TestAppFactory.Clock"/>)
+/// as it goes from day to day. That clock can only move forward, so each journey
+/// starts on the next Monday after the clock's date, and a step that looks back
+/// at an earlier day leaves the clock where it is.</item>
 /// </list>
 /// <para>
 /// Tests in one class run one at a time, so the shared app (and later its
@@ -30,8 +32,16 @@ public class FirstTwoWeeksJourneyTests(TestAppFactory factory) : IClassFixture<T
 {
     public static TheoryData<WeightUnit> StartUnits => new() { WeightUnit.Lb, WeightUnit.Kg };
 
-    // #18: pass the fake clock here, for example t => factory.Clock.SetUtcNow(t).
-    private FirstTwoWeeksJourney Journey(WeightUnit startUnit) => new(factory, startUnit, moveClock: null);
+    private FirstTwoWeeksJourney Journey(WeightUnit startUnit) => new(factory, startUnit, MoveClockForward);
+
+    /// <summary>Moves the app's clock to a later moment; an earlier one leaves it where it is.</summary>
+    private void MoveClockForward(DateTimeOffset moment)
+    {
+        if (moment > factory.Clock.GetUtcNow())
+        {
+            factory.Clock.SetUtcNow(moment);
+        }
+    }
 
     // Week 1
 
@@ -39,7 +49,7 @@ public class FirstTwoWeeksJourneyTests(TestAppFactory factory) : IClassFixture<T
     [MemberData(nameof(StartUnits))]
     public Task Step01_SignUpAndSetWeightUnit(WeightUnit startUnit) => Journey(startUnit).RunThroughAsync(1);
 
-    [Theory(Skip = JourneyFeatures.Plans)]
+    [Theory]
     [MemberData(nameof(StartUnits))]
     public Task Step02_OnMonday_CreatePlan_StartsToday(WeightUnit startUnit) => Journey(startUnit).RunThroughAsync(2);
 
@@ -93,7 +103,7 @@ public class FirstTwoWeeksJourneyTests(TestAppFactory factory) : IClassFixture<T
     [MemberData(nameof(StartUnits))]
     public Task Step14_RegenerateAfterWednesdaysWorkout_StartsTomorrow(WeightUnit startUnit) => Journey(startUnit).RunThroughAsync(14);
 
-    [Theory(Skip = JourneyFeatures.Plans)]
+    [Theory]
     [MemberData(nameof(StartUnits))]
     public Task Step15_RegenerateWithNothingLoggedToday_StartsToday(WeightUnit startUnit) => Journey(startUnit).RunThroughAsync(15);
 
