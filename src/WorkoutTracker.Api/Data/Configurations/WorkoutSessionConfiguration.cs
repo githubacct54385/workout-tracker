@@ -8,6 +8,8 @@ public sealed class WorkoutSessionConfiguration : IEntityTypeConfiguration<Worko
 {
     public void Configure(EntityTypeBuilder<WorkoutSession> builder)
     {
+        builder.BelongsToUser(s => s.UserId);
+
         builder.HasOne<PlanDay>()
             .WithMany()
             .HasForeignKey(s => s.PlanDayId)

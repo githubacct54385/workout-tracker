@@ -8,6 +8,8 @@ public sealed class CardioEntryConfiguration : IEntityTypeConfiguration<CardioEn
 {
     public void Configure(EntityTypeBuilder<CardioEntry> builder)
     {
+        builder.BelongsToUser(c => c.UserId);
+
         builder.HasIndex(c => new { c.UserId, c.Date });
     }
 }

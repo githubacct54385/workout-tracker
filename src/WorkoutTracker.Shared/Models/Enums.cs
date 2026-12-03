@@ -1,6 +1,9 @@
+using System.Text.Json.Serialization;
+
 namespace WorkoutTracker.Shared.Models;
 
 /// <summary>Whether an exercise is done in sets or as cardio.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ExerciseKind>))]
 public enum ExerciseKind
 {
     Strength,
@@ -11,6 +14,7 @@ public enum ExerciseKind
 /// Review status of an exercise. Seeded exercises are Approved; user
 /// submissions start as Pending until the maintainer reviews them.
 /// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ExerciseStatus>))]
 public enum ExerciseStatus
 {
     Pending,
@@ -19,6 +23,7 @@ public enum ExerciseStatus
 }
 
 /// <summary>Main muscle group an exercise works. Used by the plan rules.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<MuscleGroup>))]
 public enum MuscleGroup
 {
     Chest,
@@ -35,6 +40,7 @@ public enum MuscleGroup
 }
 
 /// <summary>Equipment an exercise needs. None means bodyweight only.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<Equipment>))]
 public enum Equipment
 {
     None,
@@ -47,6 +53,7 @@ public enum Equipment
 }
 
 /// <summary>The goal a user picks; the plan rules build the plan around it.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<PlanFocus>))]
 public enum PlanFocus
 {
     Strength,
@@ -56,6 +63,7 @@ public enum PlanFocus
 }
 
 /// <summary>Types of cardio a user can log.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<CardioType>))]
 public enum CardioType
 {
     Running,
@@ -64,6 +72,7 @@ public enum CardioType
 }
 
 /// <summary>Unit for showing weights. Weights are always stored in pounds.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<WeightUnit>))]
 public enum WeightUnit
 {
     Lb,
@@ -71,6 +80,7 @@ public enum WeightUnit
 }
 
 /// <summary>Unit for showing distances. Distances are always stored in miles.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<DistanceUnit>))]
 public enum DistanceUnit
 {
     Miles,

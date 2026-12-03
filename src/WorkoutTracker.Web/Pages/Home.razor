@@ -4,4 +4,11 @@
 
 <h1>Workout Tracker</h1>
 
-<p>Your daily workout will appear here.</p>
+<AuthorizeView>
+    <Authorized>
+        <p>Your daily workout will appear here.</p>
+    </Authorized>
+    <NotAuthorized>
+        <p><a href="register">Sign up</a> or <a href="login">log in</a> to see your daily workout.</p>
+    </NotAuthorized>
+</AuthorizeView>

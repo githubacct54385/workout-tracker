@@ -8,6 +8,8 @@ public sealed class SetLogConfiguration : IEntityTypeConfiguration<SetLog>
 {
     public void Configure(EntityTypeBuilder<SetLog> builder)
     {
+        builder.BelongsToUser(l => l.UserId);
+
         builder.HasOne<Exercise>()
             .WithMany()
             .HasForeignKey(l => l.ExerciseId)

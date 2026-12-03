@@ -1,9 +1,17 @@
 using WorkoutTracker.Api.Data;
+using WorkoutTracker.Api.Repositories;
+using WorkoutTracker.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddAppDatabase();
+builder.Services.AddAppIdentity();
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddScoped<IUserSettingsRepository, UserSettingsRepository>();
+builder.Services.AddScoped<UserSettingsService>();
 
 var app = builder.Build();
 
@@ -16,6 +24,7 @@ app.MigrateDatabase();
 // from the same host as the API.
 app.MapStaticAssets();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

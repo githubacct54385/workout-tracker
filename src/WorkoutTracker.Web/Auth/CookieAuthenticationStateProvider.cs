@@ -1,0 +1,104 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Components.Authorization;
+using WorkoutTracker.Shared.Dtos;
+
+namespace WorkoutTracker.Web.Auth;
+
+/// <summary>Outcome of a sign-up or log-in attempt, with messages to show.</summary>
+public sealed record AuthResult(bool Succeeded, IReadOnlyList<string> Errors)
+{
+    public static AuthResult Success { get; } = new(true, []);
+
+    public static AuthResult Failed(params string[] errors) => new(false, errors);
+}
+
+/// <summary>
+/// Tracks who is signed in. The API sets an HttpOnly cookie that this code
+/// cannot read, so it asks GET /api/auth/me instead.
+/// </summary>
+public sealed class CookieAuthenticationStateProvider(HttpClient http) : AuthenticationStateProvider
+{
+    private static readonly AuthenticationState SignedOut = new(new ClaimsPrincipal(new ClaimsIdentity()));
+
+    public override async Task<AuthenticationState> GetAuthenticationStateAsync()
+    {
+        try
+        {
+            using var response = await http.GetAsync("api/auth/me");
+            if (!response.IsSuccessStatusCode)
+            {
+                return SignedOut;
+            }
+
+            var user = await response.Content.ReadFromJsonAsync<CurrentUserResponse>();
+            return user is null ? SignedOut : SignedIn(user);
+        }
+        catch (HttpRequestException)
+        {
+            // Offline or the API is unreachable.
+            return SignedOut;
+        }
+    }
+
+    public async Task<AuthResult> RegisterAsync(RegisterRequest request)
+    {
+        using var response = await http.PostAsJsonAsync("api/auth/register", request);
+        if (response.IsSuccessStatusCode)
+        {
+            NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
+            return AuthResult.Success;
+        }
+
+        var problem = await ReadProblemAsync(response);
+        var errors = problem?.Errors?.SelectMany(e => e.Value).ToArray();
+        return errors is { Length: > 0 }
+            ? AuthResult.Failed(errors)
+            : AuthResult.Failed("Sign-up failed. Please try again.");
+    }
+
+    public async Task<AuthResult> LoginAsync(LoginRequest request)
+    {
+        using var response = await http.PostAsJsonAsync("api/auth/login", request);
+        if (response.IsSuccessStatusCode)
+        {
+            NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
+            return AuthResult.Success;
+        }
+
+        return response.StatusCode == HttpStatusCode.Unauthorized
+            ? AuthResult.Failed("Invalid email or password.")
+            : AuthResult.Failed("Log-in failed. Please try again.");
+    }
+
+    public async Task LogoutAsync()
+    {
+        using var response = await http.PostAsync("api/auth/logout", content: null);
+        NotifyAuthenticationStateChanged(Task.FromResult(SignedOut));
+    }
+
+    private static AuthenticationState SignedIn(CurrentUserResponse user) =>
+        new(new ClaimsPrincipal(new ClaimsIdentity(
+            [
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new Claim(ClaimTypes.Name, user.Email),
+                new Claim(ClaimTypes.Email, user.Email),
+            ],
+            authenticationType: "Cookie")));
+
+    private static async Task<ProblemResponse?> ReadProblemAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<ProblemResponse>();
+        }
+        catch (Exception exception) when (exception is System.Text.Json.JsonException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The parts of the API's validation problem response the UI shows.</summary>
+    private sealed record ProblemResponse(string? Title, Dictionary<string, string[]>? Errors);
+}
