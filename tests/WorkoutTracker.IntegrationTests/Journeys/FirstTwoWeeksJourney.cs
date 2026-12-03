@@ -20,7 +20,8 @@ namespace WorkoutTracker.IntegrationTests.Journeys;
 /// the step. The JSON field names for #27 follow its issue; the PR that builds
 /// it fixes them here if they turn out different.
 /// <para>
-/// Bodyweight exercises can be on the plan too. Their sets are logged with no
+/// Exercises that lift no weight (bodyweight, or only a bench, rack or
+/// pull-up bar) can be on the plan too. Their sets are logged with no
 /// weight, as the API requires, and they never get a starting weight.
 /// </para>
 /// </remarks>
@@ -456,7 +457,7 @@ internal sealed class FirstTwoWeeksJourney
     /// <summary>
     /// Logs every set of a training day with one click at 12 reps. An exercise
     /// with no weight yet gets the starting weight; one with a weight keeps it.
-    /// Bodyweight exercises are logged with no weight.
+    /// Exercises that lift no weight are logged with no weight.
     /// </summary>
     private async Task LogWorkoutAsync(int week, DayOfWeek day, Guid? missedRepsExercise)
     {
@@ -521,12 +522,10 @@ internal sealed class FirstTwoWeeksJourney
 
     private static Guid Id(JsonElement exercise) => exercise.GetProperty("exerciseId").GetGuid();
 
-    /// <summary>True for an exercise of today's workout that needs no equipment (one value or a list, after #41).</summary>
-    private static bool IsBodyweight(JsonElement exercise)
-    {
-        var equipment = exercise.GetProperty("equipment");
-        return equipment.ValueKind == JsonValueKind.Array
-            ? equipment.EnumerateArray().All(e => e.GetString() == nameof(Equipment.None))
-            : equipment.GetString() == nameof(Equipment.None);
-    }
+    /// <summary>
+    /// True for an exercise of today's workout that lifts no weight: no
+    /// equipment, or only a bench, rack or pull-up bar. Its sets are logged with no weight.
+    /// </summary>
+    private static bool IsBodyweight(JsonElement exercise) =>
+        !EquipmentNeeds.UsesWeight(exercise.GetProperty("equipment").EnumerateArray().Select(e => Enum.Parse<Equipment>(e.GetString()!)));
 }

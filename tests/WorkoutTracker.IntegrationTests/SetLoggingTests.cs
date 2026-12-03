@@ -164,7 +164,7 @@ public class SetLoggingTests(TestAppFactory factory) : IClassFixture<TestAppFact
 
         foreach (var exercise in exercises)
         {
-            await LogAsync(user.Client, exercise.PlannedExerciseId, exercise.MaxReps, exercise.Equipment == Equipment.None ? null : 20m);
+            await LogAsync(user.Client, exercise.PlannedExerciseId, exercise.MaxReps, EquipmentNeeds.UsesWeight(exercise.Equipment) ? 20m : null);
         }
 
         var (scope, db) = factory.CreateDbContext();
@@ -206,7 +206,7 @@ public class SetLoggingTests(TestAppFactory factory) : IClassFixture<TestAppFact
         var user = await SignUpAsync();
         await CreatePlanAsync(user.Client, PlanFocus.General, DaysFromToday(0, 3), equipment: []);
         var exercise = (await GetTodayAsync(user.Client)).Exercises[0];
-        Assert.Equal(Equipment.None, exercise.Equipment);
+        Assert.False(EquipmentNeeds.UsesWeight(exercise.Equipment));
 
         var withWeight = await PostAsync(user.Client, new LogSetRequest(Guid.NewGuid(), exercise.PlannedExerciseId, 10, 20m));
         Assert.Equal(HttpStatusCode.BadRequest, withWeight.StatusCode);
@@ -242,7 +242,7 @@ public class SetLoggingTests(TestAppFactory factory) : IClassFixture<TestAppFact
     {
         var user = await SignUpAsync();
         var plan = await CreatePlanAsync(user.Client, PlanFocus.Muscle, DaysFromToday(1, 3));
-        var tomorrows = plan.Days[0].Exercises.First(e => e.Equipment != Equipment.None);
+        var tomorrows = plan.Days[0].Exercises.First(e => EquipmentNeeds.UsesWeight(e.Equipment));
 
         Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(user.Client, new LogSetRequest(Guid.NewGuid(), tomorrows.Id, 12, 20m))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(user.Client, new LogSetRequest(Guid.NewGuid(), Guid.NewGuid(), 12, 20m))).StatusCode);
@@ -325,7 +325,7 @@ public class SetLoggingTests(TestAppFactory factory) : IClassFixture<TestAppFact
     private async Task<TodayExerciseDto> WeightedExerciseTodayAsync(HttpClient client)
     {
         await CreatePlanAsync(client, PlanFocus.Muscle, DaysFromToday(0, 2, 4));
-        return (await GetTodayAsync(client)).Exercises.First(e => e.Equipment != Equipment.None);
+        return (await GetTodayAsync(client)).Exercises.First(e => EquipmentNeeds.UsesWeight(e.Equipment));
     }
 
     private static async Task<PlanDto> CreatePlanAsync(

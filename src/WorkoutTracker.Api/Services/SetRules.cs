@@ -26,12 +26,17 @@ public static class SetRules
     public static bool IsAdjusted(int reps, decimal? weightLb, int prescribedReps, decimal? plannedWeightLb) =>
         reps != prescribedReps || (plannedWeightLb is { } planned && weightLb != planned);
 
-    /// <summary>True for an exercise that needs no equipment; its sets never take a weight.</summary>
-    public static bool IsBodyweight(Exercise exercise) => exercise.Equipment == Equipment.None;
+    /// <summary>
+    /// True for an exercise that lifts only the body: no equipment, or only a
+    /// bench, squat rack or pull-up bar (<see cref="EquipmentNeeds.UsesWeight"/>).
+    /// Its sets never take a weight.
+    /// </summary>
+    public static bool IsBodyweight(Exercise exercise) =>
+        !EquipmentNeeds.UsesWeight(exercise.Equipment.Select(e => e.Equipment));
 
     /// <summary>
     /// Why the reps and weight can't be logged for this exercise, or null when
-    /// they can. Bodyweight exercises take no weight; the others need one.
+    /// they can. Exercises that lift only the body take no weight; the others need one.
     /// </summary>
     public static string? Validate(int reps, decimal? weightLb, bool isBodyweight)
     {
@@ -42,7 +47,7 @@ public static class SetRules
 
         if (isBodyweight)
         {
-            return weightLb is null ? null : "Bodyweight exercises don't take a weight.";
+            return weightLb is null ? null : "Exercises that lift only your body weight don't take a weight.";
         }
 
         return weightLb switch

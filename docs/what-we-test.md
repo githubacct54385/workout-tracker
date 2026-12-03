@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-03, after #20 added one-click set logging and turned on journey steps 4, 5, 7, 13 and 14 (and the set checks in 9, 12 and 16), plus the browser test that logs a set._
+_Last updated: 2026-12-03, after #20 added one-click set logging and turned on journey steps 4, 5, 7, 13 and 14 (and the set checks in 9, 12 and 16), plus the browser test that logs a set. Just before that, #41 let an exercise need several pieces of equipment (for example a barbell and a bench), added the Bench, Squat rack and Pull-up bar choices, and added 11 exercises._
 
 ## How the tests run
 
@@ -25,7 +25,7 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 | 1 | A new user signs up and picks pounds or kilograms | ✅ Yes |
 | 2 | On Monday they create their plan, and it starts that day | ✅ Yes |
 | 3 | Today's workout is a full-body day: 5 exercises, 4 sets of 8–12, no weights yet | ✅ Yes |
-| 4 | They enter a starting weight and log every set with one click (bodyweight exercises take no weight) | ✅ Yes |
+| 4 | They enter a starting weight and log every set with one click (exercises that lift only their body take no weight) | ✅ Yes |
 | 5 | The day shows all 20 of 20 sets done | ✅ Yes |
 | 6 | Tuesday is a rest day | ✅ Yes |
 | 7 | Wednesday and Friday go the same way, except one exercise falls short on reps | ✅ Yes |
@@ -43,7 +43,7 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 
 - Sign up, switch to kilograms and kilometers, reload the page, log out, log back in, and the choice is still there.
 - Sign up, open **Plan** from the menu, pick building muscle, Monday/Wednesday/Friday and dumbbells, and create the plan. It starts today with 4 sets of 8–12, and it's still there after a reload.
-- Sign up and the home page says there's no plan yet, with a link to create one. Create a muscle plan that trains today, go back to the home page, and it shows today's full-body workout: 5 exercise cards at 4 sets of 8–12, about 45 minutes, and "0 of 20 sets done". Bodyweight exercises (like push-ups) show only sets and reps; exercises that use equipment say "no weight yet".
+- Sign up and the home page says there's no plan yet, with a link to create one. Create a muscle plan that trains today, go back to the home page, and it shows today's full-body workout: 5 exercise cards at 4 sets of 8–12, about 45 minutes, and "0 of 20 sets done". Bodyweight exercises (like push-ups) show only sets and reps; exercises that lift a weight say "no weight yet".
 - On an exercise with no weight yet, the log button stays off until a starting weight is typed. Type 20 lb and log a set with one click: it shows as 12 reps at 20 lb, and the page says "1 of 20 sets done". It's still logged after a reload, and after logging out and back in. Editing it to 10 reps shows the change, and deleting it brings the count back to 0.
 
 The last part of the browser version (accept a weight suggestion) is written down and waits for #27.
@@ -72,7 +72,7 @@ The home page shows what to do today, for the user's own local date.
 
 - **On a training day** it shows the day's name and main muscles (for example "Full body day: quads, chest, lats…"), how many exercises and sets there are, and a rough time.
 - **The rough time follows one simple rule:** each set takes about 45 seconds plus a rest that depends on the goal (3 minutes for strength, 90 seconds for muscle, 60 for general fitness, 45 for endurance), rounded up to the next 5 minutes. A muscle day of 20 sets is about 45 minutes.
-- **Each exercise is listed in order** with its equipment, the main and helper muscles it works, and the target, for example 4 sets of 8–12. An exercise that uses equipment but has no weight yet says so. Bodyweight exercises never show a weight, not even in "last time" or today's sets.
+- **Each exercise is listed in order** with all the equipment it needs (for example "Dumbbell + Bench"), the main and helper muscles it works, and the target, for example 4 sets of 8–12. An exercise that lifts a weight but has no weight yet says so. Exercises that lift only your body never show a weight, not even in "last time" or today's sets. That includes ones that need only a bench, squat rack or pull-up bar, like pull-ups.
 - **"Last time"** shows the sets from the most recent earlier workout with that exercise. Deleted sets don't count.
 - **Sets already logged today** show on each exercise, each with Edit and Delete, and the page counts "7 of 20 sets done". Extra sets beyond the plan never push the count past the total.
 - **On a rest day** it says so and names the next training day and its date, even when that day belongs to a newly regenerated plan.
@@ -89,7 +89,7 @@ On today's workout, each exercise has a button that logs the next set with one c
 - **The weight and reps can be changed first.** A set is marked as "adjusted" when its reps aren't the planned reps, or when the plan has a weight and the set's weight is different. The very first weight you type for an exercise (when the plan has none yet) is a starting weight, not an adjustment.
 - **The weight offered** is the one you last logged today, otherwise the plan's weight, otherwise last time's. With none, you type a starting weight in your own unit before you can log.
 - **Weights are typed in your unit** (pounds or kilograms) and stored in pounds. A weight you leave as shown keeps its exact stored value, so nothing drifts.
-- **Bodyweight exercises never take a weight.** Other exercises always need one. Reps must be between 1 and 1,000, and weights more than 0 and at most 2,000 lb.
+- **Exercises that lift only your body never take a weight.** That includes ones that need only a bench, squat rack or pull-up bar, like pull-ups. Exercises that lift a weight always need one. Reps must be between 1 and 1,000, and weights more than 0 and at most 2,000 lb.
 - **Only exercises on today's workout can be logged.** An exercise from another day, or one that isn't on your plan, is refused.
 - **The first set of the day starts that day's workout session; later sets join it.** Sets logged from two tabs at the same moment still end up in one session.
 - **Each set gets its ID from the device**, so sending the same set twice (for example after a dropped connection) logs it only once. This also prepares for logging offline later.
@@ -107,8 +107,12 @@ On today's workout, each exercise has a button that logs the next set with one c
 
 ## The exercise library
 
-- The app comes with a starter set of approved exercises (47 today).
-- Every muscle group has at least two exercises, including at least one that needs no equipment.
+- The app comes with a starter set of approved exercises (58 today).
+- An exercise can need several pieces of equipment, and must have all of them: for example, a barbell back squat needs a barbell **and** a squat rack, and a dumbbell bench press needs dumbbells **and** a bench. Pull-ups, chin-ups and dead hangs need a pull-up bar.
+- The exercise list shows every piece of equipment each exercise needs, and none for bodyweight exercises.
+- Every muscle group has at least two exercises, including at least one that needs no equipment at all (not even a pull-up bar).
+- **The database upgrade that made equipment a list loses nothing:** it runs on a database from before the change that also holds an extra exercise, and every exercise keeps its equipment, with the new pieces added.
+- Deleting an exercise also deletes its equipment list.
 - Every strength exercise lists the helper muscles it works as well as its main muscle (for the future body heat map).
 - Running, cycling and walking are included as cardio.
 - Users only ever see approved exercises, never ones still waiting for review.
@@ -122,19 +126,22 @@ Plans are built by fixed rules, never by AI. The tests check that:
 - **The week is split by how many days you train:** 2–3 days are full body; 4 days alternate upper and lower body; 5–6 days rotate push, pull and legs.
 - **Each kind of day only trains its own muscles** (for example, push days only chest, shoulders and triceps).
 - **The days you pick are your training days**, shown Monday first. You must pick between 2 and 6 different days.
-- **Only your equipment is used.** Exercises with no equipment are always allowed.
-- **Your equipment comes first.** If you pick dumbbells, every part of the day that has a dumbbell exercise gets one. A no-equipment exercise is used only where nothing with your equipment fits (for example, the real list has no dumbbell exercise for the front of the legs or the chest).
-- **Picking no equipment gives exactly the same plans as before this rule.** A saved copy of those plans, for every goal, number of days and variety setting, must still match.
+- **An exercise is only used when you have all of its equipment.** A barbell alone doesn't get you barbell back squats; you also need a squat rack. Exercises with no equipment are always allowed.
+- **With dumbbells, a barbell and a bench but no squat rack or pull-up bar,** plans never include back squats, pull-ups, chin-ups or dead hangs, but do use the barbell bench press, incline dumbbell press and dumbbell pullover.
+- **With dumbbells and a bench,** the leg slot gets a goblet squat or dumbbell lunge, and the chest slot gets dumbbell bench and incline presses (with the dumbbell floor press taking its turn).
+- **Your equipment comes first.** If you pick dumbbells, every part of the day that has a dumbbell exercise gets one. A no-equipment exercise is used only where nothing with your equipment fits.
+- **Picking no equipment gives exactly the plans in a saved copy**, for every goal, number of days and variety setting. #41 updated that copy on purpose: pull-up-bar exercises left the no-equipment plans and four new no-equipment pull exercises took their place.
 - **Only approved strength exercises are used.**
 - **No exercise appears twice in one day**, and days of the same kind use different exercises where possible.
 - **Starting weights are left empty**, so the first workout asks you.
 - **The same choices always give the same plan**, so plans are predictable.
-- **With the real exercise list, every day is full**, for every goal and every number of days, with no equipment, with dumbbells only, and with all equipment.
+- **With the real exercise list, every day is full**, for every goal and every number of days, with no equipment, with dumbbells only, with all equipment, and with dumbbells, a barbell and a bench (no rack, pull-up bar or cable).
 - If there aren't enough matching exercises, days get shorter rather than failing. If a day would have none at all, you're asked to add equipment.
 
 ## Creating and changing a plan
 
 - Your first plan starts today.
+- Creating a plan with the new Bench, Squat rack and Pull-up bar choices works: with a bench and no rack you get bench exercises and never back squats; with a barbell and a squat rack you can get back squats.
 - Making a plan with invalid choices explains what's wrong.
 - You can't create a second plan on top of the first. You change plans by regenerating.
 - **Regenerating with nothing logged today:** the new plan starts today.

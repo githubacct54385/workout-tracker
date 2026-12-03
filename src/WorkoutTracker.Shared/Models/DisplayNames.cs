@@ -17,6 +17,8 @@ public static class DisplayNames
     {
         Models.Equipment.None => "bodyweight",
         Models.Equipment.ResistanceBand => "resistance band",
+        Models.Equipment.SquatRack => "squat rack",
+        Models.Equipment.PullUpBar => "pull-up bar",
         _ => equipment.ToString().ToLowerInvariant(),
     };
 }

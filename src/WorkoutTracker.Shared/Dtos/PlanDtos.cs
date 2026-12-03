@@ -5,7 +5,7 @@ namespace WorkoutTracker.Shared.Dtos;
 /// <summary>What the user picks when creating or regenerating a plan.</summary>
 /// <param name="Focus">The goal the plan is built around.</param>
 /// <param name="TrainingDays">The weekdays the user trains; 2 to 6 different days.</param>
-/// <param name="Equipment">The equipment the user has. Bodyweight is always included.</param>
+/// <param name="Equipment">The equipment the user has. Bodyweight is always included. An exercise is only used when the user has every item it needs.</param>
 public sealed record PlanChoicesRequest(
     PlanFocus Focus,
     IReadOnlyList<DayOfWeek> TrainingDays,
@@ -38,7 +38,7 @@ public sealed record PlanDayDto(
 /// <param name="ExerciseId">The exercise in the library.</param>
 /// <param name="Name">The exercise's name.</param>
 /// <param name="MuscleGroup">The main muscle group the exercise trains.</param>
-/// <param name="Equipment">The equipment the exercise needs; None for bodyweight.</param>
+/// <param name="Equipment">Every item of equipment the exercise needs; empty for bodyweight.</param>
 /// <param name="Order">Position within the day, starting at 1.</param>
 /// <param name="Sets">Number of sets.</param>
 /// <param name="RepsLow">The low end of the rep range; the reps stored on the plan.</param>
@@ -49,7 +49,7 @@ public sealed record PlannedExerciseDto(
     Guid ExerciseId,
     string Name,
     MuscleGroup MuscleGroup,
-    Equipment Equipment,
+    IReadOnlyList<Equipment> Equipment,
     int Order,
     int Sets,
     int RepsLow,

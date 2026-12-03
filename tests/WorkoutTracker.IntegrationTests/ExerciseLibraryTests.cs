@@ -18,7 +18,7 @@ public class ExerciseLibraryTests(TestAppFactory factory) : IClassFixture<TestAp
         {
             var seeded = await SeededExercisesAsync(db);
 
-            Assert.InRange(seeded.Count, 35, 50);
+            Assert.InRange(seeded.Count, 35, 70);
             Assert.All(seeded, e => Assert.Equal(ExerciseStatus.Approved, e.Status));
             Assert.Equal(seeded.Count, seeded.Select(e => e.Name).Distinct().Count());
 
@@ -40,7 +40,7 @@ public class ExerciseLibraryTests(TestAppFactory factory) : IClassFixture<TestAp
             {
                 var forMuscle = strength.Where(e => e.MuscleGroup == muscle).ToList();
                 Assert.True(forMuscle.Count >= 2, $"{muscle} has {forMuscle.Count} exercises");
-                Assert.Contains(forMuscle, e => e.Equipment == Equipment.None);
+                Assert.Contains(forMuscle, e => e.Equipment.Count == 0);
             });
         }
     }
@@ -135,14 +135,44 @@ public class ExerciseLibraryTests(TestAppFactory factory) : IClassFixture<TestAp
         var bench = Assert.Single(exercises, e => e.Name == "Barbell bench press");
         Assert.Equal(ExerciseKind.Strength, bench.Kind);
         Assert.Equal(MuscleGroup.Chest, bench.MuscleGroup);
-        Assert.Equal(Equipment.Barbell, bench.Equipment);
+        Assert.Equal([Equipment.Barbell, Equipment.Bench], bench.Equipment);
         Assert.Equal([MuscleGroup.Shoulders, MuscleGroup.Triceps], bench.HelperMuscles);
+
+        // #41: every item an exercise needs, in a fixed order; none for bodyweight.
+        Assert.Equal([Equipment.Barbell, Equipment.SquatRack], Assert.Single(exercises, e => e.Name == "Barbell back squat").Equipment);
+        Assert.Equal([Equipment.Dumbbell, Equipment.Bench], Assert.Single(exercises, e => e.Name == "Incline dumbbell press").Equipment);
+        Assert.Equal([Equipment.PullUpBar], Assert.Single(exercises, e => e.Name == "Pull-up").Equipment);
+        Assert.Empty(Assert.Single(exercises, e => e.Name == "Push-up").Equipment);
+        Assert.Empty(Assert.Single(exercises, e => e.Name == "Prone lat pulldown").Equipment);
+    }
+
+    [Fact]
+    public async Task DeletingAnExercise_DeletesItsEquipment()
+    {
+        var exercise = new Exercise
+        {
+            Id = Guid.NewGuid(),
+            Name = "Test bench row",
+            MuscleGroup = MuscleGroup.UpperBack,
+            Equipment = [new ExerciseEquipment { Equipment = Equipment.Dumbbell }, new ExerciseEquipment { Equipment = Equipment.Bench }],
+        };
+        var (scope, db) = factory.CreateDbContext();
+        using (scope)
+        {
+            db.Exercises.Add(exercise);
+            await db.SaveChangesAsync();
+
+            await db.Exercises.Where(e => e.Id == exercise.Id).ExecuteDeleteAsync();
+
+            Assert.False(await db.ExerciseEquipment.AnyAsync(e => e.ExerciseId == exercise.Id));
+        }
     }
 
     private static Task<List<Exercise>> SeededExercisesAsync(AppDbContext db) =>
         db.Exercises
             .AsNoTracking()
             .Include(e => e.HelperMuscles)
+            .Include(e => e.Equipment)
             .Where(e => e.Status == ExerciseStatus.Approved)
             .ToListAsync();
 }

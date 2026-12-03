@@ -41,7 +41,7 @@ public class TodayTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
         Assert.All(today.Exercises, e =>
         {
             Assert.NotEqual("Unknown exercise", e.Name);
-            Assert.Contains(e.Equipment, new[] { Equipment.None, Equipment.Dumbbell });
+            Assert.Subset(new HashSet<Equipment> { Equipment.Dumbbell }, e.Equipment.ToHashSet());
             Assert.DoesNotContain(e.MainMuscle, e.HelperMuscles);
             Assert.Equal(4, e.Sets);
             Assert.Equal(8, e.MinReps);
@@ -290,11 +290,11 @@ public class TodayTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
         return (await response.Content.ReadFromJsonAsync<TodayDto>(ApiJson.Options))!;
     }
 
-    /// <summary>Logs a set of a planned exercise on today's workout through the API, with 20 lb unless it is bodyweight.</summary>
+    /// <summary>Logs a set of a planned exercise on today's workout through the API, with 20 lb unless it lifts no weight.</summary>
     private static async Task LogSetTodayAsync(HttpClient client, PlannedExerciseDto exercise, int reps)
     {
         var request = new LogSetRequest(
-            Guid.NewGuid(), exercise.Id, reps, exercise.Equipment == Equipment.None ? null : 20m);
+            Guid.NewGuid(), exercise.Id, reps, EquipmentNeeds.UsesWeight(exercise.Equipment) ? 20m : null);
         var response = await client.PostAsJsonAsync("/api/sets", request, ApiJson.Options);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }

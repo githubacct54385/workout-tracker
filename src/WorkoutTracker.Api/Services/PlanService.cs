@@ -162,7 +162,7 @@ public sealed class PlanService(
                                     e.ExerciseId,
                                     exercise?.Name ?? "Unknown exercise",
                                     exercise?.MuscleGroup ?? default,
-                                    exercise?.Equipment ?? default,
+                                    [.. (exercise?.Equipment ?? []).Select(x => x.Equipment).Order()],
                                     e.Order,
                                     e.Sets,
                                     e.Reps,

@@ -69,7 +69,7 @@ public class PlanTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
             Assert.Equal(4, e.Sets);
             Assert.Equal(8, e.RepsLow);
             Assert.Equal(12, e.RepsHigh);
-            Assert.Contains(e.Equipment, new[] { Equipment.None, Equipment.Cable, Equipment.Machine });
+            Assert.Subset(new HashSet<Equipment> { Equipment.Cable, Equipment.Machine }, e.Equipment.ToHashSet());
         });
     }
 
@@ -85,6 +85,42 @@ public class PlanTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
         var body = await response.Content.ReadAsStringAsync();
         Assert.Contains("Pick between 2 and 6 training days.", body, StringComparison.Ordinal);
         Assert.Null(await GetCurrentAsync(client));
+    }
+
+    [Fact]
+    public async Task Create_WithBenchButNoRack_UsesBenchExercisesAndNeverBackSquats()
+    {
+        // #41: the maintainer's setup. Endurance on 6 days uses the most exercises.
+        var (client, _) = await SignedInClientAsync();
+        Equipment[] has = [Equipment.Dumbbell, Equipment.Barbell, Equipment.Bench];
+        var choices = new PlanChoicesRequest(
+            PlanFocus.Endurance,
+            [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday],
+            has);
+
+        var plan = await CreateAsync(client, choices);
+
+        var exercises = plan.Days.SelectMany(d => d.Exercises).ToList();
+        Assert.All(plan.Days, d => Assert.Equal(6, d.Exercises.Count));
+        Assert.All(exercises, e => Assert.Subset(has.ToHashSet(), e.Equipment.ToHashSet()));
+        Assert.DoesNotContain(exercises, e => e.Name == "Barbell back squat");
+        Assert.Contains(exercises, e => e.Equipment.SequenceEqual([Equipment.Dumbbell, Equipment.Bench]));
+    }
+
+    [Fact]
+    public async Task Create_WithBarbellAndSquatRack_CanUseBackSquats()
+    {
+        var (client, _) = await SignedInClientAsync();
+        var choices = new PlanChoicesRequest(
+            PlanFocus.Strength,
+            [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Thursday, DayOfWeek.Friday],
+            [Equipment.Barbell, Equipment.SquatRack, Equipment.PullUpBar]);
+
+        var plan = await CreateAsync(client, choices);
+
+        var squat = plan.Days.SelectMany(d => d.Exercises).First(e => e.Name == "Barbell back squat");
+        Assert.Equal([Equipment.Barbell, Equipment.SquatRack], squat.Equipment);
+        Assert.Contains(plan.Days.SelectMany(d => d.Exercises), e => e.Equipment.SequenceEqual([Equipment.PullUpBar]));
     }
 
     [Fact]

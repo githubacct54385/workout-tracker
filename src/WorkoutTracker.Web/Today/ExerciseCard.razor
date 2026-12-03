@@ -1,12 +1,12 @@
 @* One exercise of today's workout: its target, last time, the sets logged
    today (each can be edited or deleted) and, at the bottom, the one-click
-   logger for the next set. Bodyweight exercises (no equipment) never show a
-   weight, only sets and reps. *@
+   logger for the next set. Exercises that lift no weight (bodyweight, or only
+   a bench, rack or pull-up bar) never show or take a weight, only sets and reps. *@
 
 <li class="exercise-card" data-exercise-id="@Exercise.ExerciseId">
     <div class="exercise-head">
         <h3>@Exercise.Name</h3>
-        <span class="equipment">@Capitalize(DisplayNames.Equipment(Exercise.Equipment))</span>
+        <span class="equipment">@EquipmentNeeds.Label(Exercise.Equipment)</span>
     </div>
 
     <ul class="muscle-tags" aria-label="Muscles">
@@ -21,7 +21,7 @@
         <span class="exercise-dose">@Exercise.Sets × @Reps</span>
         @if (IsBodyweight)
         {
-            // Sets and reps only: the equipment already says "Bodyweight".
+            // Sets and reps only: no weight to lift.
         }
         else if (Exercise.WeightLb is { } pounds)
         {
@@ -65,12 +65,9 @@
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
-    private bool IsBodyweight => Exercise.Equipment == Equipment.None;
+    private bool IsBodyweight => !EquipmentNeeds.UsesWeight(Exercise.Equipment);
 
     private string Reps => Exercise.MinReps == Exercise.MaxReps
         ? $"{Exercise.MinReps}"
         : $"{Exercise.MinReps}–{Exercise.MaxReps}";
-
-    private static string Capitalize(string text) =>
-        text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 }

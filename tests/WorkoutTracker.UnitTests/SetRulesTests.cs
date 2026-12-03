@@ -41,6 +41,26 @@ public class SetRulesTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(true, Equipment.None)]
+    [InlineData(true, Equipment.PullUpBar)]
+    [InlineData(true, Equipment.Bench)]
+    [InlineData(true, Equipment.SquatRack, Equipment.Bench)]
+    [InlineData(false, Equipment.Dumbbell)]
+    [InlineData(false, Equipment.Dumbbell, Equipment.Bench)]
+    [InlineData(false, Equipment.Barbell, Equipment.SquatRack)]
+    public void IsBodyweight_WhenTheExerciseLiftsNoWeight(bool expected, params Equipment[] needs)
+    {
+        var exercise = new Exercise
+        {
+            Name = "Test",
+            Equipment = [.. needs.Select(e => new ExerciseEquipment { Equipment = e })],
+        };
+
+        Assert.Equal(expected, SetRules.IsBodyweight(exercise));
+    }
+
+    [Theory]
     [InlineData(12, 20.0, false, null)]
     [InlineData(1, 0.5, false, null)]
     [InlineData(1000, 2000.0, false, null)]
@@ -50,7 +70,7 @@ public class SetRulesTests
     [InlineData(12, null, false, "Enter a weight for this exercise.")]
     [InlineData(12, 0.0, false, "The weight must be more than 0 and at most 2000 lb.")]
     [InlineData(12, 2000.5, false, "The weight must be more than 0 and at most 2000 lb.")]
-    [InlineData(12, 20.0, true, "Bodyweight exercises don't take a weight.")]
+    [InlineData(12, 20.0, true, "Exercises that lift only your body weight don't take a weight.")]
     public void Validate_AcceptsOnlySensibleRepsAndWeights(int reps, double? weightLb, bool isBodyweight, string? error) =>
         Assert.Equal(error, SetRules.Validate(reps, (decimal?)weightLb, isBodyweight));
 }

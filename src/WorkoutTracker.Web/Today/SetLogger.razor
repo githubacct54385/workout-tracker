@@ -5,7 +5,8 @@
    user's unit) and reps are filled in and can be changed first. The weight
    offered is the last weight logged today, else the plan's weight, else the
    weight from last time; with none, the user types a starting weight.
-   Bodyweight exercises have no weight field. *@
+   Exercises that lift no weight (bodyweight, or only a bench, rack or
+   pull-up bar) have no weight field. *@
 
 <form class="set-logger" @onsubmit="LogAsync">
     @if (!IsBodyweight)
@@ -53,7 +54,7 @@
     private bool busy;
     private string? error;
 
-    private bool IsBodyweight => Exercise.Equipment == Equipment.None;
+    private bool IsBodyweight => !EquipmentNeeds.UsesWeight(Exercise.Equipment);
 
     private int NextSetNumber => Exercise.LoggedSets.Count + 1;
 
