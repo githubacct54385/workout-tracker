@@ -18,6 +18,13 @@ public class TestAppFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting($"ConnectionStrings:{DatabaseSetup.ConnectionStringName}", $"Data Source={_databasePath}");
+
+        // Some tests make the database reject a write on purpose (for example the
+        // one-session-per-day rule). EF Core logs those as errors before the test
+        // catches the exception, which looks like a failure in the CI log. Failed
+        // writes still surface as exceptions, so the tests lose nothing.
+        builder.UseSetting("Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command", "None");
+        builder.UseSetting("Logging:LogLevel:Microsoft.EntityFrameworkCore.Update", "None");
     }
 
     /// <summary>Creates a DbContext in its own scope; dispose the scope when done.</summary>
