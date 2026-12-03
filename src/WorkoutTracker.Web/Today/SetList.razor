@@ -1,0 +1,38 @@
+@* Shows logged sets briefly, with weights in the user's unit:
+   "3 × 8 @ 61.2 kg" when every set is the same, "12, 10, 9 @ 20 lb" when
+   only the reps differ, and "12 @ 20 lb, 10 @ 22.5 lb" otherwise. A set
+   with no weight (bodyweight) shows just its reps. *@
+
+@if (Sets.Count == 0)
+{
+    return;
+}
+
+@if (Sets.Select(s => s.WeightLb).Distinct().Count() == 1)
+{
+    var weight = Sets[0].WeightLb;
+    @(Sets.Select(s => s.Reps).Distinct().Count() == 1
+        ? $"{Sets.Count} × {Sets[0].Reps}"
+        : string.Join(", ", Sets.Select(s => s.Reps)))
+    @if (weight is { } pounds)
+    {
+        @(" @ ")<Weight Pounds="pounds" />
+    }
+}
+else
+{
+    @for (var i = 0; i < Sets.Count; i++)
+    {
+        var set = Sets[i];
+        @(i > 0 ? ", " : "")@set.Reps
+        @if (set.WeightLb is { } pounds)
+        {
+            @(" @ ")<Weight Pounds="pounds" />
+        }
+    }
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<LoggedSetDto> Sets { get; set; }
+}

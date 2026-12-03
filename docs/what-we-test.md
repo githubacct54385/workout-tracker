@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-03, after #36 turned on the plan steps of the journey._
+_Last updated: 2026-12-03, after #19 added today's workout and turned on journey steps 3 and 6._
 
 ## How the tests run
 
@@ -24,10 +24,10 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 |---|---|---|
 | 1 | A new user signs up and picks pounds or kilograms | ✅ Yes |
 | 2 | On Monday they create their plan, and it starts that day | ✅ Yes |
-| 3 | Today's workout is a full-body day: 5 exercises, 4 sets of 8–12, no weights yet | ⏳ Waiting for "today's workout" (#19) |
+| 3 | Today's workout is a full-body day: 5 exercises, 4 sets of 8–12, no weights yet | ✅ Yes |
 | 4 | They enter a starting weight and log every set with one click | ⏳ Waiting for set logging (#20) |
 | 5 | The day shows all 20 of 20 sets done | ⏳ Waiting for #20 |
-| 6 | Tuesday is a rest day | ⏳ Waiting for #19 |
+| 6 | Tuesday is a rest day | ✅ Yes |
 | 7 | Wednesday and Friday go the same way, except one exercise falls short on reps | ⏳ Waiting for #20 |
 | 8 | They log out | ✅ Yes |
 | 9 | On Monday of week 2 they log back in, and their settings and plan are still there (logged sets are checked once set logging is on) | ✅ Partly |
@@ -43,8 +43,9 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 
 - Sign up, switch to kilograms and kilometers, reload the page, log out, log back in, and the choice is still there.
 - Sign up, open **Plan** from the menu, pick building muscle, Monday/Wednesday/Friday and dumbbells, and create the plan. It starts today with 4 sets of 8–12, and it's still there after a reload.
+- Sign up and the home page says there's no plan yet, with a link to create one. Create a muscle plan that trains today, go back to the home page, and it shows today's full-body workout: 5 exercise cards at 4 sets of 8–12 with "no weight yet", about 45 minutes, and "0 of 20 sets done".
 
-The rest of the browser version (log a set with one click, reload and it's still logged, accept a weight suggestion) is written down and waits for #19, #20 and #27.
+The rest of the browser version (log a set with one click, reload and it's still logged, accept a weight suggestion) is written down and waits for #20 and #27.
 
 ## Accounts and signing in
 
@@ -59,10 +60,25 @@ The rest of the browser version (log a set with one click, reload and it's still
 
 ## Keeping each user's data private
 
-- Without signing in, you can't read or change settings, plans or the exercise list.
-- Each user only sees and changes their own settings and their own plans.
+- Without signing in, you can't read or change settings, plans, today's workout or the exercise list.
+- Each user only sees and changes their own settings, their own plans and their own workouts.
 - Sneaking someone else's user ID into a request is ignored: the app always uses the signed-in user.
 - Deleting an account deletes that user's settings and nobody else's.
+
+## Today's workout
+
+The home page shows what to do today, for the user's own local date.
+
+- **On a training day** it shows the day's name and main muscles (for example "Full body day: quads, chest, lats…"), how many exercises and sets there are, and a rough time.
+- **The rough time follows one simple rule:** each set takes about 45 seconds plus a rest that depends on the goal (3 minutes for strength, 90 seconds for muscle, 60 for general fitness, 45 for endurance), rounded up to the next 5 minutes. A muscle day of 20 sets is about 45 minutes.
+- **Each exercise is listed in order** with its equipment, the main and helper muscles it works, and the target, for example 4 sets of 8–12. With no weight yet it says so.
+- **"Last time"** shows the sets from the most recent earlier workout with that exercise. Deleted sets don't count.
+- **Sets already logged today** show on each exercise, and the page counts "7 of 20 sets done". Extra sets beyond the plan never push the count past the total.
+- **On a rest day** it says so and names the next training day and its date, even when that day belongs to a newly regenerated plan.
+- **With no plan** it says so and links to the plan page.
+- **After regenerating a plan with a set already logged today,** today keeps the old plan's workout, and tomorrow shows the new one.
+- **Each user only sees their own workout and sets.** Someone without a plan never sees another user's, and someone with a plan never sees another user's sets for the same exercises.
+- You must be signed in, and the page must send your local date.
 
 ## Units: pounds and kilograms, miles and kilometers
 
@@ -128,7 +144,8 @@ Every pull request also builds the real Docker image, starts it with an empty da
 
 These features aren't built yet, so they have no tests. Each one will add its tests and update this page:
 
-- Today's workout (#19), logging sets with one click (#20) and weight suggestions (#27)
+- Logging sets with one click (#20) and weight suggestions (#27). Until then, the tests for today's workout put logged sets straight into the database
+- The "workout finished" summary (total sets, total weight lifted, personal bests), which needs set logging (#20)
 - Cardio logging (#22), progress history and streaks (#23)
 - Submitting your own exercises for review (#24) and logging offline (#25)
 - The body heat map for each workout

@@ -6,6 +6,7 @@ using WorkoutTracker.Web.Auth;
 using WorkoutTracker.Web.Http;
 using WorkoutTracker.Web.Plans;
 using WorkoutTracker.Web.Settings;
+using WorkoutTracker.Web.Today;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
@@ -26,5 +27,6 @@ builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredServ
 
 builder.Services.AddScoped<DisplayUnits>();
 builder.Services.AddScoped<PlanClient>();
+builder.Services.AddScoped<TodayClient>();
 
 await builder.Build().RunAsync();
