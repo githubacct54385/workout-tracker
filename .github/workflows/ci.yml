@@ -43,3 +43,16 @@ jobs:
       - name: Test
         timeout-minutes: 5
         run: dotnet test WorkoutTracker.slnx --configuration Release --no-build --logger "console;verbosity=normal"
+
+  docker-smoke-test:
+    name: Docker smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Builds the production image from deploy/Dockerfile, starts it with an
+      # empty database and checks the app from the outside. Nothing is pushed.
+      - name: Build image and run smoke test
+        run: deploy/smoke-test.sh
