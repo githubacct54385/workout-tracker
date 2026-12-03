@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up .NET (version from global.json)
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore WorkoutTracker.slnx
+
+      # Directory.Build.props treats warnings as errors, so any warning fails the build.
+      - name: Build
+        run: dotnet build WorkoutTracker.slnx --configuration Release --no-restore
+
+      # The full test run must finish within 5 minutes; the step fails if it goes over.
+      - name: Test
+        timeout-minutes: 5
+        run: dotnet test WorkoutTracker.slnx --configuration Release --no-build --logger "console;verbosity=normal"
