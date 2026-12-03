@@ -1,0 +1,58 @@
+name: Deploy to staging
+
+# Deploys master to https://workout-tracker-staging.fly.dev after CI passes on
+# it, or by hand from the Actions tab ("Run workflow").
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer one waits instead of cancelling a deploy halfway.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Fly.io
+    # Only after a successful CI run on a push to master (not on pull requests).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: staging
+      url: https://workout-tracker-staging.fly.dev
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Deploy exactly the commit CI tested.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: superfly/flyctl-actions/setup-flyctl@1.5
+
+      # Builds the image on Fly.io's builder from deploy/Dockerfile.
+      # --ha=false keeps it to one machine: SQLite can't be shared.
+      - name: Deploy
+        run: fly deploy . --config deploy/fly.toml --dockerfile deploy/Dockerfile --ha=false --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+      - name: Check the site is healthy
+        run: |
+          for i in $(seq 1 20); do
+            if curl --silent --fail https://workout-tracker-staging.fly.dev/api/health | grep -q '"status":"Healthy"'; then
+              echo "Staging is healthy."; exit 0
+            fi
+            sleep 6
+          done
+          echo "Staging did not report healthy within 2 minutes." >&2
+          exit 1

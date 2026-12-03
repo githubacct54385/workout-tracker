@@ -122,12 +122,12 @@ You should see the app (status "pending" until the first deploy is normal), one 
 
 ## What happens next
 
-Share the **app name** and **region** with Claude (they're not secret). A separate pull request then adds:
+The app is `workout-tracker-staging` in region `lax`. The repository has:
 
-- `deploy/fly.toml`: the app name and region, the existing Docker image, port 8080, the `data` volume mounted at `/data`, the database setting `ConnectionStrings__Default=Data Source=/data/workouttracker.db`, one machine, and a health check on `/api/health`.
-- A GitHub Actions workflow that deploys to Fly.io with `FLY_API_TOKEN`.
+- `deploy/fly.toml`: the app name and region, port 8080, the `data` volume mounted at `/data`, the database setting `ConnectionStrings__Default=Data Source=/data/workouttracker.db`, one machine that stops when idle, and a health check on `/api/health`.
+- `.github/workflows/deploy-staging.yml`: deploys `master` to Fly.io with `FLY_API_TOKEN` after CI passes on it, and checks the site reports healthy. You can also start it by hand: **Actions** → **Deploy to staging** → **Run workflow**.
 
-Like every change to the deployment, the maintainer reviews and merges that pull request. The app needs no other secrets: sign-in keys are stored in the database, on the volume.
+The app needs no other secrets: sign-in keys are stored in the database, on the volume.
 
 ## Removing it
 

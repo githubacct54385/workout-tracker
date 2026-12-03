@@ -1,0 +1,38 @@
+# Fly.io config for the staging site, https://workout-tracker-staging.fly.dev
+# One-time account setup: docs/fly-io-setup.md
+#
+# Deployed by .github/workflows/deploy-staging.yml. To deploy by hand from the
+# repository root:
+#   fly deploy . --config deploy/fly.toml --dockerfile deploy/Dockerfile --ha=false
+
+app = "workout-tracker-staging"
+primary_region = "lax"
+
+[env]
+  # SQLite lives on the "data" volume, so it survives deploys and restarts.
+  ConnectionStrings__Default = "Data Source=/data/workouttracker.db"
+
+[mounts]
+  source = "data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Stop the machine when nobody is using the site, and start it again on the
+  # next visit (a few seconds' wait). Keeps the cost down for a staging site.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+# SQLite allows only one machine, with one volume.
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -76,6 +76,8 @@ It builds `deploy/Dockerfile`, starts a throwaway container with an empty databa
 
 The staging site runs on [Fly.io](https://fly.io). The one-time setup (account, app, volume and deploy token) is done by the maintainer; see [docs/fly-io-setup.md](docs/fly-io-setup.md).
 
+The site is https://workout-tracker-staging.fly.dev, in the `lax` (Los Angeles) region, configured in `deploy/fly.toml`. Every merge to `master` deploys there automatically once CI passes (`.github/workflows/deploy-staging.yml`). To deploy by hand, open **Actions** → **Deploy to staging** → **Run workflow**.
+
 ### Build and test without Docker
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
