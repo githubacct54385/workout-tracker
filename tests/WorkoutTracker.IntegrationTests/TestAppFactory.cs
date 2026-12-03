@@ -1,9 +1,14 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
 using WorkoutTracker.Api.Data;
+using WorkoutTracker.Shared.Time;
 
 namespace WorkoutTracker.IntegrationTests;
 
@@ -16,9 +21,23 @@ public class TestAppFactory : WebApplicationFactory<Program>
     private readonly string _databasePath =
         Path.Combine(Path.GetTempPath(), $"workouttracker-test-{Guid.NewGuid():N}.db");
 
+    /// <summary>
+    /// The clock the app reads "now" from (its <see cref="TimeProvider"/>). It
+    /// starts at the real current time and only moves when a test moves it:
+    /// <c>Clock.Advance(TimeSpan.FromDays(1))</c> goes to the next day. It cannot
+    /// go back in time. Tests in one class share it, so read
+    /// <see cref="Today"/> after any move instead of assuming a date.
+    /// </summary>
+    public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
+
+    /// <summary>The clock's current UTC date: a valid "today" for <see cref="LocalDateHeader"/>.</summary>
+    public DateOnly Today => DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting($"ConnectionStrings:{DatabaseSetup.ConnectionStringName}", $"Data Source={_databasePath}");
+
+        builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock)));
 
         // Some tests make the database reject a write on purpose (for example the
         // one-session-per-day rule). EF Core logs those as errors before the test
@@ -47,6 +66,14 @@ public class TestAppFactory : WebApplicationFactory<Program>
             AllowAutoRedirect = false,
         });
 
+    /// <summary>
+    /// Like <see cref="CreateBrowserClient"/>, and every request also sends the
+    /// clock's date as the user's local date (<see cref="LocalDateHeader"/>),
+    /// read when the request is sent, so it follows <see cref="Clock"/>.
+    /// </summary>
+    public HttpClient CreateBrowserClientWithLocalDate() =>
+        CreateDefaultClient(new Uri("https://localhost"), new LocalDateHandler(this), new CookieContainerHandler());
+
     /// <summary>Creates a user directly in the database and returns its ID.</summary>
     public async Task<Guid> CreateUserAsync(string? email = null)
     {
@@ -57,6 +84,20 @@ public class TestAppFactory : WebApplicationFactory<Program>
         var result = await users.CreateAsync(user);
         Assert.True(result.Succeeded, string.Join("; ", result.Errors.Select(e => e.Description)));
         return user.Id;
+    }
+
+    /// <summary>Adds the clock's date as the local-date header to each request.</summary>
+    private sealed class LocalDateHandler(TestAppFactory factory) : DelegatingHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (!request.Headers.Contains(LocalDateHeader.Name))
+            {
+                request.Headers.Add(LocalDateHeader.Name, LocalDateHeader.ToHeaderValue(factory.Today));
+            }
+
+            return base.SendAsync(request, cancellationToken);
+        }
     }
 
     protected override void Dispose(bool disposing)

@@ -2,8 +2,11 @@ namespace WorkoutTracker.Shared.Models;
 
 /// <summary>
 /// A user's weekly plan, built by rules from the exercise library.
-/// Regenerating a plan sets <see cref="EndedOn"/> on the old plan to today and
-/// starts the new plan tomorrow; past sessions are not changed.
+/// When a plan is regenerated and the user has logged no set today, the new
+/// plan starts today and the old plan's <see cref="EndedOn"/> is yesterday.
+/// When at least one set is logged today, today stays on the old plan: its
+/// <see cref="EndedOn"/> is today and the new plan starts tomorrow. Past
+/// sessions and set logs are never changed.
 /// </summary>
 public class WorkoutPlan
 {
