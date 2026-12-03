@@ -1,10 +1,9 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace WorkoutTracker.IntegrationTests;
 
-public class FrontEndHostingTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public class FrontEndHostingTests(TestAppFactory factory)
+    : IClassFixture<TestAppFactory>
 {
     [Theory]
     [InlineData("/")]

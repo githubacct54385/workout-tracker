@@ -1,8 +1,13 @@
+using WorkoutTracker.Api.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddAppDatabase();
 
 var app = builder.Build();
+
+app.MigrateDatabase();
 
 // HTTPS is terminated in front of the app (Fly.io's proxy in production),
 // so the app itself only listens on HTTP and does not redirect.
