@@ -1,0 +1,9 @@
+@inherits UnitsComponentBase
+@* Shows a stored weight (pounds) in the user's unit, for example "61.2 kg". *@
+<span class="weight">@UnitConversion.FormatWeight(Pounds, CurrentUnits.WeightUnit)</span>
+
+@code {
+    /// <summary>The weight as stored, in pounds.</summary>
+    [Parameter, EditorRequired]
+    public decimal Pounds { get; set; }
+}

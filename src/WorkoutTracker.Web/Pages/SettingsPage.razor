@@ -1,0 +1,78 @@
+@page "/settings"
+@inject DisplayUnits Units
+
+<PageTitle>Settings · Workout Tracker</PageTitle>
+
+<h1>Settings</h1>
+
+<AuthorizeView>
+    <Authorized>
+        @if (form is null)
+        {
+            <p>Loading…</p>
+        }
+        else
+        {
+            <EditForm Model="form" OnValidSubmit="SaveAsync" FormName="settings" Context="editContext">
+                <fieldset>
+                    <legend>Weight</legend>
+                    <InputRadioGroup @bind-Value="form.WeightUnit" Name="weight-unit">
+                        <label><InputRadio Value="WeightUnit.Lb" /> Pounds (lb)</label>
+                        <label><InputRadio Value="WeightUnit.Kg" /> Kilograms (kg)</label>
+                    </InputRadioGroup>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Distance</legend>
+                    <InputRadioGroup @bind-Value="form.DistanceUnit" Name="distance-unit">
+                        <label><InputRadio Value="DistanceUnit.Miles" /> Miles (mi)</label>
+                        <label><InputRadio Value="DistanceUnit.Km" /> Kilometres (km)</label>
+                    </InputRadioGroup>
+                </fieldset>
+
+                <p class="hint">
+                    Your workouts are kept in full, so you can switch units at any time without losing precision.
+                </p>
+
+                <button type="submit" disabled="@busy">Save</button>
+
+                @if (message is not null)
+                {
+                    <p role="status">@message</p>
+                }
+            </EditForm>
+        }
+    </Authorized>
+    <NotAuthorized>
+        <p><a href="login">Log in</a> to change your settings.</p>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private UnitsForm? form;
+    private bool busy;
+    private string? message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var units = await Units.GetAsync();
+        form = new UnitsForm { WeightUnit = units.WeightUnit, DistanceUnit = units.DistanceUnit };
+    }
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        message = null;
+        var saved = await Units.SaveAsync(new UserSettingsDto(form!.WeightUnit, form.DistanceUnit));
+        busy = false;
+        message = saved ? "Saved." : "Couldn't save your settings. Please try again.";
+    }
+
+    // EditForm needs a mutable model; the DTO is an immutable record.
+    private sealed class UnitsForm
+    {
+        public WeightUnit WeightUnit { get; set; }
+
+        public DistanceUnit DistanceUnit { get; set; }
+    }
+}
