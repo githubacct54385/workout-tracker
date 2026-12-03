@@ -1,0 +1,19 @@
+# Runs the app locally the same way it runs on Fly.io.
+# From the repository root:
+#   docker compose -f deploy/docker-compose.yml up --build
+
+name: workout-tracker
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: Data Source=/data/workouttracker.db
+    volumes:
+      # Local folder for the SQLite file (git-ignored).
+      - ../data:/data
