@@ -39,9 +39,9 @@ jobs:
       - name: Check formatting
         run: dotnet format WorkoutTracker.slnx --verify-no-changes --no-restore
 
-      # Runs the .NET code analysers and code-style rules on every project.
+      # Runs the .NET code analyzers and code-style rules on every project.
       # Directory.Build.props treats warnings as errors, so any finding fails the build.
-      - name: Build and analyse
+      - name: Build and analyze
         run: dotnet build WorkoutTracker.slnx --configuration Release --no-restore
 
       # The full test run must finish within 5 minutes; the step fails if it goes over.

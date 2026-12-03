@@ -118,7 +118,7 @@ To check the formatting without changing files, as CI does:
 dotnet format WorkoutTracker.slnx --verify-no-changes
 ```
 
-Static analysis runs on every build. `Directory.Build.props` turns on the .NET code analysers at the `latest-recommended` level and enforces the code-style rules from `.editorconfig`. Findings are warnings, and warnings fail the build, so this runs the analyser across all projects:
+Static analysis runs on every build. `Directory.Build.props` turns on the .NET code analyzers at the `latest-recommended` level and enforces the code-style rules from `.editorconfig`. Findings are warnings, and warnings fail the build, so this runs the analyzer across all projects:
 
 ```bash
 dotnet build WorkoutTracker.slnx

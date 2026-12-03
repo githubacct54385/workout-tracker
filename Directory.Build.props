@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <!--
-    Static analysis: the .NET code analysers at the recommended level, plus the
+    Static analysis: the .NET code analyzers at the recommended level, plus the
     code-style rules from .editorconfig, run on every build of every project.
     Findings are warnings, so they fail the build.
   -->

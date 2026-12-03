@@ -44,7 +44,7 @@ public enum MuscleGroup
     Adductors,
     Calves,
 
-    /// <summary>Works the whole body; the body diagram colours every muscle lightly.</summary>
+    /// <summary>Works the whole body; the body diagram colors every muscle lightly.</summary>
     FullBody,
 }
 
