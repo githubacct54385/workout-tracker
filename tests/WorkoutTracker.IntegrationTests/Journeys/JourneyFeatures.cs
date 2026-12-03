@@ -23,7 +23,7 @@ internal static class JourneyFeatures
     public const string? Plans = null;
 
     /// <summary>#19: <c>GET /api/today</c> shows today's workout.</summary>
-    public const string? Today = "Needs #19 (show today's workout)";
+    public const string? Today = null;
 
     /// <summary>#20: log sets with one click.</summary>
     public const string? SetLogging = "Needs #20 (log sets with one click)";

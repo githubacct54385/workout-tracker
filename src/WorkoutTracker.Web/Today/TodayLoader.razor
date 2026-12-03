@@ -1,0 +1,89 @@
+@using System.Globalization
+@inject TodayClient TodayApi
+
+@* Today's workout for the signed-in user: a training day, a rest day, or a
+   link to create a plan when there is none. *@
+
+@if (loading)
+{
+    <p>Loading today's workout…</p>
+}
+else if (error is not null)
+{
+    <h1>Today</h1>
+    <p role="alert">@error</p>
+}
+else if (today is null)
+{
+    <h1>Today</h1>
+    <p>You don't have a plan yet.</p>
+    <p><a href="plan" class="button-link">Create your plan</a></p>
+}
+else if (today.IsRestDay)
+{
+    <section class="today rest-day" aria-labelledby="today-title">
+        <p class="today-date">@LongDate(today.Date)</p>
+        <h1 id="today-title">Rest day</h1>
+        <p>No training today. Recover well.</p>
+        @if (today.NextTrainingDay is { } next)
+        {
+            <p class="next-workout">Next workout: <strong>@next.Name</strong>, @RelativeDate(next.Date)</p>
+        }
+        <p><a href="plan">See your plan</a></p>
+    </section>
+}
+else
+{
+    <section class="today" aria-labelledby="today-title">
+        <header class="today-header">
+            <p class="today-date">@LongDate(today.Date)</p>
+            <h1 id="today-title">@today.Summary</h1>
+            <p class="today-meta">
+                @Plural(today.ExerciseCount, "exercise") · @Plural(today.SetsTotal, "set") · about @today.EstimatedMinutes min
+            </p>
+            <div class="today-progress">
+                <progress value="@today.SetsDone" max="@today.SetsTotal" aria-hidden="true"></progress>
+                <span class="sets-progress" role="status">@today.SetsDone of @today.SetsTotal sets done</span>
+            </div>
+        </header>
+
+        <ol class="exercise-list">
+            @foreach (var exercise in today.Exercises)
+            {
+                <ExerciseCard Exercise="exercise" />
+            }
+        </ol>
+    </section>
+}
+
+@code {
+    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
+
+    private TodayDto? today;
+    private bool loading = true;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            today = await TodayApi.GetAsync();
+        }
+        catch (HttpRequestException)
+        {
+            error = "Couldn't load today's workout. Check your connection and try again.";
+        }
+
+        loading = false;
+    }
+
+    private static string LongDate(DateOnly date) => date.ToString("dddd, MMMM d", English);
+
+    private string RelativeDate(DateOnly date) =>
+        today is not null && date == today.Date.AddDays(1)
+            ? $"tomorrow ({LongDate(date)})"
+            : LongDate(date);
+
+    private static string Plural(int count, string noun) =>
+        string.Create(English, $"{count} {noun}{(count == 1 ? "" : "s")}");
+}

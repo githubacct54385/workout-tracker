@@ -1,0 +1,63 @@
+@* One exercise of today's workout. #20 adds the one-click logging buttons
+   in the "exercise-actions" area at the bottom of the card. Bodyweight
+   exercises (no equipment) never show a weight, only sets and reps. *@
+
+<li class="exercise-card" data-exercise-id="@Exercise.ExerciseId">
+    <div class="exercise-head">
+        <h3>@Exercise.Name</h3>
+        <span class="equipment">@Capitalize(DisplayNames.Equipment(Exercise.Equipment))</span>
+    </div>
+
+    <ul class="muscle-tags" aria-label="Muscles">
+        <li class="muscle-tag main">@DisplayNames.Muscle(Exercise.MainMuscle)</li>
+        @foreach (var helper in Exercise.HelperMuscles)
+        {
+            <li class="muscle-tag">@DisplayNames.Muscle(helper)</li>
+        }
+    </ul>
+
+    <p class="target">
+        <span class="exercise-dose">@Exercise.Sets × @Reps</span>
+        @if (IsBodyweight)
+        {
+            // Sets and reps only: the equipment already says "Bodyweight".
+        }
+        else if (Exercise.WeightLb is { } pounds)
+        {
+            @(" @ ")<Weight Pounds="pounds" />
+        }
+        else
+        {
+            <span class="no-weight"> · no weight yet</span>
+        }
+    </p>
+
+    @if (Exercise.LastTime is { } last)
+    {
+        <p class="last-time">Last: <SetList Sets="last.Sets" ShowWeights="!IsBodyweight" /></p>
+    }
+
+    @if (Exercise.LoggedSets.Count > 0)
+    {
+        <p class="logged-today">
+            Today: <SetList Sets="Exercise.LoggedSets" ShowWeights="!IsBodyweight" />
+            <span class="sets-done">(@Math.Min(Exercise.LoggedSets.Count, Exercise.Sets) of @Exercise.Sets sets done)</span>
+        </p>
+    }
+
+    <div class="exercise-actions"></div>
+</li>
+
+@code {
+    [Parameter, EditorRequired]
+    public required TodayExerciseDto Exercise { get; set; }
+
+    private bool IsBodyweight => Exercise.Equipment == Equipment.None;
+
+    private string Reps => Exercise.MinReps == Exercise.MaxReps
+        ? $"{Exercise.MinReps}"
+        : $"{Exercise.MinReps}–{Exercise.MaxReps}";
+
+    private static string Capitalize(string text) =>
+        text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
+}

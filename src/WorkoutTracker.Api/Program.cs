@@ -25,6 +25,7 @@ builder.Services.AddScoped<IWorkoutPlanRepository, WorkoutPlanRepository>();
 builder.Services.AddScoped<IWorkoutLogRepository, WorkoutLogRepository>();
 builder.Services.AddSingleton<PlanGenerator>();
 builder.Services.AddScoped<PlanService>();
+builder.Services.AddScoped<TodayService>();
 
 var app = builder.Build();
 
