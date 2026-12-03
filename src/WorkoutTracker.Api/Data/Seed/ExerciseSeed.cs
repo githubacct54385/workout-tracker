@@ -1,0 +1,125 @@
+using WorkoutTracker.Shared.Models;
+using static WorkoutTracker.Shared.Models.Equipment;
+using static WorkoutTracker.Shared.Models.MuscleGroup;
+
+namespace WorkoutTracker.Api.Data.Seed;
+
+/// <summary>
+/// The starter exercise library, written to the database by a migration.
+/// Each exercise keeps its fixed ID forever, so plans and later migrations can
+/// refer to it: never change or reuse an ID. To change the list, edit it here
+/// and add a new migration.
+/// </summary>
+public static class ExerciseSeed
+{
+    private static readonly SeedRow[] Rows =
+    [
+        // Chest
+        Strength(1, "Push-up", "Hands under shoulders, body in a straight line; lower your chest to the floor and push back up.", Chest, None, Triceps, Shoulders, Core),
+        Strength(2, "Barbell bench press", "Lie on a bench, lower the bar to mid-chest and press it back up.", Chest, Barbell, Triceps, Shoulders),
+        Strength(3, "Cable chest fly", "Stand between the cables and bring your hands together in front of your chest with a slight bend in the elbows.", Chest, Cable, Shoulders),
+
+        // Upper back
+        Strength(4, "Prone Y-T-W raise", "Lie face down and lift your arms into a Y, then a T, then a W, squeezing your shoulder blades.", UpperBack, None, Shoulders, LowerBack),
+        Strength(5, "Dumbbell bent-over row", "Hinge at the hips with a flat back and pull the dumbbells to your ribs.", UpperBack, Dumbbell, Lats, Biceps, Forearms, LowerBack),
+        Strength(6, "Band pull-apart", "Hold a band at shoulder height with straight arms and pull it apart until it touches your chest.", UpperBack, ResistanceBand, Shoulders),
+
+        // Lats
+        Strength(7, "Pull-up", "Hang from a bar with palms facing away and pull until your chin is over the bar.", Lats, None, Biceps, UpperBack, Forearms),
+        Strength(8, "Lat pulldown", "Pull the bar down to your upper chest, leading with your elbows.", Lats, Machine, Biceps, UpperBack),
+
+        // Lower back
+        Strength(9, "Superman hold", "Lie face down and lift your arms, chest and legs off the floor; hold.", LowerBack, None, Glutes, Hamstrings),
+        Strength(10, "Back extension", "On a back-extension bench, lower your upper body and raise it until it is in line with your legs.", LowerBack, Machine, Glutes, Hamstrings),
+        Strength(11, "Barbell deadlift", "With a flat back, push the floor away and stand up with the bar close to your legs.", LowerBack, Barbell, Glutes, Hamstrings, Quads, UpperBack, Forearms),
+
+        // Shoulders
+        Strength(12, "Pike push-up", "Hips high in an upside-down V; bend your elbows to lower your head towards the floor and press back up.", Shoulders, None, Triceps, Chest),
+        Strength(13, "Dumbbell shoulder press", "Press the dumbbells from shoulder height to overhead.", Shoulders, Dumbbell, Triceps, UpperBack),
+        Strength(14, "Dumbbell lateral raise", "Raise the dumbbells out to the sides until your arms are level with your shoulders.", Shoulders, Dumbbell, UpperBack),
+
+        // Biceps
+        Strength(15, "Chin-up", "Hang from a bar with palms facing you and pull until your chin is over the bar.", Biceps, None, Lats, UpperBack, Forearms),
+        Strength(16, "Dumbbell biceps curl", "Keep your elbows at your sides and curl the dumbbells up to your shoulders.", Biceps, Dumbbell, Forearms),
+        Strength(17, "Band biceps curl", "Stand on the band and curl the handles up to your shoulders.", Biceps, ResistanceBand, Forearms),
+
+        // Triceps
+        Strength(18, "Bench dip", "Hands on a bench or chair behind you; bend your elbows to lower your hips and press back up.", Triceps, None, Chest, Shoulders),
+        Strength(19, "Overhead dumbbell triceps extension", "Hold one dumbbell overhead with both hands, lower it behind your head and straighten your arms.", Triceps, Dumbbell, Shoulders, Core),
+
+        // Forearms
+        Strength(20, "Dead hang", "Hang from a bar with straight arms for as long as you can hold on.", Forearms, None, Lats, Shoulders),
+        Strength(21, "Farmer's carry", "Hold a heavy kettlebell in each hand and walk tall.", Forearms, Kettlebell, Core, UpperBack, Shoulders),
+        Strength(22, "Dumbbell wrist curl", "Rest your forearms on your thighs, palms up, and curl the dumbbells with your wrists.", Forearms, Dumbbell, Biceps),
+
+        // Core
+        Strength(23, "Plank", "Hold a straight line from head to heels on your forearms and toes.", Core, None, Shoulders, Glutes),
+        Strength(24, "Cable Pallof press", "Stand side-on to the cable and press the handle straight out without letting it twist you.", Core, Cable, Shoulders, Glutes),
+
+        // Quads
+        Strength(25, "Bodyweight squat", "Sit your hips back and down until your thighs are level with the floor, then stand up.", Quads, None, Glutes, Hamstrings, Adductors),
+        Strength(26, "Barbell back squat", "With the bar on your upper back, squat until your thighs are level with the floor and stand up.", Quads, Barbell, Glutes, Adductors, Hamstrings, LowerBack, Core),
+        Strength(27, "Leg press", "Lower the platform until your knees are bent to about 90 degrees and press it back up.", Quads, Machine, Glutes, Hamstrings, Adductors),
+
+        // Hamstrings
+        Strength(28, "Bodyweight single-leg Romanian deadlift", "Stand on one leg and hinge forward with a flat back until you feel the stretch, then stand up.", Hamstrings, None, Glutes, LowerBack, Core),
+        Strength(29, "Dumbbell Romanian deadlift", "With soft knees and a flat back, slide the dumbbells down your legs and stand back up.", Hamstrings, Dumbbell, Glutes, LowerBack, Forearms),
+        Strength(30, "Lying leg curl", "Lie face down on the machine and curl your heels towards your glutes.", Hamstrings, Machine, Calves),
+
+        // Glutes
+        Strength(31, "Glute bridge", "Lie on your back, feet flat, and drive your hips up until your body is straight from knees to shoulders.", Glutes, None, Hamstrings, Core),
+        Strength(32, "Barbell hip thrust", "Upper back on a bench, bar across your hips; drive your hips up and squeeze.", Glutes, Barbell, Hamstrings, Quads),
+        Strength(33, "Kettlebell swing", "Hinge at the hips and snap them forward to swing the kettlebell to chest height.", Glutes, Kettlebell, Hamstrings, LowerBack, Core, Shoulders),
+
+        // Adductors
+        Strength(34, "Side-lying hip adduction", "Lie on your side and lift your bottom leg towards the ceiling.", Adductors, None, Core),
+        Strength(35, "Dumbbell sumo squat", "Feet wide, toes out, hold a dumbbell between your legs and squat down and up.", Adductors, Dumbbell, Quads, Glutes),
+
+        // Calves
+        Strength(36, "Single-leg calf raise", "Stand on one foot on a step and rise onto your toes, then lower your heel below the step.", Calves, None, Core),
+        Strength(37, "Dumbbell calf raise", "Hold the dumbbells at your sides and rise onto your toes.", Calves, Dumbbell, Forearms),
+
+        // Full body
+        Strength(38, "Burpee", "Squat, jump your feet back to a push-up, jump them in again and jump up.", FullBody, None, Chest, Shoulders, Triceps, Core, Quads),
+        Strength(39, "Dumbbell thruster", "Squat with dumbbells at your shoulders and press them overhead as you stand up.", FullBody, Dumbbell, Quads, Glutes, Shoulders, Triceps, Core),
+
+        // Cardio
+        Cardio(40, "Running", "Run at a pace you can keep for the whole session.", None, Hamstrings, Glutes, Calves),
+        Cardio(41, "Cycling", "Ride a bike or a stationary bike at a steady pace.", Machine, Hamstrings, Glutes, Calves),
+        Cardio(42, "Walking", "Walk briskly at a pace that raises your breathing.", None, Hamstrings, Glutes, Calves),
+    ];
+
+    /// <summary>The seeded exercises, all Approved, without their helper muscles.</summary>
+    public static IReadOnlyList<Exercise> Exercises { get; } =
+        [.. Rows.Select(r => r.Exercise)];
+
+    /// <summary>The helper muscle groups of the seeded exercises.</summary>
+    public static IReadOnlyList<ExerciseHelperMuscle> HelperMuscles { get; } =
+        [.. Rows.SelectMany(r => r.HelperMuscles.Select(m => new ExerciseHelperMuscle { ExerciseId = r.Exercise.Id, MuscleGroup = m }))];
+
+    /// <summary>The fixed ID of seeded exercise <paramref name="number"/>.</summary>
+    public static Guid Id(int number) => new($"5eed0000-0000-4000-8000-{number:D12}");
+
+    private static SeedRow Strength(int number, string name, string description, MuscleGroup main, Equipment equipment, params MuscleGroup[] helpers) =>
+        Row(number, name, description, ExerciseKind.Strength, main, equipment, helpers);
+
+    // Cardio works the legs mainly, so the main muscle group is Quads.
+    private static SeedRow Cardio(int number, string name, string description, Equipment equipment, params MuscleGroup[] helpers) =>
+        Row(number, name, description, ExerciseKind.Cardio, Quads, equipment, helpers);
+
+    private static SeedRow Row(int number, string name, string description, ExerciseKind kind, MuscleGroup main, Equipment equipment, MuscleGroup[] helpers) =>
+        new(
+            new Exercise
+            {
+                Id = Id(number),
+                Name = name,
+                Description = description,
+                Kind = kind,
+                MuscleGroup = main,
+                Equipment = equipment,
+                Status = ExerciseStatus.Approved,
+            },
+            helpers);
+
+    private sealed record SeedRow(Exercise Exercise, MuscleGroup[] HelperMuscles);
+}
