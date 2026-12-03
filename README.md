@@ -60,6 +60,16 @@ To stop the app, press `Ctrl+C`, or run:
 docker compose -f deploy/docker-compose.yml down
 ```
 
+### Smoke test the Docker image
+
+CI builds the production image and checks it from the outside on every pull request. To run the same check locally:
+
+```bash
+deploy/smoke-test.sh
+```
+
+It builds `deploy/Dockerfile`, starts a throwaway container with an empty database on port 18080, checks the API and the front end, and removes the container.
+
 ### Build and test without Docker
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
