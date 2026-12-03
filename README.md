@@ -150,6 +150,27 @@ Plans are built by fixed rules, not AI. The rules live in `src/WorkoutTracker.Ap
 - Browser tests cover key flows.
 - The full test run must finish within 5 minutes.
 
+### Browser tests
+
+The browser tests in `tests/WorkoutTracker.BrowserTests` start the app on a free localhost port and drive it with [Playwright](https://playwright.dev/dotnet/) in headless Chromium. Install the browser once after building (and again when the Playwright package is updated):
+
+```bash
+dotnet build WorkoutTracker.slnx -c Release
+pwsh tests/WorkoutTracker.BrowserTests/bin/Release/net10.0/playwright.ps1 install --only-shell chromium
+```
+
+Without PowerShell (`pwsh`), run Playwright's own command line with the Node.js copy that comes with the package. Replace `darwin-arm64` with your platform's folder in `.playwright/node`:
+
+```bash
+cd tests/WorkoutTracker.BrowserTests/bin/Release/net10.0/.playwright && node/darwin-arm64/node package/cli.js install --only-shell chromium
+```
+
+On Linux, add `--with-deps` to also install the system libraries Chromium needs. Then `dotnet test WorkoutTracker.slnx -c Release` runs the browser tests with the rest.
+
+### Journey tests
+
+The journey in #31, "a user's first two weeks", is the checklist for the MVP. It runs through the API in `tests/WorkoutTracker.IntegrationTests/Journeys` (once for a user who starts in lb and once in kg) and, shorter, in the browser. Steps that need a feature that is not built yet are skipped with its issue number. The PR that builds the feature turns its steps on in `JourneyFeatures.cs`.
+
 ## Contributing
 
 All changes go through a pull request. Checks run on every new commit: a secrets scan, a formatting check, static analysis, the tests and a Docker smoke test. Changes must be reviewed before they merge into the default branch.

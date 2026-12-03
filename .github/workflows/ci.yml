@@ -44,6 +44,12 @@ jobs:
       - name: Build and analyze
         run: dotnet build WorkoutTracker.slnx --configuration Release --no-restore
 
+      # The browser tests drive headless Chromium with Playwright. The build
+      # writes Playwright's install script; --only-shell installs just the
+      # headless browser, and --with-deps the Linux libraries it needs.
+      - name: Install Playwright Chromium
+        run: pwsh tests/WorkoutTracker.BrowserTests/bin/Release/net10.0/playwright.ps1 install --with-deps --only-shell chromium
+
       # The full test run must finish within 5 minutes; the step fails if it goes over.
       - name: Test
         timeout-minutes: 5
