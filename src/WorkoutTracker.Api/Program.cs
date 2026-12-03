@@ -4,11 +4,22 @@ builder.Services.AddControllers();
 
 var app = builder.Build();
 
-app.UseHttpsRedirection();
+// HTTPS is terminated in front of the app (Fly.io's proxy in production),
+// so the app itself only listens on HTTP and does not redirect.
+
+// Serves the Blazor WebAssembly front end (including _framework files)
+// from the same host as the API.
+app.MapStaticAssets();
 
 app.UseAuthorization();
 
 app.MapControllers();
+
+// Unknown API routes return 404 instead of the front end.
+app.Map("api/{**path}", () => Results.NotFound());
+
+// Every other unknown route goes to the front end's client-side router.
+app.MapFallbackToFile("index.html");
 
 app.Run();
 

@@ -480,3 +480,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Local SQLite data mounted into the Docker container
+/data/
+*.db
+*.db-shm
+*.db-wal

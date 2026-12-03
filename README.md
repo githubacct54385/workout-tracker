@@ -42,10 +42,32 @@ deploy/                        Dockerfile and Fly.io configuration
 
 ## Getting started
 
-_To be filled in once the project runs locally in Docker._
+### Run in Docker
+
+You need [Docker](https://docs.docker.com/get-docker/) with Compose. From the repository root:
 
 ```bash
-# Placeholder: build and run the app locally with Docker
+docker compose -f deploy/docker-compose.yml up --build
+```
+
+Open <http://localhost:8080>. The API and the front end are served from the same address; for example, <http://localhost:8080/api/health> checks the API.
+
+The SQLite database is stored in the `data/` folder at the repository root, which is mounted into the container at `/data`. Your data survives container restarts and rebuilds. The folder is ignored by Git.
+
+To stop the app, press `Ctrl+C`, or run:
+
+```bash
+docker compose -f deploy/docker-compose.yml down
+```
+
+### Build and test without Docker
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+```bash
+dotnet build WorkoutTracker.slnx
+dotnet test WorkoutTracker.slnx
+dotnet run --project src/WorkoutTracker.Api
 ```
 
 ## Testing
