@@ -1,0 +1,157 @@
+using WorkoutTracker.Api.Repositories;
+using WorkoutTracker.Api.Services.Planning;
+using WorkoutTracker.Shared.Dtos;
+using WorkoutTracker.Shared.Models;
+
+namespace WorkoutTracker.Api.Services;
+
+/// <summary>
+/// Builds the signed-in user's workout for today (their local date from
+/// <see cref="IUserClock"/>), reading only their own plans and sets.
+/// </summary>
+/// <remarks>
+/// <list type="bullet">
+/// <item>The plan is the one that applies today (<c>StartsOn</c> on or before
+/// today, and no <c>EndedOn</c> or one on or after today). So after a plan is
+/// regenerated with a set already logged today, today keeps the old plan and
+/// tomorrow shows the new one.</item>
+/// <item>A weekday with no plan day is a rest day; it names the next training
+/// day within a week, following a regenerated plan that starts later.</item>
+/// <item>A logged set belongs to the planned exercise it points to. A set
+/// that points to none (or to an exercise not on today's plan day) goes to
+/// the first exercise on the day with the same library exercise.</item>
+/// <item>"Sets done" counts at most the planned sets of each exercise, so an
+/// extra set never shows more than the total.</item>
+/// </list>
+/// </remarks>
+public sealed class TodayService(
+    IWorkoutPlanRepository plans,
+    IExerciseRepository exercises,
+    IWorkoutLogRepository workoutLog,
+    ICurrentUser currentUser,
+    IUserClock clock)
+{
+    /// <summary>The name a rest day is shown with.</summary>
+    public const string RestDayName = "Rest day";
+
+    /// <summary>How many days ahead a rest day looks for the next training day.</summary>
+    public const int LookAheadDays = 7;
+
+    /// <summary>Today's workout, or null when no plan applies today.</summary>
+    public async Task<TodayDto?> GetAsync(CancellationToken cancellationToken)
+    {
+        var userId = currentUser.Id;
+        var today = clock.Today;
+
+        var plan = await plans.GetForDateAsync(userId, today, cancellationToken);
+        if (plan is null)
+        {
+            return null;
+        }
+
+        var day = plan.Days.FirstOrDefault(d => d.DayOfWeek == today.DayOfWeek && d.Exercises.Count > 0);
+        return day is null
+            ? await RestDayAsync(userId, today, plan, cancellationToken)
+            : await TrainingDayAsync(userId, today, plan, day, cancellationToken);
+    }
+
+    private async Task<TodayDto> RestDayAsync(
+        Guid userId, DateOnly today, WorkoutPlan current, CancellationToken cancellationToken)
+    {
+        var later = await plans.GetStartingAfterAsync(userId, today, cancellationToken);
+
+        NextTrainingDayDto? next = null;
+        for (var offset = 1; offset <= LookAheadDays && next is null; offset++)
+        {
+            var date = today.AddDays(offset);
+            var plan = later is not null && later.StartsOn <= date ? later
+                : current.EndedOn is null || current.EndedOn >= date ? current
+                : null;
+            var day = plan?.Days.FirstOrDefault(d => d.DayOfWeek == date.DayOfWeek && d.Exercises.Count > 0);
+            if (day is not null)
+            {
+                next = new NextTrainingDayDto(date, day.Name);
+            }
+        }
+
+        return new TodayDto(today, true, RestDayName, null, 0, 0, 0, 0, [], next);
+    }
+
+    private async Task<TodayDto> TrainingDayAsync(
+        Guid userId, DateOnly today, WorkoutPlan plan, PlanDay day, CancellationToken cancellationToken)
+    {
+        var planned = day.Exercises.OrderBy(e => e.Order).ToList();
+        var exerciseIds = planned.Select(e => e.ExerciseId).Distinct().ToList();
+
+        var library = (await exercises.GetByIdsAsync(exerciseIds, cancellationToken)).ToDictionary(e => e.Id);
+        var loggedToday = await workoutLog.GetSetsOnAsync(userId, today, cancellationToken);
+        var lastTime = (await workoutLog.GetLastTimeAsync(userId, exerciseIds, today, cancellationToken))
+            .ToDictionary(p => p.ExerciseId);
+
+        var setsByPlannedExercise = AssignLoggedSets(planned, loggedToday);
+        var range = PlanRules.RepRangeFor(plan.Focus);
+
+        var dtos = planned.Select(e =>
+        {
+            var exercise = library.GetValueOrDefault(e.ExerciseId);
+            var past = lastTime.GetValueOrDefault(e.ExerciseId);
+            return new TodayExerciseDto(
+                e.Id,
+                e.ExerciseId,
+                exercise?.Name ?? "Unknown exercise",
+                exercise?.Equipment ?? default,
+                exercise?.MuscleGroup ?? default,
+                [.. (exercise?.HelperMuscles ?? []).Select(h => h.MuscleGroup).Order()],
+                e.Order,
+                e.Sets,
+                e.Reps,
+                Math.Max(e.Reps, range.High),
+                e.WeightLb,
+                past is null ? null : new LastTimeDto(past.Date, [.. past.Sets.Select(ToDto)]),
+                [.. setsByPlannedExercise[e.Id].Select(ToDto)]);
+        }).ToList();
+
+        var setsTotal = dtos.Sum(e => e.Sets);
+        var setsDone = dtos.Sum(e => Math.Min(e.LoggedSets.Count, e.Sets));
+
+        return new TodayDto(
+            today,
+            false,
+            day.Name,
+            Summary(day.Name, dtos),
+            dtos.Count,
+            setsTotal,
+            setsDone,
+            WorkoutDuration.EstimateMinutes(plan.Focus, setsTotal),
+            dtos,
+            null);
+    }
+
+    /// <summary>"Full body day: quads, chest, lats": the day's main muscles in exercise order.</summary>
+    private static string Summary(string dayName, IEnumerable<TodayExerciseDto> exercises) =>
+        $"{dayName} day: {string.Join(", ", exercises.Select(e => e.MainMuscle).Distinct().Select(DisplayNames.Muscle))}";
+
+    private static Dictionary<Guid, List<SetLog>> AssignLoggedSets(List<PlannedExercise> planned, List<SetLog> logged)
+    {
+        var byPlanned = planned.ToDictionary(e => e.Id, _ => new List<SetLog>());
+        foreach (var set in logged)
+        {
+            var owner = set.PlannedExerciseId is { } id && byPlanned.ContainsKey(id)
+                ? id
+                : planned.FirstOrDefault(e => e.ExerciseId == set.ExerciseId)?.Id;
+            if (owner is { } ownerId)
+            {
+                byPlanned[ownerId].Add(set);
+            }
+        }
+
+        foreach (var sets in byPlanned.Values)
+        {
+            sets.Sort((a, b) => a.SetNumber.CompareTo(b.SetNumber));
+        }
+
+        return byPlanned;
+    }
+
+    private static LoggedSetDto ToDto(SetLog set) => new(set.Id, set.SetNumber, set.Reps, set.WeightLb);
+}

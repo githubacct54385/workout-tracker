@@ -2,13 +2,12 @@
 
 <PageTitle>Workout Tracker</PageTitle>
 
-<h1>Workout Tracker</h1>
-
 <AuthorizeView>
     <Authorized>
-        <p>Your daily workout will appear here.</p>
+        <TodayLoader />
     </Authorized>
     <NotAuthorized>
+        <h1>Workout Tracker</h1>
         <p><a href="register">Sign up</a> or <a href="login">log in</a> to see your daily workout.</p>
     </NotAuthorized>
 </AuthorizeView>
