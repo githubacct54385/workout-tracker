@@ -18,6 +18,11 @@ public sealed class ExerciseConfiguration : IEntityTypeConfiguration<Exercise>
             .HasForeignKey(h => h.ExerciseId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasMany(e => e.Equipment)
+            .WithOne()
+            .HasForeignKey(e => e.ExerciseId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.HasData(ExerciseSeed.Exercises);
     }
 }

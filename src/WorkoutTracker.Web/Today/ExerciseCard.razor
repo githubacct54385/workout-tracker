@@ -1,11 +1,12 @@
 @* One exercise of today's workout. #20 adds the one-click logging buttons
-   in the "exercise-actions" area at the bottom of the card. Bodyweight
-   exercises (no equipment) never show a weight, only sets and reps. *@
+   in the "exercise-actions" area at the bottom of the card. Exercises that
+   lift no weight (bodyweight, or only a bench, rack or pull-up bar) never
+   show a weight, only sets and reps. *@
 
 <li class="exercise-card" data-exercise-id="@Exercise.ExerciseId">
     <div class="exercise-head">
         <h3>@Exercise.Name</h3>
-        <span class="equipment">@Capitalize(DisplayNames.Equipment(Exercise.Equipment))</span>
+        <span class="equipment">@EquipmentNeeds.Label(Exercise.Equipment)</span>
     </div>
 
     <ul class="muscle-tags" aria-label="Muscles">
@@ -20,7 +21,7 @@
         <span class="exercise-dose">@Exercise.Sets × @Reps</span>
         @if (IsBodyweight)
         {
-            // Sets and reps only: the equipment already says "Bodyweight".
+            // Sets and reps only: no weight to lift.
         }
         else if (Exercise.WeightLb is { } pounds)
         {
@@ -52,12 +53,9 @@
     [Parameter, EditorRequired]
     public required TodayExerciseDto Exercise { get; set; }
 
-    private bool IsBodyweight => Exercise.Equipment == Equipment.None;
+    private bool IsBodyweight => !EquipmentNeeds.UsesWeight(Exercise.Equipment);
 
     private string Reps => Exercise.MinReps == Exercise.MaxReps
         ? $"{Exercise.MinReps}"
         : $"{Exercise.MinReps}–{Exercise.MaxReps}";
-
-    private static string Capitalize(string text) =>
-        text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 }

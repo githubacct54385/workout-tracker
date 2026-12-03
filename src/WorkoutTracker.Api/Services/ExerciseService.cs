@@ -18,7 +18,7 @@ public sealed class ExerciseService(IExerciseRepository repository)
                 e.Kind,
                 e.MuscleGroup,
                 [.. e.HelperMuscles.Select(h => h.MuscleGroup).Order()],
-                e.Equipment)),
+                [.. e.Equipment.Select(x => x.Equipment).Order()])),
         ];
     }
 }

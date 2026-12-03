@@ -40,7 +40,7 @@ public class TodayTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
         Assert.All(today.Exercises, e =>
         {
             Assert.NotEqual("Unknown exercise", e.Name);
-            Assert.Contains(e.Equipment, new[] { Equipment.None, Equipment.Dumbbell });
+            Assert.Subset(new HashSet<Equipment> { Equipment.Dumbbell }, e.Equipment.ToHashSet());
             Assert.DoesNotContain(e.MainMuscle, e.HelperMuscles);
             Assert.Equal(4, e.Sets);
             Assert.Equal(8, e.MinReps);
