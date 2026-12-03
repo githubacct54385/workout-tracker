@@ -145,6 +145,8 @@ Plans are built by fixed rules, not AI. The rules live in `src/WorkoutTracker.Ap
 
 ## Testing
 
+For a plain-English list of what the tests check, written for product managers, see [docs/what-we-test.md](docs/what-we-test.md).
+
 - Unit tests cover pure logic such as plan rules and streaks.
 - Integration tests cover anything that touches the database.
 - Browser tests cover key flows.

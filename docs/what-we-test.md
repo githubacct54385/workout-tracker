@@ -1,0 +1,135 @@
+# What we test
+
+A plain-English list of what the automated tests check, written for product managers and anyone else who wants to know what the app is protected against. You don't need to read code to use it.
+
+**Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
+
+_Last updated: 2026-12-03, after #36 turned on the plan steps of the journey._
+
+## How the tests run
+
+- **Every pull request runs all the tests automatically** in GitHub, plus a check that the real Docker image starts and works. The whole run must finish in under 5 minutes; today it takes well under a minute.
+- There are three kinds of test:
+  - **Logic tests** check rules on their own, such as how a plan is built or how pounds turn into kilograms. They are fast and precise.
+  - **App tests** run the real app with a real (temporary) database and call it the way the web page does.
+  - **Browser tests** open the app in a real Chrome-based browser, with no window, and click through it like a person would.
+
+## The main user journey: a user's first two weeks
+
+This is the most important test. It follows one user through their first two weeks and is the checklist for the first version people can try (the MVP). It runs twice: once for a user who uses **pounds** and once for a user who uses **kilograms**.
+
+The user trains Monday, Wednesday and Friday with dumbbells, aiming to build muscle.
+
+| Step | What happens | Tested yet? |
+|---|---|---|
+| 1 | A new user signs up and picks pounds or kilograms | ✅ Yes |
+| 2 | On Monday they create their plan, and it starts that day | ✅ Yes |
+| 3 | Today's workout is a full-body day: 5 exercises, 4 sets of 8–12, no weights yet | ⏳ Waiting for "today's workout" (#19) |
+| 4 | They enter a starting weight and log every set with one click | ⏳ Waiting for set logging (#20) |
+| 5 | The day shows all 20 of 20 sets done | ⏳ Waiting for #20 |
+| 6 | Tuesday is a rest day | ⏳ Waiting for #19 |
+| 7 | Wednesday and Friday go the same way, except one exercise falls short on reps | ⏳ Waiting for #20 |
+| 8 | They log out | ✅ Yes |
+| 9 | On Monday of week 2 they log back in, and their settings and plan are still there (logged sets are checked once set logging is on) | ✅ Partly |
+| 10 | The app suggests heavier weights where they hit every rep. They take the bigger step on one exercise, keep the same weight on another, and type their own weight on a third. The exercise where they fell short gets no suggestion | ⏳ Waiting for weight suggestions (#27) |
+| 11 | They log Monday at the new weights | ⏳ Waiting for #27 |
+| 12 | They switch between pounds and kilograms and back, and nothing changes or drifts (checked for weights once sets exist) | ✅ Partly |
+| 13 | They log Wednesday | ⏳ Waiting for #20 |
+| 14 | After Wednesday's workout they switch to a strength plan. It starts the next day, and everything they already did stays the same | ⏳ Waiting for #20 |
+| 15 | On a morning when they haven't trained yet, a new plan starts that same day | ✅ Yes |
+| 16 | A second user who signed up at the same time can't see or change any of the first user's things: settings and plans today, logged sets once set logging is on | ✅ Partly |
+
+**In the browser**, a shorter version runs today:
+
+- Sign up, switch to kilograms and kilometers, reload the page, log out, log back in, and the choice is still there.
+- Sign up, open **Plan** from the menu, pick building muscle, Monday/Wednesday/Friday and dumbbells, and create the plan. It starts today with 4 sets of 8–12, and it's still there after a reload.
+
+The rest of the browser version (log a set with one click, reload and it's still logged, accept a weight suggestion) is written down and waits for #19, #20 and #27.
+
+## Accounts and signing in
+
+- Signing up signs you in straight away.
+- Logging in works with the right password. A wrong password and an unknown email get exactly the same answer, so nobody can find out who has an account.
+- After 5 wrong passwords in a row, the account is locked for a while (15 minutes).
+- The same email can't be used for two accounts.
+- Passwords must be at least 10 characters. No mix of numbers or symbols is required.
+- Passwords are stored only in a scrambled (hashed) form, and never appear in the app's logs.
+- Logging out really signs you out.
+- The sign-in cookie can't be read by page scripts, is only sent over secure connections, isn't sent from other websites, and keeps you signed in for 30 days.
+
+## Keeping each user's data private
+
+- Without signing in, you can't read or change settings, plans or the exercise list.
+- Each user only sees and changes their own settings and their own plans.
+- Sneaking someone else's user ID into a request is ignored: the app always uses the signed-in user.
+- Deleting an account deletes that user's settings and nobody else's.
+
+## Units: pounds and kilograms, miles and kilometers
+
+- Pounds convert to kilograms and miles to kilometers exactly, and are shown rounded (weights to 0.1, distances to 0.01).
+- A weight typed in kilograms shows back as exactly the same number.
+- Switching back and forth between units, even ten times, never changes the saved weight or distance.
+- Weights and distances show with their unit, for example "61.2 kg" or "3.1 mi".
+- New users start with pounds and miles.
+
+## The exercise library
+
+- The app comes with a starter set of approved exercises (47 today).
+- Every muscle group has at least two exercises, including at least one that needs no equipment.
+- Every strength exercise lists the helper muscles it works as well as its main muscle (for the future body heat map).
+- Running, cycling and walking are included as cardio.
+- Users only ever see approved exercises, never ones still waiting for review.
+
+## Building a plan (the plan rules)
+
+Plans are built by fixed rules, never by AI. The tests check that:
+
+- **Sets and reps follow the goal:** strength 5 × 5, muscle 4 × 8–12, endurance 3 × 15–20, general fitness 3 × 10.
+- **The number of exercises per day follows the goal:** 4 for strength, 5 for muscle and general fitness, 6 for endurance.
+- **The week is split by how many days you train:** 2–3 days are full body; 4 days alternate upper and lower body; 5–6 days rotate push, pull and legs.
+- **Each kind of day only trains its own muscles** (for example, push days only chest, shoulders and triceps).
+- **The days you pick are your training days**, shown Monday first. You must pick between 2 and 6 different days.
+- **Only your equipment is used.** Exercises with no equipment are always allowed.
+- **Only approved strength exercises are used.**
+- **No exercise appears twice in one day**, and days of the same kind use different exercises where possible.
+- **Starting weights are left empty**, so the first workout asks you.
+- **The same choices always give the same plan**, so plans are predictable.
+- **With the real exercise list, every day is full**, for every goal and every number of days, even with no equipment.
+- If there aren't enough matching exercises, days get shorter rather than failing. If a day would have none at all, you're asked to add equipment.
+
+## Creating and changing a plan
+
+- Your first plan starts today.
+- Making a plan with invalid choices explains what's wrong.
+- You can't create a second plan on top of the first. You change plans by regenerating.
+- **Regenerating with nothing logged today:** the new plan starts today.
+- **Regenerating after you've logged a set today:** today's workout stays as it was, and the new plan starts tomorrow, so a half-done workout never mixes two plans. This also holds if you regenerate twice in one day.
+- Regenerating never changes or deletes workouts you've already done.
+- The app uses your own local date for "today". It refuses dates that are missing, garbled, or more than a day away from the real date.
+
+## The app itself
+
+- The health check reports the app is healthy.
+- The web pages load from any address, and unknown API addresses give a clear "not found".
+- When it starts, the app sets up an empty database on its own, and the database design matches the code.
+- If the database setting is missing, the app refuses to start and says why.
+- Dates, times and choices are saved in a readable, sortable form, and a user can only have one workout session per day.
+
+### Docker smoke test
+
+Every pull request also builds the real Docker image, starts it with an empty database, and checks from the outside that:
+
+- the app is healthy and the web pages, app files, install manifest and offline support file all load
+- unknown API addresses give "not found"
+- you can sign up, see who's signed in, read your settings and log out
+- the app is still running afterwards and logged no errors
+
+## Not tested yet
+
+These features aren't built yet, so they have no tests. Each one will add its tests and update this page:
+
+- Today's workout (#19), logging sets with one click (#20) and weight suggestions (#27)
+- Cardio logging (#22), progress history and streaks (#23)
+- Submitting your own exercises for review (#24) and logging offline (#25)
+- The body heat map for each workout
+- The staging site deployment
