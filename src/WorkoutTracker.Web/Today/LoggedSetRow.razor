@@ -1,0 +1,116 @@
+@inherits UnitsComponentBase
+@inject TodayClient TodayApi
+
+@* One set logged today, with buttons to edit its weight and reps or delete
+   it. Weights are shown and typed in the user's unit; an unchanged weight
+   keeps its exact stored pounds. Bodyweight sets have no weight. *@
+
+<li class="logged-set">
+    @if (editing)
+    {
+        <form class="set-logger" @onsubmit="SaveAsync">
+            <span class="set-label">Set @Set.SetNumber</span>
+            @if (!IsBodyweight)
+            {
+                <label class="set-field">
+                    Weight (@UnitConversion.Label(CurrentUnits.WeightUnit))
+                    <input type="number" inputmode="decimal" min="0" step="any" @bind="weight" @bind:event="oninput" />
+                </label>
+            }
+            <label class="set-field">
+                Reps
+                <input type="number" inputmode="numeric" min="1" max="@SetLimits.MaxReps" step="1"
+                       @bind="reps" @bind:event="oninput" />
+            </label>
+            <button type="submit" disabled="@(busy || !CanSave)">Save</button>
+            <button type="button" class="link-button" @onclick="Cancel">Cancel</button>
+        </form>
+    }
+    else
+    {
+        <span class="set-label">Set @Set.SetNumber</span>
+        <span class="set-value">
+            @($"{Set.Reps} reps")
+            @if (!IsBodyweight && Set.WeightLb is { } pounds)
+            {
+                @(" @ ")<Weight Pounds="pounds" />
+            }
+        </span>
+        <span class="set-buttons">
+            <button type="button" class="link-button" aria-label="Edit set @Set.SetNumber" @onclick="StartEdit">Edit</button>
+            <button type="button" class="link-button" aria-label="Delete set @Set.SetNumber" disabled="@busy" @onclick="DeleteAsync">Delete</button>
+        </span>
+    }
+
+    @if (error is not null)
+    {
+        <p class="set-error" role="alert">@error</p>
+    }
+</li>
+
+@code {
+    [Parameter, EditorRequired]
+    public required LoggedSetDto Set { get; set; }
+
+    [Parameter]
+    public bool IsBodyweight { get; set; }
+
+    /// <summary>Raised after the set is changed or deleted, so the page can reload today's workout.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private bool editing;
+    private bool busy;
+    private decimal? weight;
+    private int? reps;
+    private string? error;
+
+    private bool CanSave => reps is >= 1 && (IsBodyweight || weight is > 0);
+
+    private void StartEdit()
+    {
+        weight = Set.WeightLb is { } pounds ? WeightInput.Shown(pounds, CurrentUnits.WeightUnit) : null;
+        reps = Set.Reps;
+        error = null;
+        editing = true;
+    }
+
+    private void Cancel()
+    {
+        editing = false;
+        error = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (busy || !CanSave)
+        {
+            return;
+        }
+
+        var unit = CurrentUnits.WeightUnit;
+        decimal? pounds = IsBodyweight || weight is not { } shown
+            ? null
+            : WeightInput.ToPounds(shown, unit, Set.WeightLb);
+
+        busy = true;
+        error = await TodayApi.EditSetAsync(Set.Id, new EditSetRequest(reps!.Value, pounds));
+        busy = false;
+        if (error is null)
+        {
+            editing = false;
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        busy = true;
+        error = await TodayApi.DeleteSetAsync(Set.Id);
+        busy = false;
+        if (error is null)
+        {
+            await OnChanged.InvokeAsync();
+        }
+    }
+}

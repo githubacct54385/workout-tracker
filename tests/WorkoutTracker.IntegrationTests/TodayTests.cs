@@ -8,10 +8,11 @@ using WorkoutTracker.Shared.Time;
 namespace WorkoutTracker.IntegrationTests;
 
 /// <summary>
-/// Today's workout, GET /api/today (issue #19). There is no set-logging API
-/// yet (#20), so sessions and sets are inserted straight into the database.
-/// Every test signs up new users and picks training days relative to
-/// <see cref="TestAppFactory.Today"/>, so tests can share the factory's clock.
+/// Today's workout, GET /api/today (issue #19). Sets for today are logged
+/// through the set API (#20). Sets on earlier days, and sets with no planned
+/// exercise, can't be logged through the API, so those are inserted straight
+/// into the database. Every test signs up new users and picks training days
+/// relative to <see cref="TestAppFactory.Today"/>, so tests can share the factory's clock.
 /// </summary>
 public class TodayTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
 {
@@ -81,12 +82,11 @@ public class TodayTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
     [Fact]
     public async Task RegeneratedAfterLoggingASetToday_TodayKeepsTheOldPlan_TomorrowShowsTheNewOne()
     {
-        var (client, userId) = await SignedInClientAsync();
+        var (client, _) = await SignedInClientAsync();
         var days = DaysFromToday(0, 1, 3);
         var oldPlan = await CreatePlanAsync(client, PlanFocus.General, days);
         var oldDay = oldPlan.Days.Single(d => d.DayOfWeek == factory.Today.DayOfWeek);
-        var first = oldDay.Exercises[0];
-        await LogSetsAsync(userId, factory.Today, new LoggedSet(first.ExerciseId, first.Id, 10, 20m));
+        await LogSetTodayAsync(client, oldDay.Exercises[0], 10);
 
         var regenerate = await client.PostAsJsonAsync(
             "/api/plans/regenerate", Choices(PlanFocus.Strength, days), ApiJson.Options);
@@ -116,10 +116,9 @@ public class TodayTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
     [Fact]
     public async Task RestDay_BeforeARegeneratedPlanStarts_NamesTheNewPlansDay()
     {
-        var (client, userId) = await SignedInClientAsync();
+        var (client, _) = await SignedInClientAsync();
         var plan = await CreatePlanAsync(client, PlanFocus.General, DaysFromToday(0, 3));
-        var first = plan.Days.Single(d => d.DayOfWeek == factory.Today.DayOfWeek).Exercises[0];
-        await LogSetsAsync(userId, factory.Today, new LoggedSet(first.ExerciseId, first.Id, 10, null));
+        await LogSetTodayAsync(client, plan.Days.Single(d => d.DayOfWeek == factory.Today.DayOfWeek).Exercises[0], 10);
 
         // Logged today, so the new plan (6 days, push/pull/legs) starts tomorrow.
         var response = await client.PostAsJsonAsync(
@@ -193,13 +192,13 @@ public class TodayTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
     [Fact]
     public async Task ExtraSets_NeverCountMoreThanThePlannedSets()
     {
-        var (client, userId) = await SignedInClientAsync();
+        var (client, _) = await SignedInClientAsync();
         var plan = await CreatePlanAsync(client, PlanFocus.General, DaysFromToday(0, 3));
         var first = plan.Days.Single(d => d.DayOfWeek == factory.Today.DayOfWeek).Exercises[0];
-        await LogSetsAsync(
-            userId,
-            factory.Today,
-            [.. Enumerable.Range(0, 5).Select(_ => new LoggedSet(first.ExerciseId, first.Id, 10, 20m))]);
+        for (var i = 0; i < 5; i++)
+        {
+            await LogSetTodayAsync(client, first, 10);
+        }
 
         var today = await GetTodayAsync(client);
 
@@ -289,6 +288,15 @@ public class TodayTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
         var response = await client.GetAsync("/api/today");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<TodayDto>(ApiJson.Options))!;
+    }
+
+    /// <summary>Logs a set of a planned exercise on today's workout through the API, with 20 lb unless it is bodyweight.</summary>
+    private static async Task LogSetTodayAsync(HttpClient client, PlannedExerciseDto exercise, int reps)
+    {
+        var request = new LogSetRequest(
+            Guid.NewGuid(), exercise.Id, reps, exercise.Equipment == Equipment.None ? null : 20m);
+        var response = await client.PostAsJsonAsync("/api/sets", request, ApiJson.Options);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     /// <summary>

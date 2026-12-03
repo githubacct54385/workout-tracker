@@ -2,7 +2,8 @@
 @inject TodayClient TodayApi
 
 @* Today's workout for the signed-in user: a training day, a rest day, or a
-   link to create a plan when there is none. *@
+   link to create a plan when there is none. After a set is logged, edited or
+   deleted, the workout is loaded again so the counts stay right. *@
 
 @if (loading)
 {
@@ -50,7 +51,7 @@ else
         <ol class="exercise-list">
             @foreach (var exercise in today.Exercises)
             {
-                <ExerciseCard Exercise="exercise" />
+                <ExerciseCard @key="exercise.PlannedExerciseId" Exercise="exercise" OnChanged="ReloadAsync" />
             }
         </ol>
     </section>
@@ -75,6 +76,20 @@ else
         }
 
         loading = false;
+    }
+
+    /// <summary>Loads today's workout again after a set changes, without the loading message.</summary>
+    private async Task ReloadAsync()
+    {
+        try
+        {
+            today = await TodayApi.GetAsync();
+            error = null;
+        }
+        catch (HttpRequestException)
+        {
+            error = "Couldn't load today's workout. Check your connection and try again.";
+        }
     }
 
     private static string LongDate(DateOnly date) => date.ToString("dddd, MMMM d", English);

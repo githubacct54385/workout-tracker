@@ -1,6 +1,7 @@
-@* One exercise of today's workout. #20 adds the one-click logging buttons
-   in the "exercise-actions" area at the bottom of the card. Bodyweight
-   exercises (no equipment) never show a weight, only sets and reps. *@
+@* One exercise of today's workout: its target, last time, the sets logged
+   today (each can be edited or deleted) and, at the bottom, the one-click
+   logger for the next set. Bodyweight exercises (no equipment) never show a
+   weight, only sets and reps. *@
 
 <li class="exercise-card" data-exercise-id="@Exercise.ExerciseId">
     <div class="exercise-head">
@@ -43,14 +44,26 @@
             Today: <SetList Sets="Exercise.LoggedSets" ShowWeights="!IsBodyweight" />
             <span class="sets-done">(@Math.Min(Exercise.LoggedSets.Count, Exercise.Sets) of @Exercise.Sets sets done)</span>
         </p>
+        <ol class="logged-sets" aria-label="Sets logged today">
+            @foreach (var set in Exercise.LoggedSets)
+            {
+                <LoggedSetRow @key="set.Id" Set="set" IsBodyweight="IsBodyweight" OnChanged="OnChanged" />
+            }
+        </ol>
     }
 
-    <div class="exercise-actions"></div>
+    <div class="exercise-actions">
+        <SetLogger Exercise="Exercise" OnLogged="OnChanged" />
+    </div>
 </li>
 
 @code {
     [Parameter, EditorRequired]
     public required TodayExerciseDto Exercise { get; set; }
+
+    /// <summary>Raised after a set of this exercise is logged, edited or deleted.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
 
     private bool IsBodyweight => Exercise.Equipment == Equipment.None;
 

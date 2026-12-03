@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-03, after #19 added today's workout (bodyweight exercises show no weight) and turned on journey steps 3 and 6, and #39 made plans prefer the equipment you pick._
+_Last updated: 2026-12-03, after #20 added one-click set logging and turned on journey steps 4, 5, 7, 13 and 14 (and the set checks in 9, 12 and 16), plus the browser test that logs a set._
 
 ## How the tests run
 
@@ -25,27 +25,28 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 | 1 | A new user signs up and picks pounds or kilograms | ✅ Yes |
 | 2 | On Monday they create their plan, and it starts that day | ✅ Yes |
 | 3 | Today's workout is a full-body day: 5 exercises, 4 sets of 8–12, no weights yet | ✅ Yes |
-| 4 | They enter a starting weight and log every set with one click | ⏳ Waiting for set logging (#20) |
-| 5 | The day shows all 20 of 20 sets done | ⏳ Waiting for #20 |
+| 4 | They enter a starting weight and log every set with one click (bodyweight exercises take no weight) | ✅ Yes |
+| 5 | The day shows all 20 of 20 sets done | ✅ Yes |
 | 6 | Tuesday is a rest day | ✅ Yes |
-| 7 | Wednesday and Friday go the same way, except one exercise falls short on reps | ⏳ Waiting for #20 |
+| 7 | Wednesday and Friday go the same way, except one exercise falls short on reps | ✅ Yes |
 | 8 | They log out | ✅ Yes |
-| 9 | On Monday of week 2 they log back in, and their settings and plan are still there (logged sets are checked once set logging is on) | ✅ Partly |
+| 9 | On Monday of week 2 they log back in, and their settings, plan and every set from week 1 are still there, unchanged | ✅ Yes |
 | 10 | The app suggests heavier weights where they hit every rep. They take the bigger step on one exercise, keep the same weight on another, and type their own weight on a third. The exercise where they fell short gets no suggestion | ⏳ Waiting for weight suggestions (#27) |
 | 11 | They log Monday at the new weights | ⏳ Waiting for #27 |
-| 12 | They switch between pounds and kilograms and back, and nothing changes or drifts (checked for weights once sets exist) | ✅ Partly |
-| 13 | They log Wednesday | ⏳ Waiting for #20 |
-| 14 | After Wednesday's workout they switch to a strength plan. It starts the next day, and everything they already did stays the same | ⏳ Waiting for #20 |
+| 12 | They switch between pounds and kilograms and back, and nothing changes or drifts, including their logged weights | ✅ Yes |
+| 13 | They log Wednesday | ✅ Yes |
+| 14 | After Wednesday's workout they switch to a strength plan. It starts the next day, and everything they already did stays the same (Monday of week 2 is checked once #27 logs it) | ✅ Yes |
 | 15 | On a morning when they haven't trained yet, a new plan starts that same day | ✅ Yes |
-| 16 | A second user who signed up at the same time can't see or change any of the first user's things: settings and plans today, logged sets once set logging is on | ✅ Partly |
+| 16 | A second user who signed up at the same time can't see or change any of the first user's things: settings, plans and logged sets (they can't read, edit, delete or reuse them, or log onto the first user's plan) | ✅ Yes |
 
 **In the browser**, a shorter version runs today:
 
 - Sign up, switch to kilograms and kilometers, reload the page, log out, log back in, and the choice is still there.
 - Sign up, open **Plan** from the menu, pick building muscle, Monday/Wednesday/Friday and dumbbells, and create the plan. It starts today with 4 sets of 8–12, and it's still there after a reload.
 - Sign up and the home page says there's no plan yet, with a link to create one. Create a muscle plan that trains today, go back to the home page, and it shows today's full-body workout: 5 exercise cards at 4 sets of 8–12, about 45 minutes, and "0 of 20 sets done". Bodyweight exercises (like push-ups) show only sets and reps; exercises that use equipment say "no weight yet".
+- On an exercise with no weight yet, the log button stays off until a starting weight is typed. Type 20 lb and log a set with one click: it shows as 12 reps at 20 lb, and the page says "1 of 20 sets done". It's still logged after a reload, and after logging out and back in. Editing it to 10 reps shows the change, and deleting it brings the count back to 0.
 
-The rest of the browser version (log a set with one click, reload and it's still logged, accept a weight suggestion) is written down and waits for #20 and #27.
+The last part of the browser version (accept a weight suggestion) is written down and waits for #27.
 
 ## Accounts and signing in
 
@@ -60,8 +61,8 @@ The rest of the browser version (log a set with one click, reload and it's still
 
 ## Keeping each user's data private
 
-- Without signing in, you can't read or change settings, plans, today's workout or the exercise list.
-- Each user only sees and changes their own settings, their own plans and their own workouts.
+- Without signing in, you can't read or change settings, plans, today's workout, logged sets or the exercise list.
+- Each user only sees and changes their own settings, their own plans, their own workouts and their own sets. Trying another user's set (to read, edit or delete it, to reuse its ID, or to log onto their plan) is refused and leaves it untouched.
 - Sneaking someone else's user ID into a request is ignored: the app always uses the signed-in user.
 - Deleting an account deletes that user's settings and nobody else's.
 
@@ -73,12 +74,28 @@ The home page shows what to do today, for the user's own local date.
 - **The rough time follows one simple rule:** each set takes about 45 seconds plus a rest that depends on the goal (3 minutes for strength, 90 seconds for muscle, 60 for general fitness, 45 for endurance), rounded up to the next 5 minutes. A muscle day of 20 sets is about 45 minutes.
 - **Each exercise is listed in order** with its equipment, the main and helper muscles it works, and the target, for example 4 sets of 8–12. An exercise that uses equipment but has no weight yet says so. Bodyweight exercises never show a weight, not even in "last time" or today's sets.
 - **"Last time"** shows the sets from the most recent earlier workout with that exercise. Deleted sets don't count.
-- **Sets already logged today** show on each exercise, and the page counts "7 of 20 sets done". Extra sets beyond the plan never push the count past the total.
+- **Sets already logged today** show on each exercise, each with Edit and Delete, and the page counts "7 of 20 sets done". Extra sets beyond the plan never push the count past the total.
 - **On a rest day** it says so and names the next training day and its date, even when that day belongs to a newly regenerated plan.
 - **With no plan** it says so and links to the plan page.
 - **After regenerating a plan with a set already logged today,** today keeps the old plan's workout, and tomorrow shows the new one.
 - **Each user only sees their own workout and sets.** Someone without a plan never sees another user's, and someone with a plan never sees another user's sets for the same exercises.
 - You must be signed in, and the page must send your local date.
+
+## Logging sets
+
+On today's workout, each exercise has a button that logs the next set with one click.
+
+- **One click logs the set as planned:** the top of the rep range (12 for 8–12) and the weight shown. Each set is saved on its own.
+- **The weight and reps can be changed first.** A set is marked as "adjusted" when its reps aren't the planned reps, or when the plan has a weight and the set's weight is different. The very first weight you type for an exercise (when the plan has none yet) is a starting weight, not an adjustment.
+- **The weight offered** is the one you last logged today, otherwise the plan's weight, otherwise last time's. With none, you type a starting weight in your own unit before you can log.
+- **Weights are typed in your unit** (pounds or kilograms) and stored in pounds. A weight you leave as shown keeps its exact stored value, so nothing drifts.
+- **Bodyweight exercises never take a weight.** Other exercises always need one. Reps must be between 1 and 1,000, and weights more than 0 and at most 2,000 lb.
+- **Only exercises on today's workout can be logged.** An exercise from another day, or one that isn't on your plan, is refused.
+- **The first set of the day starts that day's workout session; later sets join it.** Sets logged from two tabs at the same moment still end up in one session.
+- **Each set gets its ID from the device**, so sending the same set twice (for example after a dropped connection) logs it only once. This also prepares for logging offline later.
+- **A logged set can be edited** (its reps and weight). Whether it counts as adjusted is worked out again.
+- **A logged set can be deleted.** It stops counting straight away, but is kept in the database marked as deleted. Deleting it twice is harmless, and a deleted set can't be edited.
+- **Sets from any earlier day can be read back** by their owner, for example to check last week's workout.
 
 ## Units: pounds and kilograms, miles and kilometers
 
@@ -146,8 +163,8 @@ Every pull request also builds the real Docker image, starts it with an empty da
 
 These features aren't built yet, so they have no tests. Each one will add its tests and update this page:
 
-- Logging sets with one click (#20) and weight suggestions (#27). Until then, the tests for today's workout put logged sets straight into the database
-- The "workout finished" summary (total sets, total weight lifted, personal bests), which needs set logging (#20)
+- Weight suggestions (#27). Today's workout tests log today's sets through the app, but sets on earlier days are still put straight into the database, because the app only logs sets for today
+- The "workout finished" summary (total sets, total weight lifted, personal bests)
 - Cardio logging (#22), progress history and streaks (#23)
 - Submitting your own exercises for review (#24) and logging offline (#25)
 - The body heat map for each workout

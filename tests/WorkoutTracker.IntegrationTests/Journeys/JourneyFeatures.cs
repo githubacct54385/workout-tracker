@@ -26,7 +26,7 @@ internal static class JourneyFeatures
     public const string? Today = null;
 
     /// <summary>#20: log sets with one click.</summary>
-    public const string? SetLogging = "Needs #20 (log sets with one click)";
+    public const string? SetLogging = null;
 
     /// <summary>#27: weight suggestions.</summary>
     public const string? WeightSuggestions = "Needs #27 (weight suggestions)";
