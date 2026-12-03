@@ -157,7 +157,7 @@ public sealed class PlanGenerator
         }
         else if (request.Equipment.Any(e => !Enum.IsDefined(e)))
         {
-            errors.Add("One of the equipment choices is not recognised.");
+            errors.Add("One of the equipment choices is not recognized.");
         }
 
         return errors;

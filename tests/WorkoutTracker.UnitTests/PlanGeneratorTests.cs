@@ -194,7 +194,7 @@ public class PlanGeneratorTests
         Assert.False(result.Succeeded);
         Assert.Contains("Pick a focus: Strength, Muscle, Endurance or General.", result.Errors);
         Assert.Contains("One of the training days is not a day of the week.", result.Errors);
-        Assert.Contains("One of the equipment choices is not recognised.", result.Errors);
+        Assert.Contains("One of the equipment choices is not recognized.", result.Errors);
     }
 
     [Fact]
