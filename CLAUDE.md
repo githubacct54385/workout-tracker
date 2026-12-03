@@ -31,6 +31,9 @@ dotnet test WorkoutTracker.slnx -c Release
 
 Run `deploy/smoke-test.sh` too when a change touches the build, the Dockerfile, startup or the database. CI runs all of these on every pull request.
 
+## Keep `docs/what-we-test.md` current
+`docs/what-we-test.md` explains in plain English, for product managers, what the tests check. **Any pull request that adds, changes, removes, skips or un-skips a test updates that page in the same pull request.** That includes turning on steps of the journey test. Write it for a non-programmer: describe what a user would notice, not class or method names. Update the "Last updated" line too.
+
 ## Where things are
 - `src/WorkoutTracker.Shared`: models, DTOs and the unit conversion helper. Weights are stored in pounds and distances in miles; only what is shown is converted.
 - `src/WorkoutTracker.Api`: controllers, services, repositories, EF Core (`Data/`), and the plan rules.
