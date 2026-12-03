@@ -1,0 +1,9 @@
+@inherits UnitsComponentBase
+@* Shows a stored distance (miles) in the user's unit, for example "5.03 km". *@
+<span class="distance">@UnitConversion.FormatDistance(Miles, CurrentUnits.DistanceUnit)</span>
+
+@code {
+    /// <summary>The distance as stored, in miles.</summary>
+    [Parameter, EditorRequired]
+    public decimal Miles { get; set; }
+}

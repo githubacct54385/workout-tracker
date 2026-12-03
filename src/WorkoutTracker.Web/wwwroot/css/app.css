@@ -124,3 +124,18 @@ input[type=email], input[type=password] {
     padding: 0.5rem;
     width: 100%;
 }
+
+fieldset {
+    border: 1px solid #ccc;
+    margin: 0 0 1rem 0;
+    padding: 0.5rem 1rem;
+}
+
+fieldset label {
+    display: block;
+    padding: 0.25rem 0;
+}
+
+.hint {
+    color: #555;
+}
