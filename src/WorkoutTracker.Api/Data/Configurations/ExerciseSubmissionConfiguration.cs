@@ -15,6 +15,6 @@ public sealed class ExerciseSubmissionConfiguration : IEntityTypeConfiguration<E
             .HasForeignKey(s => s.ExerciseId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasIndex(s => s.SubmittedByUserId);
+        builder.BelongsToUser(s => s.SubmittedByUserId);
     }
 }

@@ -1,3 +1,31 @@
 ﻿@inherits LayoutComponentBase
+@inject CookieAuthenticationStateProvider Auth
+@inject NavigationManager Navigation
 
-@Body
+<header class="app-header">
+    <a href="" class="app-name">Workout Tracker</a>
+    <nav>
+        <AuthorizeView>
+            <Authorized>
+                <span>@context.User.Identity?.Name</span>
+                <button type="button" @onclick="LogoutAsync">Log out</button>
+            </Authorized>
+            <NotAuthorized>
+                <a href="login">Log in</a>
+                <a href="register">Sign up</a>
+            </NotAuthorized>
+        </AuthorizeView>
+    </nav>
+</header>
+
+<main>
+    @Body
+</main>
+
+@code {
+    private async Task LogoutAsync()
+    {
+        await Auth.LogoutAsync();
+        Navigation.NavigateTo("login");
+    }
+}

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +33,30 @@ public class TestAppFactory : WebApplicationFactory<Program>
     {
         var scope = Services.CreateScope();
         return (scope, scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+
+    /// <summary>
+    /// A client on https://localhost that keeps cookies, like a browser. The
+    /// sign-in cookie is Secure, so it is only sent over HTTPS.
+    /// </summary>
+    public HttpClient CreateBrowserClient() =>
+        CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            HandleCookies = true,
+            AllowAutoRedirect = false,
+        });
+
+    /// <summary>Creates a user directly in the database and returns its ID.</summary>
+    public async Task<Guid> CreateUserAsync(string? email = null)
+    {
+        using var scope = Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
+        email ??= $"user-{Guid.NewGuid():N}@example.test";
+        var user = new IdentityUser<Guid> { UserName = email, Email = email };
+        var result = await users.CreateAsync(user);
+        Assert.True(result.Succeeded, string.Join("; ", result.Errors.Select(e => e.Description)));
+        return user.Id;
     }
 
     protected override void Dispose(bool disposing)
