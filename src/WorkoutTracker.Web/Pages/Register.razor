@@ -1,0 +1,54 @@
+@page "/register"
+@inject CookieAuthenticationStateProvider Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Sign up · Workout Tracker</PageTitle>
+
+<h1>Sign up</h1>
+
+<EditForm Model="request" OnValidSubmit="SubmitAsync" FormName="register">
+    <DataAnnotationsValidator />
+
+    <p>
+        <label for="email">Email</label><br />
+        <InputText id="email" type="email" autocomplete="email" @bind-Value="request.Email" />
+        <ValidationMessage For="() => request.Email" />
+    </p>
+
+    <p>
+        <label for="password">Password</label><br />
+        <InputText id="password" type="password" autocomplete="new-password" @bind-Value="request.Password" />
+        <small>At least @PasswordRules.MinimumLength characters. A short phrase works well.</small>
+        <ValidationMessage For="() => request.Password" />
+    </p>
+
+    @foreach (var error in errors)
+    {
+        <p class="validation-message" role="alert">@error</p>
+    }
+
+    <button type="submit" disabled="@busy">Create account</button>
+</EditForm>
+
+<p>Already have an account? <a href="login">Log in</a></p>
+
+@code {
+    private readonly RegisterRequest request = new();
+    private IReadOnlyList<string> errors = [];
+    private bool busy;
+
+    private async Task SubmitAsync()
+    {
+        busy = true;
+        var result = await Auth.RegisterAsync(request);
+        busy = false;
+
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo("");
+            return;
+        }
+
+        errors = result.Errors;
+    }
+}

@@ -9,5 +9,6 @@ public sealed class UserSettingsConfiguration : IEntityTypeConfiguration<UserSet
     public void Configure(EntityTypeBuilder<UserSettings> builder)
     {
         builder.HasKey(s => s.UserId);
+        builder.BelongsToUser(s => s.UserId);
     }
 }

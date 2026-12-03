@@ -1,0 +1,53 @@
+@page "/login"
+@inject CookieAuthenticationStateProvider Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Log in · Workout Tracker</PageTitle>
+
+<h1>Log in</h1>
+
+<EditForm Model="request" OnValidSubmit="SubmitAsync" FormName="login">
+    <DataAnnotationsValidator />
+
+    <p>
+        <label for="email">Email</label><br />
+        <InputText id="email" type="email" autocomplete="email" @bind-Value="request.Email" />
+        <ValidationMessage For="() => request.Email" />
+    </p>
+
+    <p>
+        <label for="password">Password</label><br />
+        <InputText id="password" type="password" autocomplete="current-password" @bind-Value="request.Password" />
+        <ValidationMessage For="() => request.Password" />
+    </p>
+
+    @foreach (var error in errors)
+    {
+        <p class="validation-message" role="alert">@error</p>
+    }
+
+    <button type="submit" disabled="@busy">Log in</button>
+</EditForm>
+
+<p>New here? <a href="register">Sign up</a></p>
+
+@code {
+    private readonly LoginRequest request = new();
+    private IReadOnlyList<string> errors = [];
+    private bool busy;
+
+    private async Task SubmitAsync()
+    {
+        busy = true;
+        var result = await Auth.LoginAsync(request);
+        busy = false;
+
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo("");
+            return;
+        }
+
+        errors = result.Errors;
+    }
+}

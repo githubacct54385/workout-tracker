@@ -54,6 +54,8 @@ Open <http://localhost:8080>. The API and the front end are served from the same
 
 The SQLite database is stored in the `data/` folder at the repository root, which is mounted into the container at `/data`. Your data survives container restarts and rebuilds. The folder is ignored by Git.
 
+> **Warning:** stop the container before you open `data/workouttracker.db` with `sqlite3` or a database viewer on your computer. SQLite can't coordinate between your computer and the container. Opening the file while the app runs can corrupt the database, and the app then fails to start with `SQLite Error 26: 'file is not a database'`. If that happens, stop the container and delete the `data/` folder to start fresh. Local data is lost.
+
 To stop the app, press `Ctrl+C`, or run:
 
 ```bash

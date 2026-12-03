@@ -31,7 +31,7 @@ public class DatabaseTests(TestAppFactory factory) : IClassFixture<TestAppFactor
     [Fact]
     public async Task SessionWithSetLog_CanBeWrittenAndReadBack()
     {
-        var userId = Guid.NewGuid();
+        var userId = await factory.CreateUserAsync();
         var exercise = new Exercise
         {
             Id = Guid.NewGuid(),
@@ -96,7 +96,7 @@ public class DatabaseTests(TestAppFactory factory) : IClassFixture<TestAppFactor
     [Fact]
     public async Task Enums_AreStoredByName()
     {
-        var id = Guid.NewGuid();
+        var id = await factory.CreateUserAsync();
         var (scope, db) = factory.CreateDbContext();
         using (scope)
         {
@@ -114,7 +114,7 @@ public class DatabaseTests(TestAppFactory factory) : IClassFixture<TestAppFactor
     [Fact]
     public async Task Timestamps_CanBeFilteredAndSortedInQueries()
     {
-        var userId = Guid.NewGuid();
+        var userId = await factory.CreateUserAsync();
         var start = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
         var (scope, db) = factory.CreateDbContext();
         using (scope)
@@ -139,7 +139,7 @@ public class DatabaseTests(TestAppFactory factory) : IClassFixture<TestAppFactor
     [Fact]
     public async Task SecondSessionForSameUserAndDay_IsRejected()
     {
-        var userId = Guid.NewGuid();
+        var userId = await factory.CreateUserAsync();
         var date = new DateOnly(2026, 12, 4);
         var (scope, db) = factory.CreateDbContext();
         using (scope)

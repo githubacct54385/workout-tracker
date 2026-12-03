@@ -8,6 +8,8 @@ public sealed class WorkoutPlanConfiguration : IEntityTypeConfiguration<WorkoutP
 {
     public void Configure(EntityTypeBuilder<WorkoutPlan> builder)
     {
+        builder.BelongsToUser(p => p.UserId);
+
         builder.HasMany(p => p.Days)
             .WithOne()
             .HasForeignKey(d => d.WorkoutPlanId)

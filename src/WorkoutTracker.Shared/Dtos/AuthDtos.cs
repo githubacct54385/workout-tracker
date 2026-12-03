@@ -1,0 +1,38 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace WorkoutTracker.Shared.Dtos;
+
+/// <summary>Password rules shared by the API and the sign-up form.</summary>
+public static class PasswordRules
+{
+    public const int MinimumLength = 10;
+
+    public const int MaximumLength = 128;
+}
+
+public sealed class RegisterRequest
+{
+    [Required]
+    [EmailAddress]
+    [MaxLength(256)]
+    public string Email { get; set; } = string.Empty;
+
+    [Required]
+    [StringLength(PasswordRules.MaximumLength, MinimumLength = PasswordRules.MinimumLength,
+        ErrorMessage = "The password must be between {2} and {1} characters.")]
+    public string Password { get; set; } = string.Empty;
+}
+
+public sealed class LoginRequest
+{
+    [Required]
+    [EmailAddress]
+    public string Email { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(PasswordRules.MaximumLength)]
+    public string Password { get; set; } = string.Empty;
+}
+
+/// <summary>The signed-in user, returned by GET /api/auth/me.</summary>
+public sealed record CurrentUserResponse(Guid Id, string Email);
