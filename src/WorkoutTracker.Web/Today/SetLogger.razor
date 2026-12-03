@@ -3,8 +3,11 @@
 
 @* Logs the next set of an exercise with one click. The weight (in the
    user's unit) and reps are filled in and can be changed first. The weight
-   offered is the last weight logged today, else the plan's weight, else the
-   weight from last time; with none, the user types a starting weight.
+   offered is the last weight logged today, else the weight picked on the
+   weight suggestion, else the plan's weight, else the weight from last time;
+   with none, the user types a starting weight. The reps offered are the top
+   of the range; for a bodyweight exercise, the reps picked on the suggestion
+   (before the first set) or the first set's reps when higher.
    Exercises that lift no weight (bodyweight, or only a bench, rack or
    pull-up bar) have no weight field. *@
 
@@ -38,6 +41,14 @@
 @code {
     [Parameter, EditorRequired]
     public required TodayExerciseDto Exercise { get; set; }
+
+    /// <summary>The weight in pounds picked on the weight suggestion, if any.</summary>
+    [Parameter]
+    public decimal? ChosenWeightLb { get; set; }
+
+    /// <summary>For bodyweight: the reps per set picked on the weight suggestion, if any.</summary>
+    [Parameter]
+    public int? ChosenReps { get; set; }
 
     /// <summary>Raised after a set is logged, so the page can reload today's workout.</summary>
     [Parameter]
@@ -74,9 +85,13 @@
         var pounds = IsBodyweight
             ? null
             : Exercise.LoggedSets.LastOrDefault(s => s.WeightLb is not null)?.WeightLb
+                ?? ChosenWeightLb
                 ?? Exercise.WeightLb
                 ?? Exercise.LastTime?.Sets.LastOrDefault(s => s.WeightLb is not null)?.WeightLb;
-        var key = $"{pounds}|{CurrentUnits.WeightUnit}|{Exercise.MaxReps}|{Exercise.LoggedSets.Count}";
+        var offeredReps = !IsBodyweight ? Exercise.MaxReps
+            : Exercise.LoggedSets.Count > 0 ? Math.Max(Exercise.MaxReps, Exercise.LoggedSets[0].Reps)
+            : ChosenReps ?? Exercise.MaxReps;
+        var key = $"{pounds}|{CurrentUnits.WeightUnit}|{offeredReps}|{Exercise.LoggedSets.Count}";
         if (key == offeredFor)
         {
             return;
@@ -85,7 +100,7 @@
         offeredFor = key;
         offeredPounds = pounds;
         weight = pounds is { } p ? WeightInput.Shown(p, CurrentUnits.WeightUnit) : null;
-        reps = Exercise.MaxReps;
+        reps = offeredReps;
     }
 
     private async Task LogAsync()

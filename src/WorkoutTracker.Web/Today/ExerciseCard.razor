@@ -1,6 +1,8 @@
 @* One exercise of today's workout: its target, last time, the sets logged
    today (each can be edited or deleted) and, at the bottom, the one-click
-   logger for the next set. Exercises that lift no weight (bodyweight, or only
+   logger for the next set. Before the first set, a weight suggestion (#27)
+   asks whether to go up, or a note says to keep last time's weight when reps
+   were missed. Exercises that lift no weight (bodyweight, or only
    a bench, rack or pull-up bar) never show or take a weight, only sets and reps. *@
 
 <li class="exercise-card" data-exercise-id="@Exercise.ExerciseId">
@@ -38,6 +40,35 @@
         <p class="last-time">Last: <SetList Sets="last.Sets" ShowWeights="!IsBodyweight" /></p>
     }
 
+    @if (Exercise.LoggedSets.Count == 0 && Exercise.LastTime is { } previous)
+    {
+        if (choice is { } chosen)
+        {
+            <p class="suggestion-chosen" role="status">
+                Today:
+                @if (chosen.WeightLb is { } chosenPounds)
+                {
+                    <Weight Pounds="chosenPounds" />
+                }
+                else
+                {
+                    @($"{chosen.Reps} reps per set")
+                }
+            </p>
+        }
+        else if (Exercise.Suggestion is { } suggestion)
+        {
+            <WeightSuggestionCard Suggestion="suggestion" LastSets="previous.Sets" IsBodyweight="IsBodyweight" OnChosen="Choose" />
+        }
+        else if (Exercise.MissedRepsLastTime)
+        {
+            <p class="suggestion-note">
+                Last time: <SetList Sets="previous.Sets" ShowWeights="!IsBodyweight" />.
+                @(IsBodyweight ? "Same reps today." : "Same weight today.")
+            </p>
+        }
+    }
+
     @if (Exercise.LoggedSets.Count > 0)
     {
         <p class="logged-today">
@@ -53,7 +84,7 @@
     }
 
     <div class="exercise-actions">
-        <SetLogger Exercise="Exercise" OnLogged="OnChanged" />
+        <SetLogger Exercise="Exercise" ChosenWeightLb="choice?.WeightLb" ChosenReps="choice?.Reps" OnLogged="OnChanged" />
     </div>
 </li>
 
@@ -65,7 +96,12 @@
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
+    // What was picked on the weight suggestion; it lasts until the page is reloaded.
+    private SuggestionChoice? choice;
+
     private bool IsBodyweight => !EquipmentNeeds.UsesWeight(Exercise.Equipment);
+
+    private void Choose(SuggestionChoice picked) => choice = picked;
 
     private string Reps => Exercise.MinReps == Exercise.MaxReps
         ? $"{Exercise.MinReps}"

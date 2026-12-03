@@ -1,0 +1,149 @@
+@inherits UnitsComponentBase
+
+@* The choice to go up on an exercise (#27), shown before its first set today
+   when last time every rep was hit: a small step, a bigger step, Stay, or
+   Other… to type any weight in the user's unit (or reps per set for a
+   bodyweight exercise). After 3 Stays in a row it is a quieter line with
+   only Other…. What is picked becomes today's weight in the set logger. *@
+
+<div class="suggestion@(Suggestion.IsQuiet ? " quiet" : "")" role="group" aria-label="Weight suggestion">
+    @if (Suggestion.IsQuiet)
+    {
+        <p class="suggestion-text">
+            You've hit your reps @Suggestion.StaysInARow times. Go up whenever you're ready.
+        </p>
+    }
+    else
+    {
+        <p class="suggestion-text">
+            <strong>Ready to go up?</strong>
+            Last time: <SetList Sets="LastSets" ShowWeights="!IsBodyweight" />, every rep done.
+        </p>
+    }
+
+    @if (!showOther)
+    {
+        <div class="suggestion-buttons">
+            @if (!Suggestion.IsQuiet)
+            {
+                @if (IsBodyweight)
+                {
+                    @if (Suggestion.SmallStepReps is { } small)
+                    {
+                        <button type="button" class="suggestion-step" @onclick="() => ChooseReps(small)">@small reps</button>
+                    }
+                    @if (Suggestion.BiggerStepReps is { } bigger)
+                    {
+                        <button type="button" class="suggestion-step" @onclick="() => ChooseReps(bigger)">@bigger reps</button>
+                    }
+                    <button type="button" class="suggestion-stay" @onclick="() => ChooseReps(Suggestion.LastReps)">Stay at @Suggestion.LastReps reps</button>
+                }
+                else
+                {
+                    @if (Suggestion.SmallStepLb is { } small)
+                    {
+                        <button type="button" class="suggestion-step" @onclick="() => ChooseWeight(small)"><Weight Pounds="small" /></button>
+                    }
+                    @if (Suggestion.BiggerStepLb is { } bigger)
+                    {
+                        <button type="button" class="suggestion-step" @onclick="() => ChooseWeight(bigger)"><Weight Pounds="bigger" /></button>
+                    }
+                    @if (Suggestion.LastWeightLb is { } last)
+                    {
+                        <button type="button" class="suggestion-stay" @onclick="() => ChooseWeight(last)">Stay at <Weight Pounds="last" /></button>
+                    }
+                }
+            }
+            <button type="button" class="link-button" @onclick="OpenOther">Other…</button>
+        </div>
+    }
+    else
+    {
+        <form class="set-logger suggestion-other" @onsubmit="UseOther">
+            @if (IsBodyweight)
+            {
+                <label class="set-field">
+                    Reps per set
+                    <input type="number" inputmode="numeric" min="1" max="@SetLimits.MaxReps" step="1"
+                           @bind="otherReps" @bind:event="oninput" />
+                </label>
+            }
+            else
+            {
+                <label class="set-field">
+                    Today's weight (@UnitConversion.Label(CurrentUnits.WeightUnit))
+                    <input type="number" inputmode="decimal" min="0" max="@WeightLimits.MaxShown(CurrentUnits.WeightUnit)" step="any"
+                           @bind="otherWeight" @bind:event="oninput" />
+                </label>
+            }
+            <button type="submit">Use this</button>
+            <button type="button" class="link-button" @onclick="CloseOther">Cancel</button>
+        </form>
+        @if (otherError is not null)
+        {
+            <p class="set-error" role="alert">@otherError</p>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required WeightSuggestionDto Suggestion { get; set; }
+
+    /// <summary>Last time's sets, shown on the card.</summary>
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<LoggedSetDto> LastSets { get; set; }
+
+    [Parameter]
+    public bool IsBodyweight { get; set; }
+
+    /// <summary>Raised with what was picked: a weight in pounds, or reps per set for bodyweight.</summary>
+    [Parameter]
+    public EventCallback<SuggestionChoice> OnChosen { get; set; }
+
+    private bool showOther;
+    private decimal? otherWeight;
+    private int? otherReps;
+    private string? otherError;
+
+    private Task ChooseWeight(decimal pounds) => OnChosen.InvokeAsync(new SuggestionChoice(pounds, null));
+
+    private Task ChooseReps(int reps) => OnChosen.InvokeAsync(new SuggestionChoice(null, reps));
+
+    /// <summary>Opens the field, filled in with last time's weight (or reps).</summary>
+    private void OpenOther()
+    {
+        otherWeight = Suggestion.LastWeightLb is { } last ? WeightInput.Shown(last, CurrentUnits.WeightUnit) : null;
+        otherReps = Suggestion.LastReps;
+        otherError = null;
+        showOther = true;
+    }
+
+    private void CloseOther()
+    {
+        showOther = false;
+        otherError = null;
+    }
+
+    private async Task UseOther()
+    {
+        if (IsBodyweight)
+        {
+            otherError = otherReps is { } reps ? WeightLimits.ValidateReps(reps) : WeightLimits.ValidateReps(0);
+            if (otherError is null)
+            {
+                await ChooseReps(otherReps!.Value);
+            }
+
+            return;
+        }
+
+        var unit = CurrentUnits.WeightUnit;
+        otherError = otherWeight is { } shown ? WeightLimits.Validate(shown, unit) : WeightLimits.Validate(0, unit);
+        if (otherError is null)
+        {
+            // An unchanged weight keeps last time's exact pounds.
+            await ChooseWeight(WeightInput.ToPounds(otherWeight!.Value, unit, Suggestion.LastWeightLb));
+        }
+    }
+}

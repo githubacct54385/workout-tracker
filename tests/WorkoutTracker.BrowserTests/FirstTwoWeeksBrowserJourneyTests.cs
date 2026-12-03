@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Playwright;
+using WorkoutTracker.Shared.Models;
 using static Microsoft.Playwright.Assertions;
 
 namespace WorkoutTracker.BrowserTests;
@@ -8,10 +10,6 @@ namespace WorkoutTracker.BrowserTests;
 /// The browser journey from #31: a shorter run of "a user's first two weeks"
 /// in a real headless Chromium, against the app on a real port.
 /// </summary>
-/// <remarks>
-/// The tests that run cover what is built today. The skipped one holds the
-/// rest of the agreed run (#27) and is turned on when it lands.
-/// </remarks>
 public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFixture<BrowserFixture>
 {
     private const string Password = "correct horse battery";
@@ -212,22 +210,87 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
     }
 
     /// <summary>
-    /// The rest of the agreed browser run: the weight suggestion from #27.
-    /// The Skip goes when #27 lands.
+    /// #27: sign up and create a Muscle plan with dumbbells that trains today.
+    /// Two days ago the user did the first weighted exercise at 4 × 12 @ 20 lb,
+    /// every rep (added straight to the database, since the pages only log
+    /// today). Its card asks "Ready to go up?" with 22.5 lb, 25 lb, Stay and
+    /// Other… (filled in with 20 lb, and 0 is refused). Taking the bigger step makes 25 lb today's weight: the next set
+    /// is logged at 25 lb with one click, and the suggestion is gone.
     /// </summary>
-    [Fact(Skip = "Needs #27 (weight suggestions)")]
+    [Fact]
     public async Task OnALaterDay_AcceptAWeightSuggestion()
     {
         var page = await browser.NewPageAsync();
-        await Task.CompletedTask;
-        Assert.NotNull(page);
+        var email = $"browser-{Guid.NewGuid():N}@example.test";
+        await SignUpAndCreateMusclePlanTrainingTodayAsync(page, email);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Workout Tracker" }).ClickAsync();
 
-        // #18, #19 and #20 (on, in the tests above): sign up, create the plan,
-        // and log every set of an exercise with one click.
+        var card = page.Locator(".exercise-card").Filter(new() { Has = page.Locator(".no-weight") }).First;
+        var exerciseId = Guid.Parse((await card.GetAttributeAsync("data-exercise-id"))!);
+        await AddEarlierWorkoutAsync(email, exerciseId, DateOnly.FromDateTime(DateTime.Now.Date.AddDays(-2)), 20m);
 
-        // #27: on a later day (the #18 fake clock), the exercise shows
-        // "Ready to go up?". Accept the bigger step: today's weight is the new one.
+        await page.ReloadAsync();
+        card = page.Locator($".exercise-card[data-exercise-id='{exerciseId}']");
+        var suggestion = card.GetByRole(AriaRole.Group, new() { Name = "Weight suggestion" });
+        await Expect(suggestion).ToContainTextAsync("Ready to go up? Last time: 4 × 12 @ 20 lb, every rep done.");
+        await Expect(suggestion.GetByRole(AriaRole.Button)).ToHaveTextAsync(["22.5 lb", "25 lb", "Stay at 20 lb", "Other…"]);
+        await Expect(card.Locator(".target")).ToHaveTextAsync("4 × 8–12 @ 20 lb");
+
+        // Other… is filled in with last time's weight and won't take 0.
+        await suggestion.GetByRole(AriaRole.Button, new() { Name = "Other…" }).ClickAsync();
+        await Expect(suggestion.GetByLabel("Today's weight (lb)")).ToHaveValueAsync("20");
+        await suggestion.GetByLabel("Today's weight (lb)").FillAsync("0");
+        await suggestion.GetByRole(AriaRole.Button, new() { Name = "Use this" }).ClickAsync();
+        await Expect(suggestion.GetByRole(AriaRole.Alert)).ToHaveTextAsync("Enter a weight more than 0 and at most 2,000 lb.");
+        await suggestion.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+
+        await suggestion.GetByRole(AriaRole.Button, new() { Name = "25 lb", Exact = true }).ClickAsync();
+
+        await Expect(suggestion).ToHaveCountAsync(0);
+        await Expect(card.Locator(".suggestion-chosen")).ToHaveTextAsync("Today: 25 lb");
+        await Expect(card.GetByLabel("Weight (lb)")).ToHaveValueAsync("25");
+
+        await card.GetByRole(AriaRole.Button, new() { Name = "Log set 1" }).ClickAsync();
+
+        await ExpectOneSetLoggedAsync(page, card, "12 reps @ 25 lb");
+        await Expect(card.GetByLabel("Weight (lb)")).ToHaveValueAsync("25");
+        await Expect(card.Locator(".suggestion, .suggestion-chosen")).ToHaveCountAsync(0);
+
+        // After a reload the choice is the logged weight, and nobody asks again.
+        await page.ReloadAsync();
+        await ExpectOneSetLoggedAsync(page, card, "12 reps @ 25 lb");
+        await Expect(card.Locator(".suggestion")).ToHaveCountAsync(0);
     }
+
+    /// <summary>
+    /// Adds a finished workout on an earlier day for the user: 4 sets of 12
+    /// reps of one exercise at one weight.
+    /// </summary>
+    private Task AddEarlierWorkoutAsync(string email, Guid exerciseId, DateOnly date, decimal weightLb) =>
+        browser.WithDatabaseAsync(async db =>
+        {
+            var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+            var now = DateTimeOffset.UtcNow;
+            var session = new WorkoutSession { Id = Guid.NewGuid(), UserId = userId, Date = date, StartedAt = now };
+            db.WorkoutSessions.Add(session);
+            for (var set = 1; set <= 4; set++)
+            {
+                db.SetLogs.Add(new SetLog
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = userId,
+                    WorkoutSessionId = session.Id,
+                    ExerciseId = exerciseId,
+                    SetNumber = set,
+                    Reps = 12,
+                    WeightLb = weightLb,
+                    CompletedAt = now,
+                    UpdatedAt = now,
+                });
+            }
+
+            await db.SaveChangesAsync();
+        });
 
     private static async Task SignUpAndCreateMusclePlanTrainingTodayAsync(IPage page, string email)
     {

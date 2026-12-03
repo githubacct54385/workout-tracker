@@ -29,7 +29,7 @@ internal static class JourneyFeatures
     public const string? SetLogging = null;
 
     /// <summary>#27: weight suggestions.</summary>
-    public const string? WeightSuggestions = "Needs #27 (weight suggestions)";
+    public const string? WeightSuggestions = null;
 
     /// <summary>True when the feature with this skip reason is built.</summary>
     public static bool IsOn(string? needs) => needs is null;

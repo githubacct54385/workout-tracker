@@ -1,4 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
+using WorkoutTracker.Api.Data;
 
 namespace WorkoutTracker.BrowserTests;
 
@@ -36,6 +38,17 @@ public sealed class BrowserFixture : IAsyncLifetime, IDisposable
         });
         context.SetDefaultTimeout(15_000);
         return await context.NewPageAsync();
+    }
+
+    /// <summary>
+    /// Changes the app's database directly, for what the pages can't do, such
+    /// as adding a workout on an earlier day.
+    /// </summary>
+    public async Task WithDatabaseAsync(Func<AppDbContext, Task> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        using var scope = _app.Services.CreateScope();
+        await change(scope.ServiceProvider.GetRequiredService<AppDbContext>());
     }
 
     public async Task DisposeAsync()

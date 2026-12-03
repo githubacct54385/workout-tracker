@@ -17,8 +17,7 @@ namespace WorkoutTracker.IntegrationTests.Journeys;
 /// A few steps also check things that need later features (for example step 9
 /// checks the unit, the plan once #18 is on, and the logged sets once #20 is
 /// on). Those checks are guarded with <see cref="JourneyFeatures.IsOn"/> inside
-/// the step. The JSON field names for #27 follow its issue; the PR that builds
-/// it fixes them here if they turn out different.
+/// the step.
 /// <para>
 /// Exercises that lift no weight (bodyweight, or only a bench, rack or
 /// pull-up bar) can be on the plan too. Their sets are logged with no
@@ -249,14 +248,15 @@ internal sealed class FirstTwoWeeksJourney
 
     /// <summary>
     /// 10. Weight suggestions (#27). Exercises where every rep was hit get a
-    /// suggestion (lb: 20 → 22.5 / 25 lb; kg: round kg steps). The user takes
-    /// the bigger step on one, chooses Stay on another and enters a custom
-    /// weight with Other… on a third. The missed-reps exercise gets no
-    /// suggestion and keeps its weight.
+    /// suggestion (lb: 20 → 22.5 / 25 lb; kg: round kg steps; bodyweight: 13 or
+    /// 14 reps per set). The user takes the bigger step on one, chooses Stay on
+    /// another and enters a custom weight with Other… on a third. The
+    /// missed-reps exercise gets no suggestion and keeps its weight.
     /// </summary>
     /// <remarks>
     /// The chosen weight is simply the weight that gets logged (#27, "Data"), so
-    /// this step only records the choices; step 11 logs them.
+    /// this step only records the choices; step 11 logs them. Bodyweight
+    /// exercises stay at 12 reps.
     /// </remarks>
     private async Task Step10_WeightSuggestionsAsync()
     {
@@ -265,14 +265,25 @@ internal sealed class FirstTwoWeeksJourney
 
         var missed = exercises.Single(e => e.GetProperty("exerciseId").GetGuid() == _missedRepsExercise);
         Assert.Equal(JsonValueKind.Null, missed.GetProperty("suggestion").ValueKind);
+        Assert.True(missed.GetProperty("missedRepsLastTime").GetBoolean());
         Assert.Equal(_weightLbByExercise[_missedRepsExercise!.Value], missed.GetProperty("weightLb").GetDecimal());
 
         var withSuggestion = exercises.Where(e => e.GetProperty("suggestion").ValueKind != JsonValueKind.Null).ToList();
         Assert.Equal(exercises.Count - 1, withSuggestion.Count);
-        foreach (var exercise in withSuggestion)
+        foreach (var bodyweight in withSuggestion.Where(IsBodyweight))
         {
-            var small = exercise.GetProperty("suggestion").GetProperty("smallStepLb").GetDecimal();
-            var bigger = exercise.GetProperty("suggestion").GetProperty("biggerStepLb").GetDecimal();
+            var suggestion = bodyweight.GetProperty("suggestion");
+            Assert.Equal(JsonValueKind.Null, suggestion.GetProperty("smallStepLb").ValueKind);
+            Assert.Equal((13, 14), (suggestion.GetProperty("smallStepReps").GetInt32(), suggestion.GetProperty("biggerStepReps").GetInt32()));
+        }
+
+        var weighted = withSuggestion.Where(e => !IsBodyweight(e)).ToList();
+        foreach (var exercise in weighted)
+        {
+            var suggestion = exercise.GetProperty("suggestion");
+            Assert.Equal(StartingWeightLb, suggestion.GetProperty("lastWeightLb").GetDecimal());
+            var small = suggestion.GetProperty("smallStepLb").GetDecimal();
+            var bigger = suggestion.GetProperty("biggerStepLb").GetDecimal();
             if (StartUnit == WeightUnit.Lb)
             {
                 Assert.Equal(22.5m, small);
@@ -291,9 +302,10 @@ internal sealed class FirstTwoWeeksJourney
         }
 
         // Bigger step on the first, Stay on the second, Other… on the third.
-        _weightLbByExercise[Id(withSuggestion[0])] = withSuggestion[0].GetProperty("suggestion").GetProperty("biggerStepLb").GetDecimal();
-        _weightLbByExercise[Id(withSuggestion[1])] = StartingWeightLb;
-        _weightLbByExercise[Id(withSuggestion[2])] = StartUnit == WeightUnit.Lb
+        Assert.True(weighted.Count >= 3, $"Monday has {weighted.Count} weighted exercises with a suggestion; the step needs 3.");
+        _weightLbByExercise[Id(weighted[0])] = weighted[0].GetProperty("suggestion").GetProperty("biggerStepLb").GetDecimal();
+        _weightLbByExercise[Id(weighted[1])] = weighted[1].GetProperty("suggestion").GetProperty("lastWeightLb").GetDecimal();
+        _weightLbByExercise[Id(weighted[2])] = StartUnit == WeightUnit.Lb
             ? 27.5m
             : UnitConversion.ToStoredPounds(13m, WeightUnit.Kg);
     }
