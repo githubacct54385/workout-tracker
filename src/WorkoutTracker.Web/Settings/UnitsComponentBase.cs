@@ -19,6 +19,12 @@ public abstract class UnitsComponentBase : ComponentBase, IDisposable
     {
         Units.Changed += OnUnitsChanged;
         CurrentUnits = await Units.GetAsync();
+        OnUnitsLoaded();
+    }
+
+    /// <summary>Called after <see cref="CurrentUnits"/> is loaded or changes, before the component redraws.</summary>
+    protected virtual void OnUnitsLoaded()
+    {
     }
 
     public void Dispose()
@@ -30,6 +36,7 @@ public abstract class UnitsComponentBase : ComponentBase, IDisposable
     private void OnUnitsChanged() => _ = InvokeAsync(async () =>
     {
         CurrentUnits = await Units.GetAsync();
+        OnUnitsLoaded();
         StateHasChanged();
     });
 }

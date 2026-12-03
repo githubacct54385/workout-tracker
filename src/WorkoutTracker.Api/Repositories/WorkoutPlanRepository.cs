@@ -30,7 +30,13 @@ public interface IWorkoutPlanRepository
 
     /// <summary>Adds a plan and saves it together with changes to plans loaded for update, in one transaction.</summary>
     Task AddAsync(WorkoutPlan plan, CancellationToken cancellationToken);
+
+    /// <summary>A planned exercise on one of the user's plans, with that plan's focus; null when the user has none with this ID.</summary>
+    Task<PlannedExerciseInPlan?> GetPlannedExerciseAsync(Guid userId, Guid plannedExerciseId, CancellationToken cancellationToken);
 }
+
+/// <summary>A planned exercise and the focus of the plan it is on.</summary>
+public sealed record PlannedExerciseInPlan(PlannedExercise Exercise, PlanFocus Focus);
 
 public sealed class WorkoutPlanRepository(AppDbContext db) : IWorkoutPlanRepository
 {
@@ -65,6 +71,19 @@ public sealed class WorkoutPlanRepository(AppDbContext db) : IWorkoutPlanReposit
     {
         db.WorkoutPlans.Add(plan);
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<PlannedExerciseInPlan?> GetPlannedExerciseAsync(
+        Guid userId, Guid plannedExerciseId, CancellationToken cancellationToken)
+    {
+        var found = await (
+            from exercise in db.PlannedExercises.AsNoTracking()
+            join day in db.PlanDays on exercise.PlanDayId equals day.Id
+            join plan in db.WorkoutPlans on day.WorkoutPlanId equals plan.Id
+            where exercise.Id == plannedExerciseId && plan.UserId == userId
+            select new { Exercise = exercise, plan.Focus })
+            .SingleOrDefaultAsync(cancellationToken);
+        return found is null ? null : new PlannedExerciseInPlan(found.Exercise, found.Focus);
     }
 
     private IQueryable<WorkoutPlan> WithDays() =>

@@ -14,11 +14,16 @@ namespace WorkoutTracker.IntegrationTests.Journeys;
 /// feature is on (see <see cref="JourneyFeatures"/>).
 /// </summary>
 /// <remarks>
-/// A few steps work today and also check things that need later features (for
-/// example step 9 checks the unit now, and the plan once #18 is on). Those
-/// checks are guarded with <see cref="JourneyFeatures.IsOn"/> inside the step.
-/// The JSON field names for #18, #19, #20 and #27 follow their issues; the PR
-/// that builds each feature fixes them here if they turn out different.
+/// A few steps also check things that need later features (for example step 9
+/// checks the unit, the plan once #18 is on, and the logged sets once #20 is
+/// on). Those checks are guarded with <see cref="JourneyFeatures.IsOn"/> inside
+/// the step. The JSON field names for #27 follow its issue; the PR that builds
+/// it fixes them here if they turn out different.
+/// <para>
+/// Exercises that lift no weight (bodyweight, or only a bench, rack or
+/// pull-up bar) can be on the plan too. Their sets are logged with no
+/// weight, as the API requires, and they never get a starting weight.
+/// </para>
 /// </remarks>
 internal sealed class FirstTwoWeeksJourney
 {
@@ -33,7 +38,7 @@ internal sealed class FirstTwoWeeksJourney
 
     // What the user did, so later steps can check it is still there.
     private readonly Dictionary<Guid, decimal> _weightLbByExercise = [];
-    private readonly Dictionary<DateOnly, List<(Guid SetId, int Reps, decimal WeightLb)>> _setsByDay = [];
+    private readonly Dictionary<DateOnly, List<(Guid SetId, int Reps, decimal? WeightLb)>> _setsByDay = [];
     private Guid? _planId;
     private Guid? _missedRepsExercise;
 
@@ -162,7 +167,8 @@ internal sealed class FirstTwoWeeksJourney
 
     /// <summary>
     /// 4. For each exercise they enter a starting weight (20 lb or 10 kg) and log
-    /// every set with one click at 12 reps, the top of the range.
+    /// every set with one click at 12 reps, the top of the range. Bodyweight
+    /// exercises take no weight.
     /// </summary>
     private Task Step04_LogEverySetWithOneClickAsync() =>
         LogWorkoutAsync(week: 1, DayOfWeek.Monday, missedRepsExercise: null);
@@ -191,15 +197,15 @@ internal sealed class FirstTwoWeeksJourney
 
     /// <summary>
     /// 7. Wednesday and Friday are the same, except one exercise on Friday
-    /// misses reps (12, 10, 9, 8). It is one that is also on Monday's plan day,
-    /// so week 2 Monday can check it gets no suggestion.
+    /// misses reps (12, 10, 9, 8). It is one with a weight that is also on
+    /// Monday's plan day, so week 2 Monday can check it gets no suggestion.
     /// </summary>
     private async Task Step07_WednesdayAndFridayWithMissedRepsAsync()
     {
         await LogWorkoutAsync(week: 1, DayOfWeek.Wednesday, missedRepsExercise: null);
 
         GoTo(week: 1, DayOfWeek.Friday, hour: 9);
-        var friday = Exercises(await User.GetTodayAsync()).Select(e => e.GetProperty("exerciseId").GetGuid()).ToList();
+        var friday = Exercises(await User.GetTodayAsync()).Where(e => !IsBodyweight(e)).Select(Id).ToList();
         var monday = PlanDayExercises(await User.GetCurrentPlanAsync(), DayOfWeek.Monday);
         _missedRepsExercise = friday.First(monday.Contains);
 
@@ -238,7 +244,6 @@ internal sealed class FirstTwoWeeksJourney
         if (JourneyFeatures.IsOn(JourneyFeatures.SetLogging))
         {
             await AssertWeek1IsUnchangedAsync();
-            GoTo(week: 2, DayOfWeek.Monday, hour: 7);
         }
     }
 
@@ -358,7 +363,12 @@ internal sealed class FirstTwoWeeksJourney
         Assert.Equal(20, today.GetProperty("setsDone").GetInt32());
 
         await AssertWeek1IsUnchangedAsync();
-        await AssertLoggedSetsAsync(week: 2, DayOfWeek.Monday);
+        if (JourneyFeatures.IsOn(JourneyFeatures.WeightSuggestions))
+        {
+            // Week 2 Monday is only logged by step 11 (#27).
+            await AssertLoggedSetsAsync(week: 2, DayOfWeek.Monday);
+        }
+
         await AssertLoggedSetsAsync(week: 2, DayOfWeek.Wednesday);
 
         GoTo(week: 2, DayOfWeek.Friday, hour: 7);
@@ -409,8 +419,20 @@ internal sealed class FirstTwoWeeksJourney
 
         if (JourneyFeatures.IsOn(JourneyFeatures.SetLogging))
         {
-            var (setId, reps, weightLb) = _setsByDay[Week1Monday][0];
+            // They can't read, edit, delete or reuse the ID of my sets, and can't log to my plan.
+            var (setId, reps, weightLb) = _setsByDay[Week1Monday].First(s => s.WeightLb is not null);
+            Assert.Equal(HttpStatusCode.NotFound, await other.GetSetStatusAsync(setId));
             Assert.Equal(HttpStatusCode.NotFound, await other.EditSetStatusAsync(setId, reps + 1, weightLb + 5));
+            Assert.Equal(HttpStatusCode.NotFound, await other.DeleteSetStatusAsync(setId));
+            var myFriday = Exercises(await User.GetTodayAsync()).First(e => !IsBodyweight(e));
+            Assert.Equal(
+                HttpStatusCode.Conflict,
+                await other.LogSetStatusAsync(setId, myFriday.GetProperty("plannedExerciseId").GetGuid(), 1, 1m));
+            Assert.Equal(
+                HttpStatusCode.NotFound,
+                await other.LogSetStatusAsync(Guid.NewGuid(), myFriday.GetProperty("plannedExerciseId").GetGuid(), 1, 1m));
+            Assert.Empty(await other.GetSetsOnAsync(Week1Monday));
+
             await AssertWeek1IsUnchangedAsync();
         }
     }
@@ -435,17 +457,22 @@ internal sealed class FirstTwoWeeksJourney
     /// <summary>
     /// Logs every set of a training day with one click at 12 reps. An exercise
     /// with no weight yet gets the starting weight; one with a weight keeps it.
+    /// Exercises that lift no weight are logged with no weight.
     /// </summary>
     private async Task LogWorkoutAsync(int week, DayOfWeek day, Guid? missedRepsExercise)
     {
         var date = GoTo(week, day, hour: 18);
-        var logged = new List<(Guid, int, decimal)>();
+        var logged = new List<(Guid, int, decimal?)>();
 
         foreach (var exercise in Exercises(await User.GetTodayAsync()))
         {
             var exerciseId = exercise.GetProperty("exerciseId").GetGuid();
-            var weightLb = _weightLbByExercise.TryGetValue(exerciseId, out var known) ? known : StartingWeightLb;
-            _weightLbByExercise[exerciseId] = weightLb;
+            decimal? weightLb = null;
+            if (!IsBodyweight(exercise))
+            {
+                weightLb = _weightLbByExercise.TryGetValue(exerciseId, out var known) ? known : StartingWeightLb;
+                _weightLbByExercise[exerciseId] = weightLb.Value;
+            }
 
             for (var set = 0; set < MuscleSets; set++)
             {
@@ -465,15 +492,15 @@ internal sealed class FirstTwoWeeksJourney
         await AssertLoggedSetsAsync(week: 1, DayOfWeek.Friday);
     }
 
-    /// <summary>Goes back to a training day and checks every set logged that day is still there, unchanged.</summary>
+    /// <summary>
+    /// Reads the sets of an earlier training day (the API reads any date, so the
+    /// user's day doesn't move) and checks every set logged that day is still
+    /// there, unchanged, and nothing else is.
+    /// </summary>
     private async Task AssertLoggedSetsAsync(int week, DayOfWeek day)
     {
-        var date = GoTo(week, day, hour: 21);
-        var shown = Exercises(await User.GetTodayAsync())
-            .SelectMany(e => e.GetProperty("loggedSets").EnumerateArray())
-            .Select(s => (s.GetProperty("id").GetGuid(), s.GetProperty("reps").GetInt32(), s.GetProperty("weightLb").GetDecimal()))
-            .OrderBy(s => s.Item1)
-            .ToList();
+        var date = DateOnly.FromDateTime(Moment(week, day, hour: 21).DateTime);
+        var shown = (await User.GetSetsOnAsync(date)).OrderBy(s => s.SetId).ToList();
 
         Assert.Equal(_setsByDay[date].OrderBy(s => s.SetId).ToList(), shown);
     }
@@ -494,4 +521,11 @@ internal sealed class FirstTwoWeeksJourney
         DateOnly.Parse(plan.GetProperty("startsOn").GetString()!, CultureInfo.InvariantCulture);
 
     private static Guid Id(JsonElement exercise) => exercise.GetProperty("exerciseId").GetGuid();
+
+    /// <summary>
+    /// True for an exercise of today's workout that lifts no weight: no
+    /// equipment, or only a bench, rack or pull-up bar. Its sets are logged with no weight.
+    /// </summary>
+    private static bool IsBodyweight(JsonElement exercise) =>
+        !EquipmentNeeds.UsesWeight(exercise.GetProperty("equipment").EnumerateArray().Select(e => Enum.Parse<Equipment>(e.GetString()!)));
 }

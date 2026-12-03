@@ -12,10 +12,9 @@ namespace WorkoutTracker.IntegrationTests.Journeys;
 /// does, and the HTTP details live here.
 /// </summary>
 /// <remarks>
-/// The calls for features that are not built yet (#18, #19, #20) use the
-/// shape their issues describe and plain JSON, so this file compiles today.
-/// The PR that builds each feature fixes the routes and field names here if
-/// they turn out different.
+/// The calls use plain JSON in the shape the API sends. A call for a feature
+/// that is not built yet (#27) uses the shape its issue describes, and the PR
+/// that builds it fixes the routes and field names here if they turn out different.
 /// </remarks>
 internal sealed class JourneyDriver(HttpClient client, string email)
 {
@@ -93,18 +92,45 @@ internal sealed class JourneyDriver(HttpClient client, string email)
 
     public Task<JsonElement> GetTodayAsync() => GetJsonAsync("/api/today");
 
-    // Set logging (#20): POST /api/sets, PUT /api/sets/{id}
+    // Set logging (#20): POST /api/sets, GET /api/sets?date=, GET/PUT/DELETE /api/sets/{id}
 
-    /// <summary>Logs one set. The set's ID is made on the client (#20, for offline sync later).</summary>
-    public async Task<Guid> LogSetAsync(Guid plannedExerciseId, int reps, decimal weightLb)
+    /// <summary>
+    /// Logs one set; <paramref name="weightLb"/> is null for a bodyweight
+    /// exercise. The set's ID is made on the client (#20, for offline sync later).
+    /// </summary>
+    public async Task<Guid> LogSetAsync(Guid plannedExerciseId, int reps, decimal? weightLb)
     {
         var id = Guid.NewGuid();
         await PostJsonAsync("/api/sets", new { id, plannedExerciseId, reps, weightLb });
         return id;
     }
 
-    public async Task<HttpStatusCode> EditSetStatusAsync(Guid setId, int reps, decimal weightLb) =>
+    /// <summary>Logs a set with a chosen ID and returns the status, for trying another user's set ID.</summary>
+    public async Task<HttpStatusCode> LogSetStatusAsync(Guid id, Guid plannedExerciseId, int reps, decimal? weightLb) =>
+        (await client.PostAsJsonAsync("/api/sets", new { id, plannedExerciseId, reps, weightLb })).StatusCode;
+
+    /// <summary>
+    /// The sets (not deleted) logged on a date: (ID, reps, weight in pounds).
+    /// Any past date can be read, so this doesn't move the user's day.
+    /// </summary>
+    public async Task<List<(Guid SetId, int Reps, decimal? WeightLb)>> GetSetsOnAsync(DateOnly date)
+    {
+        var sets = await GetJsonAsync($"/api/sets?date={date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}");
+        return
+        [
+            .. sets.EnumerateArray().Select(s => (
+                s.GetProperty("id").GetGuid(),
+                s.GetProperty("reps").GetInt32(),
+                s.GetProperty("weightLb").ValueKind == JsonValueKind.Null ? (decimal?)null : s.GetProperty("weightLb").GetDecimal())),
+        ];
+    }
+
+    public async Task<HttpStatusCode> GetSetStatusAsync(Guid setId) => (await client.GetAsync($"/api/sets/{setId}")).StatusCode;
+
+    public async Task<HttpStatusCode> EditSetStatusAsync(Guid setId, int reps, decimal? weightLb) =>
         (await client.PutAsJsonAsync($"/api/sets/{setId}", new { reps, weightLb })).StatusCode;
+
+    public async Task<HttpStatusCode> DeleteSetStatusAsync(Guid setId) => (await client.DeleteAsync($"/api/sets/{setId}")).StatusCode;
 
     private async Task<JsonElement> GetJsonAsync(string path)
     {

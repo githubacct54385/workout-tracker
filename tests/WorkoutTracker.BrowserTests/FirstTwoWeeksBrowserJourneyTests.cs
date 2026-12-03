@@ -10,7 +10,7 @@ namespace WorkoutTracker.BrowserTests;
 /// </summary>
 /// <remarks>
 /// The tests that run cover what is built today. The skipped one holds the
-/// rest of the agreed run and is turned on, step by step, as #20 and #27 land.
+/// rest of the agreed run (#27) and is turned on when it lands.
 /// </remarks>
 public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFixture<BrowserFixture>
 {
@@ -156,29 +156,107 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
     }
 
     /// <summary>
-    /// The rest of the agreed browser run. Each part is turned on by the PR
-    /// that builds its feature, and the Skip goes when all four have landed.
+    /// #20: sign up and create a Muscle plan with dumbbells that trains today.
+    /// On the home page, type a starting weight on the first exercise that
+    /// uses equipment and log a set with one click: it shows as logged, at
+    /// 12 reps (the top of 8–12) and the typed weight, and the page counts
+    /// "1 of 20 sets done". It is still logged after a reload and after logging
+    /// out and back in. Then the set is edited to 10 reps, and deleted.
     /// </summary>
-    [Fact(Skip = "Needs #20/#27 (log sets, weight suggestions)")]
-    public async Task CreatePlan_LogASetWithOneClick_StillLoggedAfterReload_AcceptASuggestion()
+    [Fact]
+    public async Task CreatePlan_LogASetWithOneClick_StillLoggedAfterReloadAndLogIn()
+    {
+        var page = await browser.NewPageAsync();
+        var email = $"browser-{Guid.NewGuid():N}@example.test";
+        await SignUpAndCreateMusclePlanTrainingTodayAsync(page, email);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Workout Tracker" }).ClickAsync();
+        await Expect(page.Locator(".sets-progress")).ToHaveTextAsync("0 of 20 sets done");
+
+        var card = page.Locator(".exercise-card").Filter(new() { Has = page.Locator(".no-weight") }).First;
+        var logButton = card.GetByRole(AriaRole.Button, new() { Name = "Log set 1" });
+        await Expect(card.GetByText("Enter a starting weight to log your first set.")).ToBeVisibleAsync();
+        await Expect(logButton).ToBeDisabledAsync();
+        await Expect(card.GetByLabel("Reps")).ToHaveValueAsync("12");
+
+        await card.GetByLabel("Weight (lb)").FillAsync("20");
+        await logButton.ClickAsync();
+
+        await ExpectOneSetLoggedAsync(page, card, "12 reps @ 20 lb");
+        await Expect(card.GetByRole(AriaRole.Button, new() { Name = "Log set 2" })).ToBeVisibleAsync();
+        await Expect(card.GetByLabel("Weight (lb)")).ToHaveValueAsync("20");
+
+        // Reload: still logged.
+        await page.ReloadAsync();
+        await ExpectOneSetLoggedAsync(page, card, "12 reps @ 20 lb");
+
+        // Log out and back in: still logged.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Log out" }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/login$"));
+        await page.GetByLabel("Email").FillAsync(email);
+        await page.GetByLabel("Password").FillAsync(Password);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Log in" }).ClickAsync();
+        await Expect(page.Locator(".app-header")).ToContainTextAsync(email);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Workout Tracker" }).ClickAsync();
+        await ExpectOneSetLoggedAsync(page, card, "12 reps @ 20 lb");
+
+        // Edit the set to 10 reps.
+        await card.GetByRole(AriaRole.Button, new() { Name = "Edit set 1" }).ClickAsync();
+        await card.Locator(".logged-set").GetByLabel("Reps").FillAsync("10");
+        await card.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await ExpectOneSetLoggedAsync(page, card, "10 reps @ 20 lb");
+
+        // Delete it.
+        await card.GetByRole(AriaRole.Button, new() { Name = "Delete set 1" }).ClickAsync();
+        await Expect(page.Locator(".sets-progress")).ToHaveTextAsync("0 of 20 sets done");
+        await Expect(card.Locator(".logged-set")).ToHaveCountAsync(0);
+    }
+
+    /// <summary>
+    /// The rest of the agreed browser run: the weight suggestion from #27.
+    /// The Skip goes when #27 lands.
+    /// </summary>
+    [Fact(Skip = "Needs #27 (weight suggestions)")]
+    public async Task OnALaterDay_AcceptAWeightSuggestion()
     {
         var page = await browser.NewPageAsync();
         await Task.CompletedTask;
         Assert.NotNull(page);
 
-        // #18 (on, in CreatePlan_StartsToday_AndSurvivesReload): sign up and
-        // create the plan on the plan page. Repeat those steps here first.
-
-        // #19 (on, in CreatePlan_HomePageShowsTodaysWorkout): the home page
-        // shows today's workout: 5 exercises at 4 × 8–12.
-
-        // #20: enter a starting weight on the first exercise and log one set
-        // with one click. It shows as logged ("1 of 20 sets done").
-
-        // #20: reload the page (and log out and back in): the set is still logged.
+        // #18, #19 and #20 (on, in the tests above): sign up, create the plan,
+        // and log every set of an exercise with one click.
 
         // #27: on a later day (the #18 fake clock), the exercise shows
         // "Ready to go up?". Accept the bigger step: today's weight is the new one.
+    }
+
+    private static async Task SignUpAndCreateMusclePlanTrainingTodayAsync(IPage page, string email)
+    {
+        var today = DateTime.Now.Date;
+        var trainingDays = new[] { today, today.AddDays(2), today.AddDays(4) }.Select(d => d.DayOfWeek).ToHashSet();
+
+        await page.GotoAsync("register");
+        await page.GetByLabel("Email").FillAsync(email);
+        await page.GetByLabel("Password").FillAsync(Password);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Create account" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Create your plan" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Create your plan" })).ToBeVisibleAsync();
+        await page.GetByLabel("Muscle: build size").CheckAsync();
+        foreach (var day in Enum.GetValues<DayOfWeek>())
+        {
+            await page.GetByLabel(day.ToString(), new() { Exact = true }).SetCheckedAsync(trainingDays.Contains(day));
+        }
+
+        await page.GetByLabel("Dumbbell", new() { Exact = true }).CheckAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Create plan" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Status)).ToContainTextAsync("Your new plan starts today");
+    }
+
+    private static async Task ExpectOneSetLoggedAsync(IPage page, ILocator card, string set)
+    {
+        await Expect(page.Locator(".sets-progress")).ToHaveTextAsync("1 of 20 sets done");
+        await Expect(card.Locator(".logged-set")).ToHaveCountAsync(1);
+        await Expect(card.Locator(".logged-set .set-value")).ToHaveTextAsync(set);
+        await Expect(card.Locator(".sets-done")).ToHaveTextAsync("(1 of 4 sets done)");
     }
 
     private static async Task ExpectPlanStartedTodayAsync(IPage page)

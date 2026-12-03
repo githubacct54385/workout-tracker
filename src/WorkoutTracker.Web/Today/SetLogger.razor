@@ -1,0 +1,113 @@
+@inherits UnitsComponentBase
+@inject TodayClient TodayApi
+
+@* Logs the next set of an exercise with one click. The weight (in the
+   user's unit) and reps are filled in and can be changed first. The weight
+   offered is the last weight logged today, else the plan's weight, else the
+   weight from last time; with none, the user types a starting weight.
+   Exercises that lift no weight (bodyweight, or only a bench, rack or
+   pull-up bar) have no weight field. *@
+
+<form class="set-logger" @onsubmit="LogAsync">
+    @if (!IsBodyweight)
+    {
+        <label class="set-field">
+            Weight (@UnitConversion.Label(CurrentUnits.WeightUnit))
+            <input type="number" inputmode="decimal" min="0" step="any" placeholder="Starting weight"
+                   @bind="weight" @bind:event="oninput" />
+        </label>
+    }
+    <label class="set-field">
+        Reps
+        <input type="number" inputmode="numeric" min="1" max="@SetLimits.MaxReps" step="1"
+               @bind="reps" @bind:event="oninput" />
+    </label>
+    <button type="submit" class="log-set" disabled="@(busy || !CanLog)">Log set @NextSetNumber</button>
+</form>
+
+@if (!IsBodyweight && weight is null)
+{
+    <p class="set-hint">Enter a starting weight to log your first set.</p>
+}
+
+@if (error is not null)
+{
+    <p class="set-error" role="alert">@error</p>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required TodayExerciseDto Exercise { get; set; }
+
+    /// <summary>Raised after a set is logged, so the page can reload today's workout.</summary>
+    [Parameter]
+    public EventCallback OnLogged { get; set; }
+
+    // The ID of the set about to be logged. It is kept after a failed try, so
+    // trying again can never log the same set twice.
+    private Guid pendingId = Guid.NewGuid();
+
+    private decimal? offeredPounds;
+    private decimal? weight;
+    private int? reps;
+    private string? offeredFor;
+    private bool busy;
+    private string? error;
+
+    private bool IsBodyweight => !EquipmentNeeds.UsesWeight(Exercise.Equipment);
+
+    private int NextSetNumber => Exercise.LoggedSets.Count + 1;
+
+    private bool CanLog => reps is >= 1 && (IsBodyweight || weight is > 0);
+
+    protected override void OnParametersSet() => OfferDefaults();
+
+    protected override void OnUnitsLoaded() => OfferDefaults();
+
+    /// <summary>
+    /// Fills in the weight and reps to offer. Runs again only when what is
+    /// offered changes (a set was logged, or the units changed), so typing is
+    /// never overwritten by a redraw.
+    /// </summary>
+    private void OfferDefaults()
+    {
+        var pounds = IsBodyweight
+            ? null
+            : Exercise.LoggedSets.LastOrDefault(s => s.WeightLb is not null)?.WeightLb
+                ?? Exercise.WeightLb
+                ?? Exercise.LastTime?.Sets.LastOrDefault(s => s.WeightLb is not null)?.WeightLb;
+        var key = $"{pounds}|{CurrentUnits.WeightUnit}|{Exercise.MaxReps}|{Exercise.LoggedSets.Count}";
+        if (key == offeredFor)
+        {
+            return;
+        }
+
+        offeredFor = key;
+        offeredPounds = pounds;
+        weight = pounds is { } p ? WeightInput.Shown(p, CurrentUnits.WeightUnit) : null;
+        reps = Exercise.MaxReps;
+    }
+
+    private async Task LogAsync()
+    {
+        if (busy || !CanLog)
+        {
+            return;
+        }
+
+        busy = true;
+        error = null;
+        var unit = CurrentUnits.WeightUnit;
+        decimal? pounds = IsBodyweight || weight is not { } shown
+            ? null
+            : WeightInput.ToPounds(shown, unit, offeredPounds);
+
+        error = await TodayApi.LogSetAsync(new LogSetRequest(pendingId, Exercise.PlannedExerciseId, reps!.Value, pounds));
+        busy = false;
+        if (error is null)
+        {
+            pendingId = Guid.NewGuid();
+            await OnLogged.InvokeAsync();
+        }
+    }
+}

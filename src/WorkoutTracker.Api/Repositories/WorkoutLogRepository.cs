@@ -5,8 +5,8 @@ using WorkoutTracker.Shared.Models;
 namespace WorkoutTracker.Api.Repositories;
 
 /// <summary>
-/// Reads a user's logged workouts (sessions and sets). Every method takes the
-/// owner's user ID and only reads that user's records.
+/// Reads and writes a user's logged workouts (sessions and sets). Every method
+/// takes the owner's user ID and only reads or changes that user's records.
 /// </summary>
 public interface IWorkoutLogRepository
 {
@@ -23,7 +23,37 @@ public interface IWorkoutLogRepository
     /// </summary>
     Task<List<PastSets>> GetLastTimeAsync(
         Guid userId, IReadOnlyCollection<Guid> exerciseIds, DateOnly before, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The user's set with this ID (deleted or not) and its session's date,
+    /// tracked so changes are saved by <see cref="SaveChangesAsync"/>; null
+    /// when the user has no such set.
+    /// </summary>
+    Task<SetOnDate?> GetSetForUpdateAsync(Guid userId, Guid setId, CancellationToken cancellationToken);
+
+    /// <summary>True when any user has a set with this ID.</summary>
+    Task<bool> SetExistsAsync(Guid setId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The ID of the user's session on a date, creating it when there is none.
+    /// Two requests that create the same day's session at once both get the
+    /// one that was saved, because the database allows one session per user per day.
+    /// </summary>
+    Task<Guid> GetOrCreateSessionAsync(
+        Guid userId, DateOnly date, Guid? planDayId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>The number for the next set of an exercise in a session: one more than the highest set not deleted.</summary>
+    Task<int> NextSetNumberAsync(Guid userId, Guid sessionId, Guid exerciseId, CancellationToken cancellationToken);
+
+    /// <summary>Saves a new set; false (and nothing saved) when a set with its ID already exists.</summary>
+    Task<bool> TryAddSetAsync(SetLog set, CancellationToken cancellationToken);
+
+    /// <summary>Saves changes to sets loaded with <see cref="GetSetForUpdateAsync"/>.</summary>
+    Task SaveChangesAsync(CancellationToken cancellationToken);
 }
+
+/// <summary>A set and the date of its session.</summary>
+public sealed record SetOnDate(SetLog Set, DateOnly Date);
 
 /// <summary>The sets of one exercise in one past session.</summary>
 public sealed record PastSets(Guid ExerciseId, DateOnly Date, IReadOnlyList<SetLog> Sets);
@@ -83,6 +113,86 @@ public sealed class WorkoutLogRepository(AppDbContext db) : IWorkoutLogRepositor
                 ])),
         ];
     }
+
+    public async Task<SetOnDate?> GetSetForUpdateAsync(Guid userId, Guid setId, CancellationToken cancellationToken)
+    {
+        var found = await (
+            from set in db.SetLogs
+            join session in db.WorkoutSessions on set.WorkoutSessionId equals session.Id
+            where set.Id == setId && set.UserId == userId && session.UserId == userId
+            select new SetWithDate { Set = set, Date = session.Date })
+            .SingleOrDefaultAsync(cancellationToken);
+        return found is null ? null : new SetOnDate(found.Set, found.Date);
+    }
+
+    public Task<bool> SetExistsAsync(Guid setId, CancellationToken cancellationToken) =>
+        db.SetLogs.AnyAsync(l => l.Id == setId, cancellationToken);
+
+    public async Task<Guid> GetOrCreateSessionAsync(
+        Guid userId, DateOnly date, Guid? planDayId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (await FindSessionIdAsync(userId, date, cancellationToken) is { } existing)
+        {
+            return existing;
+        }
+
+        var session = new WorkoutSession
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Date = date,
+            PlanDayId = planDayId,
+            StartedAt = now,
+        };
+        db.WorkoutSessions.Add(session);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return session.Id;
+        }
+        catch (DbUpdateException)
+        {
+            // Another request (another tab) saved the day's session first.
+            db.Entry(session).State = EntityState.Detached;
+            return await FindSessionIdAsync(userId, date, cancellationToken) ?? throw new InvalidOperationException(
+                "The day's workout session could not be saved or found.");
+        }
+    }
+
+    public async Task<int> NextSetNumberAsync(Guid userId, Guid sessionId, Guid exerciseId, CancellationToken cancellationToken) =>
+        (await db.SetLogs
+            .Where(l => l.UserId == userId && l.WorkoutSessionId == sessionId && l.ExerciseId == exerciseId && l.DeletedAt == null)
+            .MaxAsync(l => (int?)l.SetNumber, cancellationToken) ?? 0) + 1;
+
+    public async Task<bool> TryAddSetAsync(SetLog set, CancellationToken cancellationToken)
+    {
+        db.SetLogs.Add(set);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException)
+        {
+            db.Entry(set).State = EntityState.Detached;
+
+            // The same set was saved by another copy of this request.
+            if (await SetExistsAsync(set.Id, cancellationToken))
+            {
+                return false;
+            }
+
+            throw;
+        }
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+
+    private async Task<Guid?> FindSessionIdAsync(Guid userId, DateOnly date, CancellationToken cancellationToken) =>
+        await db.WorkoutSessions
+            .Where(s => s.UserId == userId && s.Date == date)
+            .Select(s => (Guid?)s.Id)
+            .SingleOrDefaultAsync(cancellationToken);
 
     /// <summary>The user's sets that are not deleted, each with its session's date. Not tracked.</summary>
     private IQueryable<SetWithDate> SetsWithDate(Guid userId) =>

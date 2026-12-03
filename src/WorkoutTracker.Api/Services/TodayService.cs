@@ -89,7 +89,6 @@ public sealed class TodayService(
             .ToDictionary(p => p.ExerciseId);
 
         var setsByPlannedExercise = AssignLoggedSets(planned, loggedToday);
-        var range = PlanRules.RepRangeFor(plan.Focus);
 
         var dtos = planned.Select(e =>
         {
@@ -105,7 +104,7 @@ public sealed class TodayService(
                 e.Order,
                 e.Sets,
                 e.Reps,
-                Math.Max(e.Reps, range.High),
+                SetRules.PrescribedReps(plan.Focus, e.Reps),
                 e.WeightLb,
                 past is null ? null : new LastTimeDto(past.Date, [.. past.Sets.Select(ToDto)]),
                 [.. setsByPlannedExercise[e.Id].Select(ToDto)]);
