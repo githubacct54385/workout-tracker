@@ -1,12 +1,18 @@
 using WorkoutTracker.Api.Data;
 using WorkoutTracker.Api.Repositories;
 using WorkoutTracker.Api.Services;
+using WorkoutTracker.Api.Services.Planning;
+using WorkoutTracker.Shared.Dtos;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options => ApiJson.Configure(options.JsonSerializerOptions));
 builder.Services.AddAppDatabase();
 builder.Services.AddAppIdentity();
+
+// Everything that needs "now" asks TimeProvider, so tests can move the clock.
+builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
@@ -14,6 +20,11 @@ builder.Services.AddScoped<IUserSettingsRepository, UserSettingsRepository>();
 builder.Services.AddScoped<UserSettingsService>();
 builder.Services.AddScoped<IExerciseRepository, ExerciseRepository>();
 builder.Services.AddScoped<ExerciseService>();
+builder.Services.AddScoped<IUserClock, UserClock>();
+builder.Services.AddScoped<IWorkoutPlanRepository, WorkoutPlanRepository>();
+builder.Services.AddScoped<IWorkoutLogRepository, WorkoutLogRepository>();
+builder.Services.AddSingleton<PlanGenerator>();
+builder.Services.AddScoped<PlanService>();
 
 var app = builder.Build();
 

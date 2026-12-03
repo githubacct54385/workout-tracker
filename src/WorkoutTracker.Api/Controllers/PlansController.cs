@@ -1,0 +1,76 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using WorkoutTracker.Api.Filters;
+using WorkoutTracker.Api.Services;
+using WorkoutTracker.Shared.Dtos;
+
+namespace WorkoutTracker.Api.Controllers;
+
+/// <summary>
+/// The signed-in user's workout plan. Every action needs the user's local
+/// date in the X-Local-Date header (400 when it is missing or more than a day
+/// from the server's date).
+/// </summary>
+[ApiController]
+[Authorize]
+[RequireLocalDate]
+[Route("api/plans")]
+public sealed class PlansController(PlanService plans) : ControllerBase
+{
+    /// <summary>
+    /// Creates the user's first plan, starting today. 201 with the plan; 400
+    /// with the reasons when the choices are not valid; 409 when the user
+    /// already has a plan (regenerate it instead).
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> Create(PlanChoicesRequest choices, CancellationToken cancellationToken)
+    {
+        var result = await plans.CreateAsync(choices, cancellationToken);
+        return result.Outcome == PlanOutcome.Ok
+            ? CreatedAtAction(nameof(GetCurrent), result.Plan)
+            : Failure(result);
+    }
+
+    /// <summary>
+    /// Replaces the user's plan. 200 with the new plan, whose StartsOn is today
+    /// when nothing is logged today and tomorrow otherwise; 400 when the
+    /// choices are not valid; 404 when the user has no plan yet.
+    /// </summary>
+    [HttpPost("regenerate")]
+    public async Task<IActionResult> Regenerate(PlanChoicesRequest choices, CancellationToken cancellationToken)
+    {
+        var result = await plans.RegenerateAsync(choices, cancellationToken);
+        return result.Outcome == PlanOutcome.Ok ? Ok(result.Plan) : Failure(result);
+    }
+
+    /// <summary>The plan that applies today; 404 when there is none.</summary>
+    [HttpGet("current")]
+    public async Task<ActionResult<PlanDto>> GetCurrent(CancellationToken cancellationToken) =>
+        await plans.GetCurrentAsync(cancellationToken) is { } plan ? plan : NotFound();
+
+    /// <summary>
+    /// A regenerated plan that starts after today (because a set was already
+    /// logged today); 404 when there is none.
+    /// </summary>
+    [HttpGet("next")]
+    public async Task<ActionResult<PlanDto>> GetNext(CancellationToken cancellationToken) =>
+        await plans.GetNextAsync(cancellationToken) is { } plan ? plan : NotFound();
+
+    private ObjectResult Failure(PlanResult result)
+    {
+        var status = result.Outcome switch
+        {
+            PlanOutcome.AlreadyHasPlan => StatusCodes.Status409Conflict,
+            PlanOutcome.NoPlan => StatusCodes.Status404NotFound,
+            _ => StatusCodes.Status400BadRequest,
+        };
+
+        var problem = new ValidationProblemDetails(
+            new Dictionary<string, string[]> { ["plan"] = [.. result.Errors] })
+        {
+            Status = status,
+            Title = result.Errors.Count > 0 ? result.Errors[0] : "The plan could not be saved.",
+        };
+        return StatusCode(status, problem);
+    }
+}

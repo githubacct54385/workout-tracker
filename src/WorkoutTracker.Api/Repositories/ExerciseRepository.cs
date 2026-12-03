@@ -9,6 +9,9 @@ public interface IExerciseRepository
 {
     /// <summary>Approved exercises with their helper muscles, sorted by name.</summary>
     Task<List<Exercise>> GetApprovedAsync(CancellationToken cancellationToken);
+
+    /// <summary>The exercises with these IDs, whatever their status.</summary>
+    Task<List<Exercise>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 }
 
 public sealed class ExerciseRepository(AppDbContext db) : IExerciseRepository
@@ -19,5 +22,11 @@ public sealed class ExerciseRepository(AppDbContext db) : IExerciseRepository
             .Include(e => e.HelperMuscles)
             .Where(e => e.Status == ExerciseStatus.Approved)
             .OrderBy(e => e.Name)
+            .ToListAsync(cancellationToken);
+
+    public Task<List<Exercise>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        db.Exercises
+            .AsNoTracking()
+            .Where(e => ids.Contains(e.Id))
             .ToListAsync(cancellationToken);
 }

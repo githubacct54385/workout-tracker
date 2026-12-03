@@ -1,0 +1,246 @@
+@page "/plan"
+@using System.Globalization
+@inject PlanClient Plans
+
+<PageTitle>Plan · Workout Tracker</PageTitle>
+
+<h1>Your plan</h1>
+
+<AuthorizeView>
+    <Authorized>
+        @if (loading)
+        {
+            <p>Loading…</p>
+        }
+        else
+        {
+            @if (loadError is not null)
+            {
+                <p role="alert">@loadError</p>
+            }
+
+            @if (next is not null)
+            {
+                <section class="plan" aria-labelledby="next-plan">
+                    <h2 id="next-plan">New plan, starts @DescribeDate(next.StartsOn)</h2>
+                    <p class="hint">
+                        You already logged a set today, so today stays on your current plan.
+                    </p>
+                    <PlanView Plan="next" />
+                </section>
+            }
+
+            @if (current is not null)
+            {
+                <section class="plan" aria-labelledby="current-plan">
+                    <h2 id="current-plan">
+                        @(next is null ? "Current plan" : "Today's plan")
+                    </h2>
+                    <p class="hint">
+                        @current.Focus focus, @current.DaysPerWeek days a week. Started @DescribeDate(current.StartsOn).
+                    </p>
+                    @if (next is null)
+                    {
+                        <PlanView Plan="current" />
+                    }
+                </section>
+            }
+
+            <section aria-labelledby="choices">
+                <h2 id="choices">@(HasPlan ? "Regenerate your plan" : "Create your plan")</h2>
+
+                <fieldset>
+                    <legend>Focus</legend>
+                    @foreach (var focus in Enum.GetValues<PlanFocus>())
+                    {
+                        <label>
+                            <input type="radio" name="focus" value="@focus" checked="@(form.Focus == focus)"
+                                   @onchange="() => form.Focus = focus" />
+                            @FocusLabel(focus)
+                        </label>
+                    }
+                </fieldset>
+
+                <fieldset>
+                    <legend>Training days (2 to 6)</legend>
+                    @foreach (var day in MondayFirst)
+                    {
+                        <label>
+                            <input type="checkbox" checked="@form.Days.Contains(day)"
+                                   @onchange="e => Toggle(form.Days, day, e)" />
+                            @day
+                        </label>
+                    }
+                </fieldset>
+
+                <fieldset>
+                    <legend>Equipment you have</legend>
+                    @foreach (var equipment in Enum.GetValues<Equipment>().Where(e => e != Equipment.None))
+                    {
+                        <label>
+                            <input type="checkbox" checked="@form.Equipment.Contains(equipment)"
+                                   @onchange="e => Toggle(form.Equipment, equipment, e)" />
+                            @EquipmentLabel(equipment)
+                        </label>
+                    }
+                    <p class="hint">Bodyweight exercises are always included.</p>
+                </fieldset>
+
+                <p class="hint">
+                    @if (HasPlan)
+                    {
+                        @:If you haven't logged a set today, the new plan starts today. If you have, today stays on your current plan and the new plan starts tomorrow. Your past workouts are kept.
+                    }
+                    else
+                    {
+                        @:Your plan starts today.
+                    }
+                </p>
+
+                <button type="button" disabled="@busy" @onclick="SaveAsync">
+                    @(HasPlan ? "Regenerate plan" : "Create plan")
+                </button>
+
+                @if (errors.Count > 0)
+                {
+                    <ul role="alert" class="validation-message">
+                        @foreach (var error in errors)
+                        {
+                            <li>@error</li>
+                        }
+                    </ul>
+                }
+
+                @if (message is not null)
+                {
+                    <p role="status">@message</p>
+                }
+            </section>
+        }
+    </Authorized>
+    <NotAuthorized>
+        <p><a href="login">Log in</a> to see your plan.</p>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private static readonly DayOfWeek[] MondayFirst =
+    [
+        DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
+        DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday,
+    ];
+
+    private readonly ChoicesForm form = new();
+    private PlanDto? current;
+    private PlanDto? next;
+    private bool loading = true;
+    private bool busy;
+    private string? loadError;
+    private string? message;
+    private List<string> errors = [];
+
+    private bool HasPlan => current is not null || next is not null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        PrefillFrom(next ?? current);
+        loading = false;
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            current = await Plans.GetCurrentAsync();
+            next = current?.EndedOn is null ? null : await Plans.GetNextAsync();
+            loadError = null;
+        }
+        catch (HttpRequestException)
+        {
+            loadError = "Couldn't load your plan. Check your connection and try again.";
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        message = null;
+        errors = [];
+
+        var choices = new PlanChoicesRequest(form.Focus, [.. form.Days], [.. form.Equipment]);
+        var result = HasPlan ? await Plans.RegenerateAsync(choices) : await Plans.CreateAsync(choices);
+        if (result.Plan is null)
+        {
+            errors = [.. result.Errors];
+        }
+        else
+        {
+            message = $"Your new plan starts {DescribeDate(result.Plan.StartsOn)}.";
+            await LoadAsync();
+        }
+
+        busy = false;
+    }
+
+    private void PrefillFrom(PlanDto? plan)
+    {
+        if (plan is null)
+        {
+            return;
+        }
+
+        // The plan does not store the equipment picked, so the boxes are
+        // checked for the equipment its exercises use.
+        form.Focus = plan.Focus;
+        form.Days = [.. plan.Days.Select(d => d.DayOfWeek)];
+        form.Equipment =
+        [
+            .. plan.Days.SelectMany(d => d.Exercises).Select(e => e.Equipment).Where(e => e != Equipment.None),
+        ];
+    }
+
+    private static void Toggle<T>(HashSet<T> set, T value, ChangeEventArgs e)
+    {
+        if (e.Value is true)
+        {
+            set.Add(value);
+        }
+        else
+        {
+            set.Remove(value);
+        }
+    }
+
+    private static string DescribeDate(DateOnly date)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var text = date.ToString("dddd, MMMM d", CultureInfo.GetCultureInfo("en-US"));
+        return date == today ? $"today ({text})"
+            : date == today.AddDays(1) ? $"tomorrow ({text})"
+            : text;
+    }
+
+    private static string FocusLabel(PlanFocus focus) => focus switch
+    {
+        PlanFocus.Strength => "Strength: heavy, low reps",
+        PlanFocus.Muscle => "Muscle: build size",
+        PlanFocus.Endurance => "Endurance: lighter, high reps",
+        _ => "General fitness",
+    };
+
+    private static string EquipmentLabel(Equipment equipment) => equipment switch
+    {
+        Equipment.ResistanceBand => "Resistance band",
+        _ => equipment.ToString(),
+    };
+
+    private sealed class ChoicesForm
+    {
+        public PlanFocus Focus { get; set; } = PlanFocus.General;
+
+        public HashSet<DayOfWeek> Days { get; set; } = [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday];
+
+        public HashSet<Equipment> Equipment { get; set; } = [];
+    }
+}

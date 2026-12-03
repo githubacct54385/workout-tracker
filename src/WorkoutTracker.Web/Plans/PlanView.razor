@@ -1,0 +1,28 @@
+@* Shows a plan's training days and exercises. Weights are not shown yet; when
+   they are, show them with the <Weight> component so the user's units apply. *@
+
+@foreach (var day in Plan.Days)
+{
+    <article class="plan-day">
+        <h3>@day.DayOfWeek · @day.Name</h3>
+        <ol>
+            @foreach (var exercise in day.Exercises)
+            {
+                <li>
+                    <span class="exercise-name">@exercise.Name</span>
+                    <span class="exercise-dose">@exercise.Sets × @Reps(exercise)</span>
+                </li>
+            }
+        </ol>
+    </article>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required PlanDto Plan { get; set; }
+
+    private static string Reps(PlannedExerciseDto exercise) =>
+        exercise.RepsLow == exercise.RepsHigh
+            ? $"{exercise.RepsLow}"
+            : $"{exercise.RepsLow}–{exercise.RepsHigh}";
+}

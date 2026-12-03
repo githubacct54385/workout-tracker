@@ -139,3 +139,23 @@ fieldset label {
 .hint {
     color: #555;
 }
+
+.plan-day h3 {
+    font-size: 1.05rem;
+    margin: 1rem 0 0.25rem;
+}
+
+.plan-day ol {
+    margin: 0;
+    padding-left: 1.5rem;
+}
+
+.plan-day li {
+    padding: 0.15rem 0;
+}
+
+.exercise-dose {
+    color: #555;
+    margin-left: 0.5rem;
+    white-space: nowrap;
+}
