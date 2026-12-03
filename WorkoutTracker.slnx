@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WorkoutTracker.Api/WorkoutTracker.Api.csproj" />
+    <Project Path="src/WorkoutTracker.Shared/WorkoutTracker.Shared.csproj" />
+    <Project Path="src/WorkoutTracker.Web/WorkoutTracker.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WorkoutTracker.BrowserTests/WorkoutTracker.BrowserTests.csproj" />
+    <Project Path="tests/WorkoutTracker.IntegrationTests/WorkoutTracker.IntegrationTests.csproj" />
+    <Project Path="tests/WorkoutTracker.UnitTests/WorkoutTracker.UnitTests.csproj" />
+  </Folder>
+</Solution>
