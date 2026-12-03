@@ -409,21 +409,10 @@ public class PlanGeneratorTests
     // ---- The real seeded library ----
 
     [Fact]
-    public void SeededLibrary_FillsEveryDay_ExceptTheKnownShortBodyweightDays()
+    public void SeededLibrary_FillsEveryDay_EvenWithBodyweightOnly()
     {
-        // With bodyweight only, the seed list has 3 push exercises (push-up,
-        // pike push-up, bench dip) and 4 pull ones (pull-up, Y-T-W raise,
-        // chin-up, dead hang), so those days come up short. Everything else is full.
-        string[] expectedShortDays =
-        [
-            "Strength bodyweight Push 3/4",
-            "Muscle bodyweight Push 3/5",
-            "Muscle bodyweight Pull 4/5",
-            "Endurance bodyweight Push 3/6",
-            "Endurance bodyweight Pull 4/6",
-            "General bodyweight Push 3/5",
-            "General bodyweight Pull 4/5",
-        ];
+        // The seed list has at least 6 bodyweight exercises for push and pull
+        // days, so every focus, day count and equipment choice gets full days.
         var equipmentOptions = new (string Name, Equipment[] Equipment)[]
         {
             ("bodyweight", []),
@@ -449,7 +438,7 @@ public class PlanGeneratorTests
             }
         }
 
-        Assert.Equal(new SortedSet<string>(expectedShortDays, StringComparer.Ordinal), shortDays);
+        Assert.Empty(shortDays);
     }
 
     // ---- Helpers ----
