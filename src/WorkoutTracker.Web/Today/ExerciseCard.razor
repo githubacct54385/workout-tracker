@@ -1,5 +1,6 @@
 @* One exercise of today's workout. #20 adds the one-click logging buttons
-   in the "exercise-actions" area at the bottom of the card. *@
+   in the "exercise-actions" area at the bottom of the card. Bodyweight
+   exercises (no equipment) never show a weight, only sets and reps. *@
 
 <li class="exercise-card" data-exercise-id="@Exercise.ExerciseId">
     <div class="exercise-head">
@@ -17,7 +18,11 @@
 
     <p class="target">
         <span class="exercise-dose">@Exercise.Sets × @Reps</span>
-        @if (Exercise.WeightLb is { } pounds)
+        @if (IsBodyweight)
+        {
+            // Sets and reps only: the equipment already says "Bodyweight".
+        }
+        else if (Exercise.WeightLb is { } pounds)
         {
             @(" @ ")<Weight Pounds="pounds" />
         }
@@ -29,13 +34,13 @@
 
     @if (Exercise.LastTime is { } last)
     {
-        <p class="last-time">Last: <SetList Sets="last.Sets" /></p>
+        <p class="last-time">Last: <SetList Sets="last.Sets" ShowWeights="!IsBodyweight" /></p>
     }
 
     @if (Exercise.LoggedSets.Count > 0)
     {
         <p class="logged-today">
-            Today: <SetList Sets="Exercise.LoggedSets" />
+            Today: <SetList Sets="Exercise.LoggedSets" ShowWeights="!IsBodyweight" />
             <span class="sets-done">(@Math.Min(Exercise.LoggedSets.Count, Exercise.Sets) of @Exercise.Sets sets done)</span>
         </p>
     }
@@ -46,6 +51,8 @@
 @code {
     [Parameter, EditorRequired]
     public required TodayExerciseDto Exercise { get; set; }
+
+    private bool IsBodyweight => Exercise.Equipment == Equipment.None;
 
     private string Reps => Exercise.MinReps == Exercise.MaxReps
         ? $"{Exercise.MinReps}"

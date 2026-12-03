@@ -98,7 +98,8 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
     /// #19: sign up, create a Muscle plan with dumbbells whose training days
     /// include today (and two days later in the week), then open the home page
     /// from the header. It shows today's full-body workout: 5 exercise cards at
-    /// 4 × 8–12 with no weights yet, and 0 of 20 sets done. The browser and the
+    /// 4 × 8–12 (bodyweight exercises with no weight shown at all, the others
+    /// with "no weight yet"), and 0 of 20 sets done. The browser and the
     /// app use the machine's real date here.
     /// </summary>
     [Fact]
@@ -133,7 +134,24 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
         await Expect(page.Locator(".today-meta")).ToContainTextAsync("5 exercises · 20 sets · about 45 min");
         await Expect(page.Locator(".exercise-card")).ToHaveCountAsync(5);
         await Expect(page.Locator(".exercise-card .exercise-dose")).ToHaveTextAsync(Enumerable.Repeat("4 × 8–12", 5).ToArray());
-        await Expect(page.Locator(".exercise-card .no-weight")).ToHaveCountAsync(5);
+
+        // Bodyweight exercises show sets and reps only; the others say "no weight yet".
+        var cards = page.Locator(".exercise-card");
+        for (var i = 0; i < 5; i++)
+        {
+            var card = cards.Nth(i);
+            var target = card.Locator(".target");
+            if (await card.Locator(".equipment").InnerTextAsync() == "Bodyweight")
+            {
+                await Expect(target).ToHaveTextAsync("4 × 8–12");
+                await Expect(card).Not.ToContainTextAsync("no weight yet");
+            }
+            else
+            {
+                await Expect(target).ToHaveTextAsync("4 × 8–12 · no weight yet");
+            }
+        }
+
         await Expect(page.Locator(".sets-progress")).ToHaveTextAsync("0 of 20 sets done");
     }
 

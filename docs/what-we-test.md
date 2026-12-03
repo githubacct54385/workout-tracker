@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-03, after #19 added today's workout and turned on journey steps 3 and 6._
+_Last updated: 2026-12-03, after #19 added today's workout (bodyweight exercises show no weight) and turned on journey steps 3 and 6._
 
 ## How the tests run
 
@@ -43,7 +43,7 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 
 - Sign up, switch to kilograms and kilometers, reload the page, log out, log back in, and the choice is still there.
 - Sign up, open **Plan** from the menu, pick building muscle, Monday/Wednesday/Friday and dumbbells, and create the plan. It starts today with 4 sets of 8–12, and it's still there after a reload.
-- Sign up and the home page says there's no plan yet, with a link to create one. Create a muscle plan that trains today, go back to the home page, and it shows today's full-body workout: 5 exercise cards at 4 sets of 8–12 with "no weight yet", about 45 minutes, and "0 of 20 sets done".
+- Sign up and the home page says there's no plan yet, with a link to create one. Create a muscle plan that trains today, go back to the home page, and it shows today's full-body workout: 5 exercise cards at 4 sets of 8–12, about 45 minutes, and "0 of 20 sets done". Bodyweight exercises (like push-ups) show only sets and reps; exercises that use equipment say "no weight yet".
 
 The rest of the browser version (log a set with one click, reload and it's still logged, accept a weight suggestion) is written down and waits for #20 and #27.
 
@@ -71,7 +71,7 @@ The home page shows what to do today, for the user's own local date.
 
 - **On a training day** it shows the day's name and main muscles (for example "Full body day: quads, chest, lats…"), how many exercises and sets there are, and a rough time.
 - **The rough time follows one simple rule:** each set takes about 45 seconds plus a rest that depends on the goal (3 minutes for strength, 90 seconds for muscle, 60 for general fitness, 45 for endurance), rounded up to the next 5 minutes. A muscle day of 20 sets is about 45 minutes.
-- **Each exercise is listed in order** with its equipment, the main and helper muscles it works, and the target, for example 4 sets of 8–12. With no weight yet it says so.
+- **Each exercise is listed in order** with its equipment, the main and helper muscles it works, and the target, for example 4 sets of 8–12. An exercise that uses equipment but has no weight yet says so. Bodyweight exercises never show a weight, not even in "last time" or today's sets.
 - **"Last time"** shows the sets from the most recent earlier workout with that exercise. Deleted sets don't count.
 - **Sets already logged today** show on each exercise, and the page counts "7 of 20 sets done". Extra sets beyond the plan never push the count past the total.
 - **On a rest day** it says so and names the next training day and its date, even when that day belongs to a newly regenerated plan.
