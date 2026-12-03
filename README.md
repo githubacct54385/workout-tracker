@@ -102,6 +102,28 @@ dotnet ef migrations add <Name> --project src/WorkoutTracker.Api --output-dir Da
 
 Schema changes need the maintainer's approval before they are merged.
 
+## Formatting and static analysis
+
+Code style is defined in `.editorconfig`.
+
+To format the code:
+
+```bash
+dotnet format WorkoutTracker.slnx
+```
+
+To check the formatting without changing files, as CI does:
+
+```bash
+dotnet format WorkoutTracker.slnx --verify-no-changes
+```
+
+Static analysis runs on every build. `Directory.Build.props` turns on the .NET code analysers at the `latest-recommended` level and enforces the code-style rules from `.editorconfig`. Findings are warnings, and warnings fail the build, so this runs the analyser across all projects:
+
+```bash
+dotnet build WorkoutTracker.slnx
+```
+
 ## Testing
 
 - Unit tests cover pure logic such as plan rules and streaks.
@@ -111,7 +133,7 @@ Schema changes need the maintainer's approval before they are merged.
 
 ## Contributing
 
-All changes go through a pull request. Checks run on every new commit: a secrets scan, tests, and code quality checks. Changes must be reviewed before they merge into the default branch.
+All changes go through a pull request. Checks run on every new commit: a secrets scan, a formatting check, static analysis, the tests and a Docker smoke test. Changes must be reviewed before they merge into the default branch.
 
 ## Privacy
 

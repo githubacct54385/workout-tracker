@@ -6,7 +6,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Restore first so the package layer is cached between code changes.
-COPY global.json Directory.Build.props ./
+COPY global.json Directory.Build.props .editorconfig ./
 COPY src/WorkoutTracker.Shared/WorkoutTracker.Shared.csproj src/WorkoutTracker.Shared/
 COPY src/WorkoutTracker.Web/WorkoutTracker.Web.csproj src/WorkoutTracker.Web/
 COPY src/WorkoutTracker.Api/WorkoutTracker.Api.csproj src/WorkoutTracker.Api/

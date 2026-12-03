@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
@@ -128,13 +129,15 @@ public class AuthTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
         var response = await factory.CreateBrowserClient()
             .PostAsJsonAsync("/api/auth/register", new RegisterRequest { Email = NewEmail(), Password = Password });
 
-        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("WorkoutTracker.Auth="));
+        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("WorkoutTracker.Auth=", StringComparison.Ordinal));
         var parts = cookie.Split(';', StringSplitOptions.TrimEntries).Select(p => p.ToLowerInvariant()).ToList();
         Assert.Contains("httponly", parts);
         Assert.Contains("secure", parts);
         Assert.Contains("samesite=strict", parts);
 
-        var expires = DateTimeOffset.Parse(parts.Single(p => p.StartsWith("expires=", StringComparison.Ordinal))["expires=".Length..]);
+        var expires = DateTimeOffset.Parse(
+            parts.Single(p => p.StartsWith("expires=", StringComparison.Ordinal))["expires=".Length..],
+            CultureInfo.InvariantCulture);
         Assert.InRange(expires, DateTimeOffset.UtcNow.AddDays(29), DateTimeOffset.UtcNow.AddDays(31));
     }
 
