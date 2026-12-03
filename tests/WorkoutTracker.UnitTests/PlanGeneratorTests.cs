@@ -1,3 +1,4 @@
+using WorkoutTracker.Api.Data.Seed;
 using WorkoutTracker.Api.Services.Planning;
 using WorkoutTracker.Shared.Models;
 
@@ -103,12 +104,12 @@ public class PlanGeneratorTests
     }
 
     [Theory]
-    [InlineData("Full body", new[] { MuscleGroup.Quads, MuscleGroup.Chest, MuscleGroup.Back, MuscleGroup.Hamstrings, MuscleGroup.Glutes, MuscleGroup.Shoulders, MuscleGroup.Core, MuscleGroup.FullBody })]
-    [InlineData("Upper body", new[] { MuscleGroup.Chest, MuscleGroup.Back, MuscleGroup.Shoulders, MuscleGroup.Biceps, MuscleGroup.Triceps })]
-    [InlineData("Lower body", new[] { MuscleGroup.Quads, MuscleGroup.Hamstrings, MuscleGroup.Glutes, MuscleGroup.Calves, MuscleGroup.Core })]
+    [InlineData("Full body", new[] { MuscleGroup.Quads, MuscleGroup.Chest, MuscleGroup.Lats, MuscleGroup.UpperBack, MuscleGroup.Hamstrings, MuscleGroup.Glutes, MuscleGroup.Shoulders, MuscleGroup.Core, MuscleGroup.FullBody })]
+    [InlineData("Upper body", new[] { MuscleGroup.Chest, MuscleGroup.Lats, MuscleGroup.UpperBack, MuscleGroup.Shoulders, MuscleGroup.Biceps, MuscleGroup.Triceps })]
+    [InlineData("Lower body", new[] { MuscleGroup.Quads, MuscleGroup.Hamstrings, MuscleGroup.Glutes, MuscleGroup.Calves, MuscleGroup.Core, MuscleGroup.LowerBack, MuscleGroup.Adductors })]
     [InlineData("Push", new[] { MuscleGroup.Chest, MuscleGroup.Shoulders, MuscleGroup.Triceps })]
-    [InlineData("Pull", new[] { MuscleGroup.Back, MuscleGroup.Biceps })]
-    [InlineData("Legs", new[] { MuscleGroup.Quads, MuscleGroup.Hamstrings, MuscleGroup.Glutes, MuscleGroup.Calves, MuscleGroup.Core })]
+    [InlineData("Pull", new[] { MuscleGroup.Lats, MuscleGroup.UpperBack, MuscleGroup.Biceps, MuscleGroup.Forearms })]
+    [InlineData("Legs", new[] { MuscleGroup.Quads, MuscleGroup.Hamstrings, MuscleGroup.Glutes, MuscleGroup.Calves, MuscleGroup.Core, MuscleGroup.LowerBack, MuscleGroup.Adductors })]
     public void EachDayType_OnlyTrainsItsMuscles(string dayName, MuscleGroup[] allowed)
     {
         var library = BigLibrary();
@@ -132,7 +133,7 @@ public class PlanGeneratorTests
 
         var upper = plan.Days[0];
         Assert.Equal(
-            [MuscleGroup.Chest, MuscleGroup.Back, MuscleGroup.Shoulders, MuscleGroup.Biceps, MuscleGroup.Triceps],
+            [MuscleGroup.Chest, MuscleGroup.Lats, MuscleGroup.Shoulders, MuscleGroup.Biceps, MuscleGroup.Triceps],
             upper.Exercises.Select(e => byId[e.ExerciseId].MuscleGroup));
     }
 
@@ -286,7 +287,7 @@ public class PlanGeneratorTests
             NewExercise("Push-up", MuscleGroup.Chest, Equipment.None),
             NewExercise("Overhead press", MuscleGroup.Shoulders, Equipment.Barbell),
             NewExercise("Dip", MuscleGroup.Triceps, Equipment.None),
-            NewExercise("Row", MuscleGroup.Back, Equipment.None),
+            NewExercise("Row", MuscleGroup.Lats, Equipment.None),
             NewExercise("Squat", MuscleGroup.Quads, Equipment.None),
         ];
 
@@ -318,7 +319,7 @@ public class PlanGeneratorTests
         [
             NewExercise("Squat", MuscleGroup.Quads, Equipment.None),
             NewExercise("Push-up", MuscleGroup.Chest, Equipment.None),
-            NewExercise("Row", MuscleGroup.Back, Equipment.None),
+            NewExercise("Row", MuscleGroup.Lats, Equipment.None),
             NewExercise("Glute bridge", MuscleGroup.Glutes, Equipment.None),
         ];
 
@@ -403,6 +404,52 @@ public class PlanGeneratorTests
 
         Assert.False(result.Succeeded);
         Assert.Equal(3, result.Errors.Count);
+    }
+
+    // ---- The real seeded library ----
+
+    [Fact]
+    public void SeededLibrary_FillsEveryDay_ExceptTheKnownShortBodyweightDays()
+    {
+        // With bodyweight only, the seed list has 3 push exercises (push-up,
+        // pike push-up, bench dip) and 4 pull ones (pull-up, Y-T-W raise,
+        // chin-up, dead hang), so those days come up short. Everything else is full.
+        string[] expectedShortDays =
+        [
+            "Strength bodyweight Push 3/4",
+            "Muscle bodyweight Push 3/5",
+            "Muscle bodyweight Pull 4/5",
+            "Endurance bodyweight Push 3/6",
+            "Endurance bodyweight Pull 4/6",
+            "General bodyweight Push 3/5",
+            "General bodyweight Pull 4/5",
+        ];
+        var equipmentOptions = new (string Name, Equipment[] Equipment)[]
+        {
+            ("bodyweight", []),
+            ("all equipment", EverythingAvailable),
+        };
+
+        var shortDays = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var focus in Enum.GetValues<PlanFocus>())
+        {
+            var perDay = PlanRules.ExercisesPerDayFor(focus);
+            foreach (var (name, equipment) in equipmentOptions)
+            {
+                foreach (var days in DaySetsForEachCount())
+                {
+                    var plan = Generate(focus, days, equipment, ExerciseSeed.Exercises);
+
+                    Assert.Equal(days.Length, plan.Days.Count);
+                    foreach (var day in plan.Days.Where(d => d.Exercises.Count < perDay))
+                    {
+                        shortDays.Add($"{focus} {name} {day.Name} {day.Exercises.Count}/{perDay}");
+                    }
+                }
+            }
+        }
+
+        Assert.Equal(new SortedSet<string>(expectedShortDays, StringComparer.Ordinal), shortDays);
     }
 
     // ---- Helpers ----

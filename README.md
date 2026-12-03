@@ -133,9 +133,15 @@ Plans are built by fixed rules, not AI. The rules live in `src/WorkoutTracker.Ap
 - **Sets and reps by focus:** Strength 5×5, Muscle 4×8–12, Endurance 3×15–20, General 3×10. A planned exercise stores the low end of the range; the range is shown from the plan's focus.
 - **Exercises per day by focus:** Strength 4, Muscle 5, General 5, Endurance 6.
 - **Which exercises:** only Approved, strength exercises whose equipment the user has. Bodyweight exercises are always allowed.
-- **Picking:** each day type has an ordered list of muscle slots (for example push: chest, shoulders, triceps). The day takes the next exercise for each slot in turn (sorted by name) until it is full, never repeating an exercise in the same day. Days of the same type carry on down the list, so they vary when the library has enough exercises. An optional seed changes where each list starts; the same inputs always give the same plan.
+- **Muscles per day type** (slots in pick order; "/" means either):
+  - Full body: quads, chest, lats/upper back, hamstrings/glutes, shoulders, core/full body
+  - Upper body: chest, lats/upper back, shoulders, biceps, triceps
+  - Lower body and legs: quads, hamstrings, glutes, calves, core, lower back/adductors
+  - Push: chest, shoulders, triceps
+  - Pull: lats, upper back, biceps, forearms
+- **Picking:** each day type has an ordered list of muscle slots (above). The day takes the next exercise for each slot in turn (sorted by name) until it is full, never repeating an exercise in the same day. Days of the same type carry on down the list, so they vary when the library has enough exercises. An optional seed changes where each list starts; the same inputs always give the same plan.
 - **Starting weight:** empty. The first session asks for the weight used; bodyweight exercises never have one.
-- **Not enough exercises:** a day that cannot be filled gets fewer exercises. A day with no matching exercises at all is an error asking for more equipment.
+- **Not enough exercises:** a day that cannot be filled gets fewer exercises. A day with no matching exercises at all is an error asking for more equipment. With the seeded library and bodyweight only, push days get 3 exercises and pull days 4; every other day is full.
 
 ## Testing
 

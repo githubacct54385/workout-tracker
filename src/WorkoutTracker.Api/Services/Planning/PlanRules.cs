@@ -33,16 +33,16 @@ public static class PlanRules
 
     public const int MaxTrainingDays = 6;
 
-    /// <summary>
-    /// The muscle groups that count as "back". Issue #16 splits Back into
-    /// UpperBack, Lats and LowerBack; when it merges, change this one line.
-    /// </summary>
-    private static readonly MuscleGroup[] BackMuscles = [MuscleGroup.Back];
+    /// <summary>The muscles a single "back" slot on full-body and upper-body days can use.</summary>
+    private static readonly MuscleGroup[] BackMuscles = [MuscleGroup.Lats, MuscleGroup.UpperBack];
+
+    /// <summary>Lower-body slot used only when a leg day needs a sixth exercise (Endurance).</summary>
+    private static readonly MuscleGroup[] LowerBackOrAdductors = [MuscleGroup.LowerBack, MuscleGroup.Adductors];
 
     /// <summary>
     /// The muscles each day type trains, in the order exercises are picked.
-    /// Each slot is one exercise; when a day needs more exercises than it has
-    /// slots, the slots are used again from the top.
+    /// Each slot is one exercise and lists the muscles it may use. When a day
+    /// needs more exercises than it has slots, the slots are used again from the top.
     /// </summary>
     private static readonly Dictionary<SplitDayType, MuscleGroup[][]> MusclesByDayType = new()
     {
@@ -70,6 +70,7 @@ public static class PlanRules
             [MuscleGroup.Glutes],
             [MuscleGroup.Calves],
             [MuscleGroup.Core],
+            LowerBackOrAdductors,
         ],
         [SplitDayType.Push] =
         [
@@ -79,8 +80,10 @@ public static class PlanRules
         ],
         [SplitDayType.Pull] =
         [
-            BackMuscles,
+            [MuscleGroup.Lats],
+            [MuscleGroup.UpperBack],
             [MuscleGroup.Biceps],
+            [MuscleGroup.Forearms],
         ],
         [SplitDayType.Legs] =
         [
@@ -89,6 +92,7 @@ public static class PlanRules
             [MuscleGroup.Glutes],
             [MuscleGroup.Calves],
             [MuscleGroup.Core],
+            LowerBackOrAdductors,
         ],
     };
 
