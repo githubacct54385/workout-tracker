@@ -34,7 +34,7 @@ public static class ExerciseSeed
         Strength(11, "Barbell deadlift", "With a flat back, push the floor away and stand up with the bar close to your legs.", LowerBack, Barbell, Glutes, Hamstrings, Quads, UpperBack, Forearms),
 
         // Shoulders
-        Strength(12, "Pike push-up", "Hips high in an upside-down V; bend your elbows to lower your head towards the floor and press back up.", Shoulders, None, Triceps, Chest),
+        Strength(12, "Pike push-up", "Hips high in an upside-down V; bend your elbows to lower your head toward the floor and press back up.", Shoulders, None, Triceps, Chest),
         Strength(13, "Dumbbell shoulder press", "Press the dumbbells from shoulder height to overhead.", Shoulders, Dumbbell, Triceps, UpperBack),
         Strength(14, "Dumbbell lateral raise", "Raise the dumbbells out to the sides until your arms are level with your shoulders.", Shoulders, Dumbbell, UpperBack),
 
@@ -64,7 +64,7 @@ public static class ExerciseSeed
         // Hamstrings
         Strength(28, "Bodyweight single-leg Romanian deadlift", "Stand on one leg and hinge forward with a flat back until you feel the stretch, then stand up.", Hamstrings, None, Glutes, LowerBack, Core),
         Strength(29, "Dumbbell Romanian deadlift", "With soft knees and a flat back, slide the dumbbells down your legs and stand back up.", Hamstrings, Dumbbell, Glutes, LowerBack, Forearms),
-        Strength(30, "Lying leg curl", "Lie face down on the machine and curl your heels towards your glutes.", Hamstrings, Machine, Calves),
+        Strength(30, "Lying leg curl", "Lie face down on the machine and curl your heels toward your glutes.", Hamstrings, Machine, Calves),
 
         // Glutes
         Strength(31, "Glute bridge", "Lie on your back, feet flat, and drive your hips up until your body is straight from knees to shoulders.", Glutes, None, Hamstrings, Core),
@@ -72,7 +72,7 @@ public static class ExerciseSeed
         Strength(33, "Kettlebell swing", "Hinge at the hips and snap them forward to swing the kettlebell to chest height.", Glutes, Kettlebell, Hamstrings, LowerBack, Core, Shoulders),
 
         // Adductors
-        Strength(34, "Side-lying hip adduction", "Lie on your side and lift your bottom leg towards the ceiling.", Adductors, None, Core),
+        Strength(34, "Side-lying hip adduction", "Lie on your side and lift your bottom leg toward the ceiling.", Adductors, None, Core),
         Strength(35, "Dumbbell sumo squat", "Feet wide, toes out, hold a dumbbell between your legs and squat down and up.", Adductors, Dumbbell, Quads, Glutes),
 
         // Calves
@@ -87,6 +87,14 @@ public static class ExerciseSeed
         Cardio(40, "Running", "Run at a pace you can keep for the whole session.", None, Hamstrings, Glutes, Calves),
         Cardio(41, "Cycling", "Ride a bike or a stationary bike at a steady pace.", Machine, Hamstrings, Glutes, Calves),
         Cardio(42, "Walking", "Walk briskly at a pace that raises your breathing.", None, Hamstrings, Glutes, Calves),
+
+        // Added so bodyweight-only push and pull days have enough exercises to fill
+        // (at least 6 each, the Endurance count).
+        Strength(43, "Decline push-up", "Feet up on a bench or chair, hands on the floor; lower your chest to the floor and push back up.", Chest, None, Shoulders, Triceps, Core),
+        Strength(44, "Diamond push-up", "Hands close together under your chest, thumbs and index fingers touching; lower your chest to your hands and push back up.", Triceps, None, Chest, Shoulders, Core),
+        Strength(45, "Plank to downward dog", "From a high plank, push your hips up and back into an upside-down V, then return to the plank.", Shoulders, None, Core, Triceps, UpperBack),
+        Strength(46, "Inverted row", "Lie under a sturdy table or a low bar, grip the edge and pull your chest up to it with your body straight.", UpperBack, None, Lats, Biceps, Forearms, Core),
+        Strength(47, "Negative pull-up", "Start with your chin over the bar (jump or step up), then lower yourself as slowly as you can.", Lats, None, Biceps, UpperBack, Forearms),
     ];
 
     /// <summary>The seeded exercises, all Approved, without their helper muscles.</summary>

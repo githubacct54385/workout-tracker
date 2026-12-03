@@ -141,7 +141,7 @@ Plans are built by fixed rules, not AI. The rules live in `src/WorkoutTracker.Ap
   - Pull: lats, upper back, biceps, forearms
 - **Picking:** each day type has an ordered list of muscle slots (above). The day takes the next exercise for each slot in turn (sorted by name) until it is full, never repeating an exercise in the same day. Days of the same type carry on down the list, so they vary when the library has enough exercises. An optional seed changes where each list starts; the same inputs always give the same plan.
 - **Starting weight:** empty. The first session asks for the weight used; bodyweight exercises never have one.
-- **Not enough exercises:** a day that cannot be filled gets fewer exercises. A day with no matching exercises at all is an error asking for more equipment. With the seeded library and bodyweight only, push days get 3 exercises and pull days 4; every other day is full.
+- **Not enough exercises:** a day that cannot be filled gets fewer exercises. A day with no matching exercises at all is an error asking for more equipment. With the seeded library, every day is full, even with bodyweight only.
 
 ## Testing
 
