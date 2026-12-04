@@ -10,6 +10,7 @@ builder.Services.AddControllers()
     .AddJsonOptions(options => ApiJson.Configure(options.JsonSerializerOptions));
 builder.Services.AddAppDatabase();
 builder.Services.AddAppIdentity();
+builder.Services.Configure<RegistrationOptions>(builder.Configuration.GetSection(RegistrationOptions.SectionName));
 
 // Everything that needs "now" asks TimeProvider, so tests can move the clock.
 builder.Services.AddSingleton(TimeProvider.System);

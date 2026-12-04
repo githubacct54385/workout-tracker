@@ -28,6 +28,15 @@ public class AuthTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
     }
 
     [Fact]
+    public async Task RegistrationStatus_IsOpenByDefault()
+    {
+        var status = await factory.CreateBrowserClient()
+            .GetFromJsonAsync<RegistrationStatusResponse>("/api/auth/registration");
+
+        Assert.True(status?.Open);
+    }
+
+    [Fact]
     public async Task Logout_SignsTheUserOut()
     {
         var client = factory.CreateBrowserClient();

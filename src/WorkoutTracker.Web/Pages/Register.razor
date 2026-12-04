@@ -6,36 +6,50 @@
 
 <h1>Sign up</h1>
 
-<EditForm Model="request" OnValidSubmit="SubmitAsync" FormName="register">
-    <DataAnnotationsValidator />
+@if (open is null)
+{
+    <p>Loading…</p>
+}
+else if (open == false)
+{
+    <p role="status">@RegistrationStatusResponse.ClosedMessage If you already have an account, <a href="login">log in</a>.</p>
+}
+else
+{
+    <EditForm Model="request" OnValidSubmit="SubmitAsync" FormName="register">
+        <DataAnnotationsValidator />
 
-    <p>
-        <label for="email">Email</label><br />
-        <InputText id="email" type="email" autocomplete="email" @bind-Value="request.Email" />
-        <ValidationMessage For="() => request.Email" />
-    </p>
+        <p>
+            <label for="email">Email</label><br />
+            <InputText id="email" type="email" autocomplete="email" @bind-Value="request.Email" />
+            <ValidationMessage For="() => request.Email" />
+        </p>
 
-    <p>
-        <label for="password">Password</label><br />
-        <InputText id="password" type="password" autocomplete="new-password" @bind-Value="request.Password" />
-        <small>At least @PasswordRules.MinimumLength characters. A short phrase works well.</small>
-        <ValidationMessage For="() => request.Password" />
-    </p>
+        <p>
+            <label for="password">Password</label><br />
+            <InputText id="password" type="password" autocomplete="new-password" @bind-Value="request.Password" />
+            <small>At least @PasswordRules.MinimumLength characters. A short phrase works well.</small>
+            <ValidationMessage For="() => request.Password" />
+        </p>
 
-    @foreach (var error in errors)
-    {
-        <p class="validation-message" role="alert">@error</p>
-    }
+        @foreach (var error in errors)
+        {
+            <p class="validation-message" role="alert">@error</p>
+        }
 
-    <button type="submit" disabled="@busy">Create account</button>
-</EditForm>
+        <button type="submit" disabled="@busy">Create account</button>
+    </EditForm>
 
-<p>Already have an account? <a href="login">Log in</a></p>
+    <p>Already have an account? <a href="login">Log in</a></p>
+}
 
 @code {
     private readonly RegisterRequest request = new();
     private IReadOnlyList<string> errors = [];
     private bool busy;
+    private bool? open;
+
+    protected override async Task OnInitializedAsync() => open = await Auth.IsRegistrationOpenAsync();
 
     private async Task SubmitAsync()
     {

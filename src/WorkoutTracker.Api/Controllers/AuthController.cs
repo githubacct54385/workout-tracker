@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using WorkoutTracker.Api.Services;
 using WorkoutTracker.Shared.Dtos;
 
@@ -11,12 +12,24 @@ namespace WorkoutTracker.Api.Controllers;
 public sealed class AuthController(
     UserManager<IdentityUser<Guid>> userManager,
     SignInManager<IdentityUser<Guid>> signInManager,
-    ICurrentUser currentUser) : ControllerBase
+    ICurrentUser currentUser,
+    IOptions<RegistrationOptions> registration) : ControllerBase
 {
+    /// <summary>Whether new accounts can be created right now.</summary>
+    [HttpGet("registration")]
+    public RegistrationStatusResponse RegistrationStatus() => new(registration.Value.Open);
+
     /// <summary>Creates an account and signs the new user in.</summary>
     [HttpPost("register")]
     public async Task<ActionResult<CurrentUserResponse>> Register(RegisterRequest request)
     {
+        if (!registration.Value.Open)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status403Forbidden,
+                title: RegistrationStatusResponse.ClosedMessage);
+        }
+
         var user = new IdentityUser<Guid> { UserName = request.Email, Email = request.Email };
 
         // Identity hashes the password; the plain text is never stored or logged.

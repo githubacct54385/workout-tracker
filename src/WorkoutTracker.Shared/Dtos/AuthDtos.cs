@@ -36,3 +36,9 @@ public sealed class LoginRequest
 
 /// <summary>The signed-in user, returned by GET /api/auth/me.</summary>
 public sealed record CurrentUserResponse(Guid Id, string Email);
+
+/// <summary>Whether sign-ups are open, returned by GET /api/auth/registration.</summary>
+public sealed record RegistrationStatusResponse(bool Open)
+{
+    public const string ClosedMessage = "Sign-ups are closed on this site.";
+}

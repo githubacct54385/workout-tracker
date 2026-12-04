@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-03, after #27 added weight suggestions and turned on journey steps 10 and 11 (and the week 2 Monday check in step 14), plus the browser test that accepts a suggestion. With that, every step of the main journey is tested. Before that, #20 added one-click set logging, and #41 let an exercise need several pieces of equipment (for example a barbell and a bench), added the Bench, Squat rack and Pull-up bar choices, and added 11 exercises._
+_Last updated: 2026-12-03, after sign-ups can be closed (they are on the staging site)._
 
 ## How the tests run
 
@@ -51,6 +51,7 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 ## Accounts and signing in
 
 - Signing up signs you in straight away.
+- Sign-ups can be closed with a setting, as they are on the staging site. Then nobody can create an account (and none is created by trying), the sign-up page says sign-ups are closed, and people who already have an account can still log in. Sign-ups are open unless the setting closes them.
 - Logging in works with the right password. A wrong password and an unknown email get exactly the same answer, so nobody can find out who has an account.
 - After 5 wrong passwords in a row, the account is locked for a while (15 minutes).
 - The same email can't be used for two accounts.
