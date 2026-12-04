@@ -124,7 +124,7 @@ You should see the app (status "pending" until the first deploy is normal), one 
 
 The app is `workout-tracker-staging` in region `lax`. The repository has:
 
-- `deploy/fly.toml`: the app name and region, port 8080, the `data` volume mounted at `/data`, the database setting `ConnectionStrings__Default=Data Source=/data/workouttracker.db`, one machine that stops when idle, and a health check on `/api/health`.
+- `deploy/fly.toml`: the app name and region, port 8080, the `data` volume mounted at `/data`, the database setting `ConnectionStrings__Default=Data Source=/data/workouttracker.db`, one machine that stops when idle, a health check on `/api/health`, and `Registration__Open = "false"`, which closes sign-ups (existing accounts still log in; set it to `"true"` to let someone new sign up).
 - `.github/workflows/deploy-staging.yml`: deploys `master` to Fly.io with `FLY_API_TOKEN` after CI passes on it, and checks the site reports healthy. You can also start it by hand: **Actions** → **Deploy to staging** → **Run workflow**.
 
 The app needs no other secrets: sign-in keys are stored in the database, on the volume.

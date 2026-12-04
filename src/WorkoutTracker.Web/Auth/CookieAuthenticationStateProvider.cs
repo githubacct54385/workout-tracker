@@ -52,10 +52,29 @@ public sealed class CookieAuthenticationStateProvider(HttpClient http) : Authent
         }
 
         var problem = await ReadProblemAsync(response);
+        if (response.StatusCode == HttpStatusCode.Forbidden)
+        {
+            return AuthResult.Failed(problem?.Title ?? RegistrationStatusResponse.ClosedMessage);
+        }
+
         var errors = problem?.Errors?.SelectMany(e => e.Value).ToArray();
         return errors is { Length: > 0 }
             ? AuthResult.Failed(errors)
             : AuthResult.Failed("Sign-up failed. Please try again.");
+    }
+
+    /// <summary>Whether new accounts can be created. Assumes open if the API can't be reached.</summary>
+    public async Task<bool> IsRegistrationOpenAsync()
+    {
+        try
+        {
+            var status = await http.GetFromJsonAsync<RegistrationStatusResponse>("api/auth/registration");
+            return status?.Open ?? true;
+        }
+        catch (HttpRequestException)
+        {
+            return true;
+        }
     }
 
     public async Task<AuthResult> LoginAsync(LoginRequest request)

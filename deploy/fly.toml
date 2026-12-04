@@ -11,6 +11,9 @@ primary_region = "lax"
 [env]
   # SQLite lives on the "data" volume, so it survives deploys and restarts.
   ConnectionStrings__Default = "Data Source=/data/workouttracker.db"
+  # Staging is just for the maintainer: no new accounts. Existing ones still
+  # log in. Set to "true" and deploy to let someone else sign up.
+  Registration__Open = "false"
 
 [mounts]
   source = "data"
