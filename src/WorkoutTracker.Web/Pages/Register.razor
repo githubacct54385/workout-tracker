@@ -4,7 +4,9 @@
 
 <PageTitle>Sign up · Workout Tracker</PageTitle>
 
-<h1>Sign up</h1>
+<header class="page-header">
+    <h1>Sign up</h1>
+</header>
 
 @if (open is null)
 {
@@ -16,31 +18,31 @@ else if (open == false)
 }
 else
 {
-    <EditForm Model="request" OnValidSubmit="SubmitAsync" FormName="register">
+    <EditForm Model="request" OnValidSubmit="SubmitAsync" FormName="register" class="form-stack">
         <DataAnnotationsValidator />
 
-        <p>
-            <label for="email">Email</label><br />
+        <div class="field">
+            <label for="email">Email</label>
             <InputText id="email" type="email" autocomplete="email" @bind-Value="request.Email" />
             <ValidationMessage For="() => request.Email" />
-        </p>
+        </div>
 
-        <p>
-            <label for="password">Password</label><br />
+        <div class="field">
+            <label for="password">Password</label>
             <InputText id="password" type="password" autocomplete="new-password" @bind-Value="request.Password" />
-            <small>At least @PasswordRules.MinimumLength characters. A short phrase works well.</small>
+            <small class="hint">At least @PasswordRules.MinimumLength characters. A short phrase works well.</small>
             <ValidationMessage For="() => request.Password" />
-        </p>
+        </div>
 
         @foreach (var error in errors)
         {
             <p class="validation-message" role="alert">@error</p>
         }
 
-        <button type="submit" disabled="@busy">Create account</button>
+        <button type="submit" class="button big" disabled="@busy">Create account</button>
     </EditForm>
 
-    <p>Already have an account? <a href="login">Log in</a></p>
+    <p class="meta">Already have an account? <a href="login">Log in</a></p>
 }
 
 @code {

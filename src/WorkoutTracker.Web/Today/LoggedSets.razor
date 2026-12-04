@@ -1,0 +1,21 @@
+@* The sets of an exercise logged today, as small chips. Tapping one opens it
+   to change its weight and reps, or delete it. *@
+
+<ol class="logged-sets" aria-label="Sets logged today">
+    @foreach (var set in Sets)
+    {
+        <LoggedSetRow @key="set.Id" Set="set" IsBodyweight="IsBodyweight" OnChanged="OnChanged" />
+    }
+</ol>
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<LoggedSetDto> Sets { get; set; }
+
+    [Parameter]
+    public bool IsBodyweight { get; set; }
+
+    /// <summary>Raised after a set is changed or deleted.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+}

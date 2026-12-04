@@ -1,0 +1,41 @@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+@* The bottom tab bar. The tab for the current page is marked with
+   aria-current="page" (and shows in lime). *@
+
+<nav class="tab-bar" aria-label="Main">
+    @foreach (var tab in Tabs)
+    {
+        <a href="@tab.Href" class="tab" aria-current="@(IsCurrent(tab) ? "page" : null)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="@tab.Icon" /></svg>
+            @tab.Label
+        </a>
+    }
+</nav>
+
+@code {
+    private sealed record Tab(string Label, string Href, string Icon);
+
+    private static readonly Tab[] Tabs =
+    [
+        new("Today", "", "M4 12h3l3-8 4 16 3-8h3"),
+        new("Plan", "plan", "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4"),
+        new("History", "history", "M4 20V10M10 20V4M16 20v-7M22 20H2"),
+        new("Settings", "settings", "M12 15a3 3 0 100-6 3 3 0 000 6zM19 12h2M3 12h2M12 3v2M12 19v2"),
+    ];
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    private bool IsCurrent(Tab tab)
+    {
+        var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+        return path == tab.Href;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        StateHasChanged();
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+}

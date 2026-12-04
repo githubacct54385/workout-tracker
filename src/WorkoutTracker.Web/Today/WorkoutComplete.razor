@@ -1,0 +1,101 @@
+@inherits UnitsComponentBase
+@using System.Globalization
+
+@* The "Workout complete" screen (#49): shown once every planned set is
+   logged, and again whenever Today is opened afterwards. Stats, personal
+   bests, the next training day and buttons to preview it or go back to
+   today's (collapsed) list. *@
+
+<section class="complete" aria-labelledby="complete-title">
+    <div class="complete-hero">
+        <div class="big-check pop" aria-hidden="true">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
+        </div>
+        <h1 id="complete-title" tabindex="-1" @ref="heading">Workout complete</h1>
+        <p>Great job. All @Today.SetsTotal sets of @Today.Name, done.</p>
+    </div>
+
+    <dl class="stats" aria-label="Today's stats">
+        <div class="stat"><dt>sets</dt><dd>@Finish.SetsDone</dd></div>
+        <div class="stat"><dt>@UnitConversion.Label(CurrentUnits.WeightUnit) lifted</dt><dd>@TotalLifted</dd></div>
+        <div class="stat"><dt>@(Finish.Minutes == 1 ? "minute" : "minutes")</dt><dd>@Finish.Minutes</dd></div>
+    </dl>
+
+    @foreach (var best in Finish.PersonalBests)
+    {
+        <div class="personal-best fade-in">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 6h3v2a3 3 0 01-3 3M7 6H4v2a3 3 0 003 3" />
+            </svg>
+            <div>
+                <p class="personal-best-title">New personal best</p>
+                <p class="personal-best-detail">
+                    @best.Name: <Weight Pounds="best.WeightLb" />, up from @UnitConversion.ToDisplayWeight(best.PreviousBestLb, CurrentUnits.WeightUnit).ToString("0.#", CultureInfo.InvariantCulture)
+                </p>
+            </div>
+        </div>
+    }
+
+    @if (Today.UpNext is { } next)
+    {
+        <section class="card up-next" aria-labelledby="up-next-title">
+            <p class="eyebrow">Up next · @next.Date.ToString("dddd", English)</p>
+            <h2 id="up-next-title">@next.Name</h2>
+            <p class="meta">@FirstExercises(next) · about @next.EstimatedMinutes min</p>
+        </section>
+    }
+
+    <div class="actions">
+        @if (Today.UpNext is { } upNext)
+        {
+            <button type="button" class="button big" @onclick="() => OnPreview.InvokeAsync()">Preview @upNext.Date.ToString("dddd", English)</button>
+        }
+        <button type="button" class="button quiet big" @onclick="() => OnBack.InvokeAsync()">Back to today</button>
+    </div>
+</section>
+
+@code {
+    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
+
+    private ElementReference heading;
+
+    [Parameter, EditorRequired]
+    public required TodayDto Today { get; set; }
+
+    [Parameter, EditorRequired]
+    public required FinishStatsDto Finish { get; set; }
+
+    /// <summary>"Preview Friday": opens the next training day.</summary>
+    [Parameter]
+    public EventCallback OnPreview { get; set; }
+
+    /// <summary>"Back to today": the collapsed list.</summary>
+    [Parameter]
+    public EventCallback OnBack { get; set; }
+
+    /// <summary>Total weight lifted in the user's unit, whole, with thousands separators: "2,700".</summary>
+    private string TotalLifted =>
+        Math.Round(UnitConversion.ToDisplayWeight(Finish.TotalWeightLb, CurrentUnits.WeightUnit), MidpointRounding.AwayFromZero)
+            .ToString("#,0", English);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await heading.FocusAsync();
+        }
+    }
+
+    /// <summary>"Goblet squat, Dumbbell lunge, Romanian deadlift and 2 more".</summary>
+    private static string FirstExercises(DayPreviewDto day)
+    {
+        const int Shown = 3;
+        var names = day.Exercises.Take(Shown).Select(e => e.Name).ToList();
+        var more = day.Exercises.Count - names.Count;
+        return more > 0
+            ? $"{string.Join(", ", names)} and {more} more"
+            : names.Count > 1 ? $"{string.Join(", ", names[..^1])} and {names[^1]}" : string.Join("", names);
+    }
+}

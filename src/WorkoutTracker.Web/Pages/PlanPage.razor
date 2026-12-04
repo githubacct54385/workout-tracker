@@ -4,7 +4,9 @@
 
 <PageTitle>Plan · Workout Tracker</PageTitle>
 
-<h1>Your plan</h1>
+<header class="page-header">
+    <h1>Your plan</h1>
+</header>
 
 <AuthorizeView>
     <Authorized>
@@ -46,7 +48,7 @@
                 </section>
             }
 
-            <section aria-labelledby="choices">
+            <section class="plan-section" aria-labelledby="choices">
                 <h2 id="choices">@(HasPlan ? "Regenerate your plan" : "Create your plan")</h2>
 
                 <fieldset>
@@ -97,7 +99,7 @@
                     }
                 </p>
 
-                <button type="button" disabled="@busy" @onclick="SaveAsync">
+                <button type="button" class="button big" disabled="@busy" @onclick="SaveAsync">
                     @(HasPlan ? "Regenerate plan" : "Create plan")
                 </button>
 

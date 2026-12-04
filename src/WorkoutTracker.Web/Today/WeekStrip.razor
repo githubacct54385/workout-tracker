@@ -1,0 +1,56 @@
+@using System.Globalization
+
+@* Monday to Sunday of this week: done days in lime, today outlined, coming-up
+   training days on a card (tap to preview), rest days plain. Missed days are
+   struck through. *@
+
+<ol class="week-strip" aria-label="This week">
+    @foreach (var day in Days)
+    {
+        <li>
+            @if (day.Status == WeekDayStatus.Upcoming)
+            {
+                <button type="button" class="week-day upcoming" aria-label="Preview @Label(day)"
+                        @onclick="() => OnPreview.InvokeAsync(day.Date)">
+                    <span class="letter" aria-hidden="true">@Letter(day.Date)</span>
+                    <span class="num" aria-hidden="true">@day.Date.Day</span>
+                </button>
+            }
+            else
+            {
+                <div class="week-day @day.Status.ToString().ToLowerInvariant()" role="img" aria-label="@Label(day)"
+                     aria-current="@(day.Status == WeekDayStatus.Today ? "date" : null)">
+                    <span class="letter" aria-hidden="true">@Letter(day.Date)</span>
+                    <span class="num" aria-hidden="true">@day.Date.Day</span>
+                </div>
+            }
+        </li>
+    }
+</ol>
+
+@code {
+    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
+
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<WeekDayDto> Days { get; set; }
+
+    /// <summary>Raised with the date of a coming-up day that was tapped.</summary>
+    [Parameter]
+    public EventCallback<DateOnly> OnPreview { get; set; }
+
+    private static string Letter(DateOnly date) => date.ToString("ddd", English)[..1];
+
+    /// <summary>"Friday, December 4: Lower body", "Monday, November 30: done", "Wednesday, December 2: rest".</summary>
+    private static string Label(WeekDayDto day)
+    {
+        var date = day.Date.ToString("dddd, MMMM d", English);
+        return day.Status switch
+        {
+            WeekDayStatus.Done => $"{date}: done",
+            WeekDayStatus.Missed => $"{date}: missed",
+            WeekDayStatus.Today => $"{date}: today",
+            WeekDayStatus.Rest => $"{date}: rest",
+            _ => $"{date}: {day.Name}",
+        };
+    }
+}

@@ -1,109 +1,179 @@
-@* One exercise of today's workout: its target, last time, the sets logged
-   today (each can be edited or deleted) and, at the bottom, the one-click
-   logger for the next set. Before the first set, a weight suggestion (#27)
-   asks whether to go up, or a note says to keep last time's weight when reps
-   were missed. Exercises that lift no weight (bodyweight, or only
-   a bench, rack or pull-up bar) never show or take a weight, only sets and reps. *@
+@inherits UnitsComponentBase
 
-<li class="exercise-card" data-exercise-id="@Exercise.ExerciseId">
-    <div class="exercise-head">
-        <h3>@Exercise.Name</h3>
-        <span class="equipment">@EquipmentNeeds.Label(Exercise.Equipment)</span>
-    </div>
+@* One exercise of today's workout, in one of three looks (#49):
+   - Done: one line with a lime check, "3 × 10 @ 25 lb · done" and a small
+     "+ Extra set" link. The logging controls stay hidden until that link is
+     tapped; then the sets can be edited and an extra set logged.
+   - Active (the exercise you're on): highlighted, with the sets logged so far
+     (tap one to edit or delete it), the weight suggestion (#27) or the
+     first-time quick picks, and the set logger (#20).
+   - Coming up: a compact card ("0 of 4"); tapping it makes it the active one.
+   Exercises that lift no weight (bodyweight, or only a bench, rack or pull-up
+   bar) never show or take a weight, only sets and reps. *@
 
-    <ul class="muscle-tags" aria-label="Muscles">
-        <li class="muscle-tag main">@DisplayNames.Muscle(Exercise.MainMuscle)</li>
-        @foreach (var helper in Exercise.HelperMuscles)
-        {
-            <li class="muscle-tag">@DisplayNames.Muscle(helper)</li>
-        }
-    </ul>
-
-    <p class="target">
-        <span class="exercise-dose">@Exercise.Sets × @Reps</span>
-        @if (IsBodyweight)
-        {
-            // Sets and reps only: no weight to lift.
-        }
-        else if (Exercise.WeightLb is { } pounds)
-        {
-            @(" @ ")<Weight Pounds="pounds" />
-        }
-        else
-        {
-            <span class="no-weight"> · no weight yet</span>
-        }
-    </p>
-
-    @if (Exercise.LastTime is { } last)
+<li class="exercise-card@(Exercise.IsDone ? " done" : IsActive ? " active" : "")" data-exercise-id="@Exercise.ExerciseId">
+    @if (Exercise.IsDone)
     {
-        <p class="last-time">Last: <SetList Sets="last.Sets" ShowWeights="!IsBodyweight" /></p>
-    }
+        <div class="done-row">
+            <span class="check pop" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                     stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
+            </span>
+            <div class="exercise-title">
+                <h3 class="exercise-name">@Exercise.Name</h3>
+                <p class="done-summary"><SetList Sets="Exercise.LoggedSets" ShowWeights="!IsBodyweight" /> · done</p>
+            </div>
+            <button type="button" class="link-button" aria-expanded="@(extraOpen ? "true" : "false")"
+                    aria-label="@(extraOpen ? $"Hide sets of {Exercise.Name}" : $"Extra set of {Exercise.Name}")"
+                    @onclick="() => extraOpen = !extraOpen">@(extraOpen ? "Hide" : "+ Extra set")</button>
+        </div>
 
-    @if (Exercise.LoggedSets.Count == 0 && Exercise.LastTime is { } previous)
-    {
-        if (choice is { } chosen)
+        @if (extraOpen)
         {
-            <p class="suggestion-chosen" role="status">
-                Today:
-                @if (chosen.WeightLb is { } chosenPounds)
-                {
-                    <Weight Pounds="chosenPounds" />
-                }
-                else
-                {
-                    @($"{chosen.Reps} reps per set")
-                }
-            </p>
-        }
-        else if (Exercise.Suggestion is { } suggestion)
-        {
-            <WeightSuggestionCard Suggestion="suggestion" LastSets="previous.Sets" IsBodyweight="IsBodyweight" OnChosen="Choose" />
-        }
-        else if (Exercise.MissedRepsLastTime)
-        {
-            <p class="suggestion-note">
-                Last time: <SetList Sets="previous.Sets" ShowWeights="!IsBodyweight" />.
-                @(IsBodyweight ? "Same reps today." : "Same weight today.")
-            </p>
+            <div class="extra-set-panel fade-in">
+                <LoggedSets Sets="Exercise.LoggedSets" IsBodyweight="IsBodyweight" OnChanged="OnChanged" />
+                <SetLogger Exercise="Exercise" OnLogged="OnChanged" />
+            </div>
         }
     }
-
-    @if (Exercise.LoggedSets.Count > 0)
+    else if (IsActive)
     {
-        <p class="logged-today">
-            Today: <SetList Sets="Exercise.LoggedSets" ShowWeights="!IsBodyweight" />
-            <span class="sets-done">(@Math.Min(Exercise.LoggedSets.Count, Exercise.Sets) of @Exercise.Sets sets done)</span>
+        <div class="exercise-head">
+            <h3>@Exercise.Name</h3>
+            <span class="card-progress">Set @(Exercise.LoggedSets.Count + 1) of @Exercise.Sets</span>
+        </div>
+        <p class="exercise-meta">
+            <span class="equipment">@EquipmentNeeds.Label(Exercise.Equipment)</span> · <Target Exercise="Exercise" IsBodyweight="IsBodyweight" />
         </p>
-        <ol class="logged-sets" aria-label="Sets logged today">
-            @foreach (var set in Exercise.LoggedSets)
-            {
-                <LoggedSetRow @key="set.Id" Set="set" IsBodyweight="IsBodyweight" OnChanged="OnChanged" />
-            }
-        </ol>
-    }
+        <p class="muscles">@Muscles</p>
 
-    <div class="exercise-actions">
+        @if (Exercise.LastTime is { } last && Exercise.LoggedSets.Count > 0)
+        {
+            <p class="last-time">Last time: <SetList Sets="last.Sets" ShowWeights="!IsBodyweight" /></p>
+        }
+
+        @if (Exercise.LoggedSets.Count > 0)
+        {
+            <LoggedSets Sets="Exercise.LoggedSets" IsBodyweight="IsBodyweight" OnChanged="OnChanged" />
+        }
+        else if (Exercise.LastTime is { } previous)
+        {
+            if (choice is { } chosen)
+            {
+                <p class="suggestion-chosen" role="status">
+                    Today:
+                    @if (chosen.WeightLb is { } chosenPounds)
+                    {
+                        <Weight Pounds="chosenPounds" />
+                    }
+                    else
+                    {
+                        @($"{chosen.Reps} reps per set")
+                    }
+                </p>
+            }
+            else if (Exercise.Suggestion is { } suggestion)
+            {
+                <WeightSuggestionCard Suggestion="suggestion" LastSets="previous.Sets" IsBodyweight="IsBodyweight" OnChosen="Choose" />
+            }
+            else if (Exercise.MissedRepsLastTime)
+            {
+                <p class="suggestion-note">
+                    Last time: <SetList Sets="previous.Sets" ShowWeights="!IsBodyweight" />.
+                    @(IsBodyweight ? "Same reps today." : "Same weight today.")
+                </p>
+            }
+        }
+
+        @if (IsFirstTime)
+        {
+            @FirstTimeHint()
+        }
+
         <SetLogger Exercise="Exercise" ChosenWeightLb="choice?.WeightLb" ChosenReps="choice?.Reps" OnLogged="OnChanged" />
-    </div>
+    }
+    else
+    {
+        <button type="button" class="exercise-open" aria-label="Open @Exercise.Name" @onclick="() => OnOpen.InvokeAsync()">
+            <span class="exercise-title">
+                <span class="exercise-name">@Exercise.Name</span>
+                <span class="exercise-meta">
+                    <span class="equipment">@EquipmentNeeds.Label(Exercise.Equipment)</span> · <Target Exercise="Exercise" IsBodyweight="IsBodyweight" />
+                </span>
+            </span>
+            <span class="card-progress">@Math.Min(Exercise.LoggedSets.Count, Exercise.Sets) of @Exercise.Sets</span>
+        </button>
+
+        @if (IsFirstTime)
+        {
+            @FirstTimeHint()
+        }
+    }
 </li>
 
 @code {
     [Parameter, EditorRequired]
     public required TodayExerciseDto Exercise { get; set; }
 
+    /// <summary>True for the exercise you're on: it shows the logging controls.</summary>
+    [Parameter]
+    public bool IsActive { get; set; }
+
+    /// <summary>Raised when a coming-up card is tapped (or a quick pick chosen on it), to make it the active one.</summary>
+    [Parameter]
+    public EventCallback OnOpen { get; set; }
+
     /// <summary>Raised after a set of this exercise is logged, edited or deleted.</summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
-    // What was picked on the weight suggestion; it lasts until the page is reloaded.
+    // What was picked on the weight suggestion or a quick pick; it lasts until the page is reloaded.
     private SuggestionChoice? choice;
+    private bool extraOpen;
 
     private bool IsBodyweight => !EquipmentNeeds.UsesWeight(Exercise.Equipment);
 
+    /// <summary>First time: it lifts a weight, has no weight yet and nothing logged before or today.</summary>
+    private bool IsFirstTime =>
+        !IsBodyweight && Exercise.WeightLb is null && Exercise.LastTime is null && Exercise.LoggedSets.Count == 0;
+
+    private string Muscles
+    {
+        get
+        {
+            var main = DisplayNames.Muscle(Exercise.MainMuscle);
+            return Exercise.HelperMuscles.Count == 0
+                ? $"Works {main}"
+                : $"Works {main} · helped by {string.Join(", ", Exercise.HelperMuscles.Select(DisplayNames.Muscle))}";
+        }
+    }
+
     private void Choose(SuggestionChoice picked) => choice = picked;
 
-    private string Reps => Exercise.MinReps == Exercise.MaxReps
-        ? $"{Exercise.MinReps}"
-        : $"{Exercise.MinReps}–{Exercise.MaxReps}";
+    private async Task PickAsync(decimal shown)
+    {
+        choice = new SuggestionChoice(UnitConversion.ToStoredPounds(shown, CurrentUnits.WeightUnit), null);
+        if (!IsActive)
+        {
+            await OnOpen.InvokeAsync();
+        }
+    }
+
+    private bool IsPicked(decimal shown) =>
+        choice?.WeightLb is { } pounds && UnitConversion.ToDisplayWeight(pounds, CurrentUnits.WeightUnit) == shown;
+
+    private string ChipLabel(decimal shown) =>
+        shown.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " " + UnitConversion.Label(CurrentUnits.WeightUnit);
+
+    private RenderFragment FirstTimeHint() => __builder =>
+    {
+        <p class="set-hint">First time. Pick a weight you could lift @Exercise.MaxReps times with good form.</p>
+        <div class="quick-picks" role="group" aria-label="Starting weight for @Exercise.Name">
+            @foreach (var shown in StartingWeights.QuickPicks(Exercise.Equipment, CurrentUnits.WeightUnit))
+            {
+                <button type="button" class="chip-button" aria-pressed="@(IsPicked(shown) ? "true" : "false")"
+                        @onclick="() => PickAsync(shown)">@ChipLabel(shown)</button>
+            }
+        </div>
+    };
 }

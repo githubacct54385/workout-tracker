@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using WorkoutTracker.Shared.Dtos;
@@ -20,6 +21,19 @@ public sealed class TodayClient(HttpClient http)
 
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<TodayDto>(ApiJson.Options);
+    }
+
+    /// <summary>A coming-up training day, read-only; null on a rest day.</summary>
+    public async Task<DayPreviewDto?> GetPreviewAsync(DateOnly date)
+    {
+        using var response = await http.GetAsync(string.Create(CultureInfo.InvariantCulture, $"api/today/preview/{date:yyyy-MM-dd}"));
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<DayPreviewDto>(ApiJson.Options);
     }
 
     /// <summary>

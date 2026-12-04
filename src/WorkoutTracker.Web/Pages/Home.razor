@@ -1,13 +1,17 @@
-﻿@page "/"
+@page "/"
 
-<PageTitle>Workout Tracker</PageTitle>
+<PageTitle>Today · Workout Tracker</PageTitle>
 
 <AuthorizeView>
     <Authorized>
         <TodayLoader />
     </Authorized>
     <NotAuthorized>
-        <h1>Workout Tracker</h1>
-        <p><a href="register">Sign up</a> or <a href="login">log in</a> to see your daily workout.</p>
+        <section class="empty-state">
+            <h1>Train with a plan</h1>
+            <p class="meta">A weekly plan built for your equipment, with one-tap set logging.</p>
+            <a href="register" class="button big">Sign up</a>
+            <a href="login" class="button quiet big">Log in</a>
+        </section>
     </NotAuthorized>
 </AuthorizeView>

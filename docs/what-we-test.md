@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-03, after sign-ups can be closed (they are on the staging site)._
+_Last updated: 2026-12-04, after the "Night gym" redesign of the Today page, with the finish screen and week strip (#49)._
 
 ## How the tests run
 
@@ -41,12 +41,14 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 
 **In the browser**, a shorter version runs:
 
-- Sign up, switch to kilograms and kilometers, reload the page, log out, log back in, and the choice is still there.
-- Sign up, open **Plan** from the menu, pick building muscle, Monday/Wednesday/Friday and dumbbells, and create the plan. It starts today with 4 sets of 8–12, and it's still there after a reload.
-- Sign up and the home page says there's no plan yet, with a link to create one. Create a muscle plan that trains today, go back to the home page, and it shows today's full-body workout: 5 exercise cards at 4 sets of 8–12, about 45 minutes, and "0 of 20 sets done". Bodyweight exercises (like push-ups) show only sets and reps; exercises that lift a weight say "no weight yet".
-- On an exercise with no weight yet, the log button stays off until a starting weight is typed. Type 20 lb and log a set with one click: it shows as 12 reps at 20 lb, and the page says "1 of 20 sets done". It's still logged after a reload, and after logging out and back in. Editing it to 10 reps shows the change, and deleting it brings the count back to 0.
+- Sign up, open **Settings** from the tab bar at the bottom (it shows who is signed in), switch to kilograms and kilometers, reload the page, log out, log back in, and the choice is still there.
+- Sign up, open **Plan** from the tab bar, pick building muscle, Monday/Wednesday/Friday and dumbbells, and create the plan. It starts today with 4 sets of 8–12, and it's still there after a reload.
+- Sign up and the home page says there's no plan yet, with a link to create one. Create a muscle plan that trains today, open **Today** from the tab bar, and it shows today's "Full body" workout: 5 exercise cards at 4 sets of 8–12, about 45 minutes, and "0 of 20 sets done · 0 of 5 exercises". Bodyweight exercises (like push-ups) show only sets and reps; exercises that lift a weight say "no weight yet".
+- On an exercise with no weight yet, tapping its card opens it. It says "First time. Pick a weight you could lift 12 times with good form.", and the log button stays off until there is a weight. Type 20 lb and log a set with one click: it shows as "12 × 20 lb", the card moves on to "Set 2 of 4", and the page says "1 of 20 sets done". It's still logged after a reload (and stays the exercise you're on), and after logging out (from Settings) and back in. Tapping the set to edit it to 10 reps shows the change, and tapping it again to delete it brings the count back to 0.
 
 - On a later day, an exercise done two days earlier at 4 sets of 12 at 20 lb (every rep) shows "Ready to go up?" with 22.5 lb, 25 lb, "Stay at 20 lb" and "Other…". Other… starts at 20 and refuses 0. Picking 25 lb makes it today's weight: the next set logs at 25 lb with one click, and the suggestion doesn't come back, even after a reload.
+- **Finishing an exercise and the workout:** the first exercise is the one you're on. Log its 4 sets; the last button says "Log set 4 · finishes this exercise". The card then shrinks to one line with a check, "4 × 12 … · done", its log button is gone, and the next exercise becomes the one you're on. "+ Extra set" brings a log button back for a 5th set. With every other set in place, logging the very last set of the day opens **"Workout complete"**: "Great job. All 20 sets of Full body, done." with 20 sets. "Back to today" shows all 5 exercises done ("20 of 20 sets done · 5 of 5 exercises"). Opening Today again shows the finish screen again, and its "Preview" button opens the next training day.
+- **Previewing a coming-up day from the week strip:** the strip shows Monday to Sunday with today marked. Only the coming-up training days this week can be tapped. Tapping tomorrow shows its workout, read-only (5 exercises at 4 sets of 8–12, no log buttons), and "Back to today" returns. On a Sunday the browser's clock moves to Saturday or Monday for this test, so tomorrow is in the same week.
 
 ## Accounts and signing in
 
@@ -71,12 +73,23 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 
 The home page shows what to do today, for the user's own local date.
 
-- **On a training day** it shows the day's name and main muscles (for example "Full body day: quads, chest, lats…"), how many exercises and sets there are, and a rough time.
+- **On a training day** it shows the day's name (for example "Upper body"), how many exercises and sets there are, and a rough time. The app still works out the day's main muscles (for example "Full body day: quads, chest, lats…").
 - **The rough time follows one simple rule:** each set takes about 45 seconds plus a rest that depends on the goal (3 minutes for strength, 90 seconds for muscle, 60 for general fitness, 45 for endurance), rounded up to the next 5 minutes. A muscle day of 20 sets is about 45 minutes.
 - **Each exercise is listed in order** with all the equipment it needs (for example "Dumbbell + Bench"), the main and helper muscles it works, and the target, for example 4 sets of 8–12. An exercise that lifts a weight but has no weight yet says so. Exercises that lift only your body never show a weight, not even in "last time" or today's sets. That includes ones that need only a bench, squat rack or pull-up bar, like pull-ups.
 - **"Last time"** shows the sets from the most recent earlier workout with that exercise. Deleted sets don't count.
 - **Sets already logged today** show on each exercise, each with Edit and Delete, and the page counts "7 of 20 sets done". Extra sets beyond the plan never push the count past the total.
 - **On a rest day** it says so and names the next training day and its date, even when that day belongs to a newly regenerated plan.
+- **An exercise is done when the sets logged today reach its planned sets** (extra sets still count as done). Until then it isn't.
+- **The day is complete only when every planned set of every exercise is logged.** Then the "Workout complete" stats are worked out:
+  - **sets done:** every set logged today for the day's exercises, extra sets included;
+  - **total weight lifted:** reps × weight of those sets, in pounds (shown in your unit); sets that lift only your body count 0;
+  - **minutes:** from the first set logged today to the last, rounded to the nearest minute;
+  - **personal bests:** an exercise where today's heaviest weight beats the heaviest of every earlier workout. A tie isn't a best, and an exercise never done with a weight before has nothing to beat.
+  - All of it uses only your own sets: another user lifting far more, earlier or today, changes nothing.
+- **"Up next" is the next training day after today**, within a week, with its name, exercises, sets and rough time. On a rest day it matches the "next workout" named on the page. It follows a regenerated plan that starts later.
+- **A coming-up day can be previewed, read-only:** its exercises with sets, reps and the weight from last time. Only the next 7 days can be previewed (not today or earlier); a rest day has nothing to preview, and someone without a plan never sees another user's.
+- **The week strip runs Monday to Sunday.** An earlier day you trained on is "done", an earlier training day with nothing logged is "missed", then "today", coming-up training days, and rest days. Another user's sets never mark your days done.
+- **First-time quick picks:** an exercise with no weight yet offers common weights in your unit. Dumbbells 10, 15, 20, 25 lb (5, 7.5, 10, 12.5 kg); a barbell 45, 65, 95, 135 lb (20, 30, 40, 60 kg); anything else that lifts a weight 10, 20, 30, 40 lb (5, 10, 15, 20 kg). Exercises that lift only your body get none.
 - **With no plan** it says so and links to the plan page.
 - **After regenerating a plan with a set already logged today,** today keeps the old plan's workout, and tomorrow shows the new one.
 - **Each user only sees their own workout and sets.** Someone without a plan never sees another user's, and someone with a plan never sees another user's sets for the same exercises.
