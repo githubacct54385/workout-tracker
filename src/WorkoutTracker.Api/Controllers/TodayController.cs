@@ -23,4 +23,23 @@ public sealed class TodayController(TodayService today) : ControllerBase
     [HttpGet]
     public async Task<ActionResult<TodayDto>> Get(CancellationToken cancellationToken) =>
         await today.GetAsync(cancellationToken) is { } workout ? workout : NotFound();
+
+    /// <summary>
+    /// A coming-up training day, read-only, for example GET /api/today/preview/2026-12-04.
+    /// 200 with the day; 404 on a rest day or with no plan; 400 for today, an
+    /// earlier date, or one more than a week ahead.
+    /// </summary>
+    [HttpGet("preview/{date}")]
+    public async Task<ActionResult<DayPreviewDto>> Preview(DateOnly date, CancellationToken cancellationToken)
+    {
+        var result = await today.GetPreviewAsync(date, cancellationToken);
+        if (!result.InRange)
+        {
+            return Problem(
+                title: $"Only the next {TodayService.LookAheadDays} days can be previewed.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return result.Day is { } day ? day : NotFound();
+    }
 }

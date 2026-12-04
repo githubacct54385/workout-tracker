@@ -16,6 +16,17 @@ public interface IWorkoutLogRepository
     /// <summary>The user's sets (not deleted) in their session on a date, by exercise and set number.</summary>
     Task<List<SetLog>> GetSetsOnAsync(Guid userId, DateOnly date, CancellationToken cancellationToken);
 
+    /// <summary>The dates from <paramref name="from"/> to <paramref name="to"/> on which the user has at least one set (not deleted).</summary>
+    Task<List<DateOnly>> GetDatesWithSetsAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// For each of these exercises, the heaviest weight in pounds of the user's
+    /// sets (not deleted) before a date. Exercises never done with a weight
+    /// before that date are left out.
+    /// </summary>
+    Task<Dictionary<Guid, decimal>> GetHeaviestBeforeAsync(
+        Guid userId, IReadOnlyCollection<Guid> exerciseIds, DateOnly before, CancellationToken cancellationToken);
+
     /// <summary>
     /// For each of these exercises, the sets (not deleted) from the user's most
     /// recent sessions before a date that have a set of it: at most
@@ -79,6 +90,32 @@ public sealed class WorkoutLogRepository(AppDbContext db) : IWorkoutLogRepositor
             .OrderBy(l => l.ExerciseId)
             .ThenBy(l => l.SetNumber)
             .ToListAsync(cancellationToken);
+
+    public Task<List<DateOnly>> GetDatesWithSetsAsync(
+        Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        SetsWithDate(userId)
+            .Where(x => x.Date >= from && x.Date <= to)
+            .Select(x => x.Date)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+    public async Task<Dictionary<Guid, decimal>> GetHeaviestBeforeAsync(
+        Guid userId, IReadOnlyCollection<Guid> exerciseIds, DateOnly before, CancellationToken cancellationToken)
+    {
+        if (exerciseIds.Count == 0)
+        {
+            return [];
+        }
+
+        // SQLite can't compare decimals, so the weights are compared here.
+        var weights = await SetsWithDate(userId)
+            .Where(x => x.Date < before && exerciseIds.Contains(x.Set.ExerciseId) && x.Set.WeightLb != null)
+            .Select(x => new { x.Set.ExerciseId, x.Set.WeightLb })
+            .ToListAsync(cancellationToken);
+        return weights
+            .GroupBy(w => w.ExerciseId)
+            .ToDictionary(g => g.Key, g => g.Max(w => w.WeightLb!.Value));
+    }
 
     public async Task<List<PastSets>> GetRecentAsync(
         Guid userId,

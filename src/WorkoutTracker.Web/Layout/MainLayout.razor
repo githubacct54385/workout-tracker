@@ -1,33 +1,25 @@
-﻿@inherits LayoutComponentBase
-@inject CookieAuthenticationStateProvider Auth
-@inject NavigationManager Navigation
+@inherits LayoutComponentBase
 
-<header class="app-header">
-    <a href="" class="app-name">Workout Tracker</a>
-    <nav>
-        <AuthorizeView>
-            <Authorized>
-                <span>@context.User.Identity?.Name</span>
-                <a href="plan">Plan</a>
-                <a href="settings">Settings</a>
-                <button type="button" @onclick="LogoutAsync">Log out</button>
-            </Authorized>
-            <NotAuthorized>
-                <a href="login">Log in</a>
-                <a href="register">Sign up</a>
-            </NotAuthorized>
-        </AuthorizeView>
-    </nav>
-</header>
+@* The app shell: a centered column. Signed in, a bottom tab bar (Today,
+   Plan, History, Settings) is the menu; signed out, a small brand bar. *@
 
-<main>
-    @Body
-</main>
-
-@code {
-    private async Task LogoutAsync()
-    {
-        await Auth.LogoutAsync();
-        Navigation.NavigateTo("login");
-    }
-}
+<AuthorizeView>
+    <Authorized>
+        <div class="app-shell with-tabs">
+            <main class="app-main">
+                @Body
+            </main>
+            <TabBar />
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <div class="app-shell">
+            <header class="brand-bar">
+                <a href="" class="brand"><span class="brand-mark" aria-hidden="true"></span>Workout Tracker</a>
+            </header>
+            <main class="app-main">
+                @Body
+            </main>
+        </div>
+    </NotAuthorized>
+</AuthorizeView>

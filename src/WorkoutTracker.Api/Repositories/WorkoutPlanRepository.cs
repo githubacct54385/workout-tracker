@@ -22,6 +22,9 @@ public interface IWorkoutPlanRepository
     /// <summary>The plan with no end date when it starts after a date (a regenerated plan that starts tomorrow).</summary>
     Task<WorkoutPlan?> GetStartingAfterAsync(Guid userId, DateOnly date, CancellationToken cancellationToken);
 
+    /// <summary>Plans that apply on at least one day from <paramref name="from"/> to <paramref name="to"/>, with their days and exercises.</summary>
+    Task<List<WorkoutPlan>> GetApplyingBetweenAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
     /// <summary>
     /// Plans that still apply on or after a date (no end date, or one on or
     /// after it). They are tracked, so changes are saved by <see cref="AddAsync"/>.
@@ -60,6 +63,12 @@ public sealed class WorkoutPlanRepository(AppDbContext db) : IWorkoutPlanReposit
             .Where(p => p.UserId == userId && p.EndedOn == null && p.StartsOn > date)
             .OrderByDescending(p => p.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
+
+    public Task<List<WorkoutPlan>> GetApplyingBetweenAsync(
+        Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        WithDays()
+            .Where(p => p.UserId == userId && p.StartsOn <= to && (p.EndedOn == null || p.EndedOn >= from))
+            .ToListAsync(cancellationToken);
 
     public Task<List<WorkoutPlan>> GetApplyingOnOrAfterForUpdateAsync(
         Guid userId, DateOnly date, CancellationToken cancellationToken) =>

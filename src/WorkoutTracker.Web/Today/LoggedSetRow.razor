@@ -1,45 +1,42 @@
 @inherits UnitsComponentBase
 @inject TodayClient TodayApi
 
-@* One set logged today, with buttons to edit its weight and reps or delete
-   it. Weights are shown and typed in the user's unit; an unchanged weight
+@* One set logged today, as a chip ("Set 1 · 12 × 20 lb"). Tapping it opens
+   a small form to change its weight and reps, or delete it. Weights are shown and typed in the user's unit; an unchanged weight
    keeps its exact stored pounds. Bodyweight sets have no weight. *@
 
-<li class="logged-set">
+<li class="logged-set@(editing ? " editing" : "")">
     @if (editing)
     {
-        <form class="set-logger" @onsubmit="SaveAsync">
-            <span class="set-label">Set @Set.SetNumber</span>
-            @if (!IsBodyweight)
-            {
+        <form class="set-edit" @onsubmit="SaveAsync">
+            <p class="set-edit-title">Set @Set.SetNumber</p>
+            <div class="set-fields">
+                @if (!IsBodyweight)
+                {
+                    <label class="set-field">
+                        Weight (@UnitConversion.Label(CurrentUnits.WeightUnit))
+                        <input type="number" inputmode="decimal" min="0" step="any" @bind="weight" @bind:event="oninput" />
+                    </label>
+                }
                 <label class="set-field">
-                    Weight (@UnitConversion.Label(CurrentUnits.WeightUnit))
-                    <input type="number" inputmode="decimal" min="0" step="any" @bind="weight" @bind:event="oninput" />
+                    Reps
+                    <input type="number" inputmode="numeric" min="1" max="@SetLimits.MaxReps" step="1"
+                           @bind="reps" @bind:event="oninput" />
                 </label>
-            }
-            <label class="set-field">
-                Reps
-                <input type="number" inputmode="numeric" min="1" max="@SetLimits.MaxReps" step="1"
-                       @bind="reps" @bind:event="oninput" />
-            </label>
-            <button type="submit" disabled="@(busy || !CanSave)">Save</button>
-            <button type="button" class="link-button" @onclick="Cancel">Cancel</button>
+            </div>
+            <div class="set-edit-buttons">
+                <button type="submit" disabled="@(busy || !CanSave)">Save</button>
+                <button type="button" class="link-button danger" aria-label="Delete set @Set.SetNumber" disabled="@busy" @onclick="DeleteAsync">Delete</button>
+                <button type="button" class="link-button" @onclick="Cancel">Cancel</button>
+            </div>
         </form>
     }
     else
     {
-        <span class="set-label">Set @Set.SetNumber</span>
-        <span class="set-value">
-            @($"{Set.Reps} reps")
-            @if (!IsBodyweight && Set.WeightLb is { } pounds)
-            {
-                @(" @ ")<Weight Pounds="pounds" />
-            }
-        </span>
-        <span class="set-buttons">
-            <button type="button" class="link-button" aria-label="Edit set @Set.SetNumber" @onclick="StartEdit">Edit</button>
-            <button type="button" class="link-button" aria-label="Delete set @Set.SetNumber" disabled="@busy" @onclick="DeleteAsync">Delete</button>
-        </span>
+        <button type="button" class="set-chip" aria-label="Edit set @Set.SetNumber: @Describe()" @onclick="StartEdit">
+            <span class="set-label">Set @Set.SetNumber ·</span>
+            <span class="set-value">@Describe()</span>
+        </button>
     }
 
     @if (error is not null)
@@ -64,6 +61,12 @@
     private decimal? weight;
     private int? reps;
     private string? error;
+
+    /// <summary>"12 × 20 lb", or "12 reps" with no weight.</summary>
+    private string Describe() =>
+        !IsBodyweight && Set.WeightLb is { } pounds
+            ? $"{Set.Reps} × {UnitConversion.FormatWeight(pounds, CurrentUnits.WeightUnit)}"
+            : $"{Set.Reps} reps";
 
     private bool CanSave => reps is >= 1 && (IsBodyweight || weight is > 0);
 

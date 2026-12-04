@@ -1,68 +1,129 @@
-@using System.Globalization
 @inject TodayClient TodayApi
 
-@* Today's workout for the signed-in user: a training day, a rest day, or a
-   link to create a plan when there is none. After a set is logged, edited or
-   deleted, the workout is loaded again so the counts stay right. *@
+@* Today's workout for the signed-in user (#19, restyled in #49): a training
+   day, a rest day, or a link to create a plan when there is none. It shows
+   one of three views:
+   - the workout: header, week strip, day progress and the exercise cards;
+   - "Workout complete", once every planned set is logged (and again each
+     time Today is opened afterwards), until "Back to today" is tapped;
+   - a read-only preview of a coming-up day, from the week strip or "Preview <day>".
+   After a set is logged, edited or deleted, the workout is loaded again so
+   the counts stay right. *@
 
 @if (loading)
 {
-    <p>Loading today's workout…</p>
+    <p class="meta" role="status">Loading today's workout…</p>
 }
 else if (error is not null)
 {
-    <h1>Today</h1>
-    <p role="alert">@error</p>
+    <header class="page-header">
+        <h1>Today</h1>
+    </header>
+    <p class="form-error" role="alert">@error</p>
 }
 else if (today is null)
 {
-    <h1>Today</h1>
-    <p>You don't have a plan yet.</p>
-    <p><a href="plan" class="button-link">Create your plan</a></p>
-}
-else if (today.IsRestDay)
-{
-    <section class="today rest-day" aria-labelledby="today-title">
-        <p class="today-date">@LongDate(today.Date)</p>
-        <h1 id="today-title">Rest day</h1>
-        <p>No training today. Recover well.</p>
-        @if (today.NextTrainingDay is { } next)
-        {
-            <p class="next-workout">Next workout: <strong>@next.Name</strong>, @RelativeDate(next.Date)</p>
-        }
-        <p><a href="plan">See your plan</a></p>
+    <section class="empty-state">
+        <h1>Today</h1>
+        <p class="meta">You don't have a plan yet.</p>
+        <a href="plan" class="button big">Create your plan</a>
     </section>
+}
+else if (preview is not null)
+{
+    <DayPreview @key="preview.Date" Day="preview" OnBack="ClosePreview" />
+}
+else if (today.Finish is { } finish && !showList)
+{
+    <WorkoutComplete Today="today" Finish="finish" OnPreview="() => ShowPreview(today.UpNext)" OnBack="() => showList = true" />
 }
 else
 {
     <section class="today" aria-labelledby="today-title">
-        <header class="today-header">
-            <p class="today-date">@LongDate(today.Date)</p>
-            <h1 id="today-title">@today.Summary</h1>
-            <p class="today-meta">
-                @Plural(today.ExerciseCount, "exercise") · @Plural(today.SetsTotal, "set") · about @today.EstimatedMinutes min
-            </p>
-            <div class="today-progress">
-                <progress value="@today.SetsDone" max="@today.SetsTotal" aria-hidden="true"></progress>
-                <span class="sets-progress" role="status">@today.SetsDone of @today.SetsTotal sets done</span>
-            </div>
+        <header class="page-header">
+            <p class="eyebrow">@TodayText.ShortDate(today.Date)</p>
+            <h1 id="today-title">@today.Name</h1>
+            @if (!today.IsRestDay)
+            {
+                <p class="meta today-meta">
+                    @TodayText.Plural(today.ExerciseCount, "exercise") · @TodayText.Plural(today.SetsTotal, "set") · about @today.EstimatedMinutes min
+                </p>
+            }
         </header>
 
-        <ol class="exercise-list">
-            @foreach (var exercise in today.Exercises)
-            {
-                <ExerciseCard @key="exercise.PlannedExerciseId" Exercise="exercise" OnChanged="ReloadAsync" />
-            }
-        </ol>
+        <WeekStrip Days="today.Week" OnPreview="PreviewAsync" />
+
+        @if (previewError is not null)
+        {
+            <p class="form-error" role="alert">@previewError</p>
+        }
+
+        @if (today.IsRestDay)
+        {
+            <div class="card">
+                <p>No training today. Recover well.</p>
+                @if (today.UpNext is { } next)
+                {
+                    <p class="meta next-workout">Next workout: <strong>@next.Name</strong>, @RelativeDate(next.Date)</p>
+                    <button type="button" class="button secondary" @onclick="() => ShowPreview(next)">Preview @TodayText.DayName(next.Date)</button>
+                }
+                else
+                {
+                    <p><a href="plan">See your plan</a></p>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="day-progress">
+                <div class="day-progress-count" aria-hidden="true">@today.SetsDone<span class="of">/@today.SetsTotal</span></div>
+                <div class="day-progress-detail">
+                    <p class="sets-progress" role="status">
+                        <span class="visually-hidden">@today.SetsDone of @today.SetsTotal</span> sets done · @ExercisesDone of @today.ExerciseCount exercises
+                    </p>
+                    <div class="bar" aria-hidden="true"><div class="bar-fill" style="width: @PercentDone%"></div></div>
+                </div>
+            </div>
+
+            <ol class="exercise-list">
+                @foreach (var exercise in today.Exercises)
+                {
+                    <ExerciseCard @key="exercise.PlannedExerciseId" Exercise="exercise"
+                                  IsActive="exercise.PlannedExerciseId == ActiveId"
+                                  OnOpen="() => activeId = exercise.PlannedExerciseId"
+                                  OnChanged="ReloadAsync" />
+                }
+            </ol>
+        }
     </section>
 }
 
 @code {
-    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
-
     private TodayDto? today;
     private bool loading = true;
     private string? error;
+
+    // The exercise the user tapped to work on; otherwise the first one started
+    // but not done, else the first one not done.
+    private Guid? activeId;
+
+    // After "Back to today" on the finish screen, until the page is opened again.
+    private bool showList;
+
+    private DayPreviewDto? preview;
+    private string? previewError;
+
+    private Guid? ActiveId =>
+        (today?.Exercises.FirstOrDefault(e => e.PlannedExerciseId == activeId && !e.IsDone)
+            ?? today?.Exercises.FirstOrDefault(e => !e.IsDone && e.LoggedSets.Count > 0)
+            ?? today?.Exercises.FirstOrDefault(e => !e.IsDone))?.PlannedExerciseId;
+
+    private int ExercisesDone => today?.Exercises.Count(e => e.IsDone) ?? 0;
+
+    private string PercentDone =>
+        today is { SetsTotal: > 0 } t
+            ? (100.0 * t.SetsDone / t.SetsTotal).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)
+            : "0";
 
     protected override async Task OnInitializedAsync()
     {
@@ -83,8 +144,15 @@ else
     {
         try
         {
+            var wasComplete = today?.IsComplete == true;
             today = await TodayApi.GetAsync();
             error = null;
+
+            // Logging the last planned set opens the finish screen.
+            if (today?.IsComplete == true && !wasComplete)
+            {
+                showList = false;
+            }
         }
         catch (HttpRequestException)
         {
@@ -92,13 +160,31 @@ else
         }
     }
 
-    private static string LongDate(DateOnly date) => date.ToString("dddd, MMMM d", English);
+    private async Task PreviewAsync(DateOnly date)
+    {
+        previewError = null;
+        try
+        {
+            var day = await TodayApi.GetPreviewAsync(date);
+            if (day is null)
+            {
+                previewError = "There's no workout planned that day.";
+            }
+
+            ShowPreview(day);
+        }
+        catch (HttpRequestException)
+        {
+            previewError = "Couldn't load that day. Check your connection and try again.";
+        }
+    }
+
+    private void ShowPreview(DayPreviewDto? day) => preview = day;
+
+    private void ClosePreview() => preview = null;
 
     private string RelativeDate(DateOnly date) =>
         today is not null && date == today.Date.AddDays(1)
-            ? $"tomorrow ({LongDate(date)})"
-            : LongDate(date);
-
-    private static string Plural(int count, string noun) =>
-        string.Create(English, $"{count} {noun}{(count == 1 ? "" : "s")}");
+            ? $"tomorrow ({TodayText.LongDate(date)})"
+            : TodayText.LongDate(date);
 }

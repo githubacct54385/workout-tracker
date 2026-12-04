@@ -1,0 +1,59 @@
+@using System.Globalization
+
+@* A coming-up training day, read-only: its name, size and exercises, with a
+   button back to today. *@
+
+<section class="today fade-in" aria-labelledby="preview-title">
+    <header class="page-header">
+        <p class="eyebrow">Preview · @Day.Date.ToString("dddd, MMM d", English)</p>
+        <h1 id="preview-title" tabindex="-1" @ref="heading">@Day.Name</h1>
+        <p class="meta">@TodayText.Plural(Day.ExerciseCount, "exercise") · @TodayText.Plural(Day.SetsTotal, "set") · about @Day.EstimatedMinutes min</p>
+    </header>
+
+    <ol class="preview-list" aria-label="Exercises">
+        @foreach (var exercise in Day.Exercises)
+        {
+            var lifts = EquipmentNeeds.UsesWeight(exercise.Equipment);
+            <li class="preview-item">
+                <span class="exercise-title">
+                    <span class="exercise-name">@exercise.Name</span>
+                    <span class="exercise-meta">@EquipmentNeeds.Label(exercise.Equipment)</span>
+                </span>
+                <span class="preview-dose">
+                    <span class="exercise-dose">@exercise.Sets × @Reps(exercise)</span>
+                    @if (lifts && exercise.WeightLb is { } pounds)
+                    {
+                        <br /><Weight Pounds="pounds" />
+                    }
+                </span>
+            </li>
+        }
+    </ol>
+
+    <div class="actions">
+        <button type="button" class="button big" @onclick="() => OnBack.InvokeAsync()">Back to today</button>
+    </div>
+</section>
+
+@code {
+    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
+
+    private ElementReference heading;
+
+    [Parameter, EditorRequired]
+    public required DayPreviewDto Day { get; set; }
+
+    [Parameter]
+    public EventCallback OnBack { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await heading.FocusAsync();
+        }
+    }
+
+    private static string Reps(PreviewExerciseDto exercise) =>
+        exercise.MinReps == exercise.MaxReps ? $"{exercise.MinReps}" : $"{exercise.MinReps}–{exercise.MaxReps}";
+}

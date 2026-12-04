@@ -4,32 +4,34 @@
 
 <PageTitle>Log in · Workout Tracker</PageTitle>
 
-<h1>Log in</h1>
+<header class="page-header">
+    <h1>Log in</h1>
+</header>
 
-<EditForm Model="request" OnValidSubmit="SubmitAsync" FormName="login">
+<EditForm Model="request" OnValidSubmit="SubmitAsync" FormName="login" class="form-stack">
     <DataAnnotationsValidator />
 
-    <p>
-        <label for="email">Email</label><br />
+    <div class="field">
+        <label for="email">Email</label>
         <InputText id="email" type="email" autocomplete="email" @bind-Value="request.Email" />
         <ValidationMessage For="() => request.Email" />
-    </p>
+    </div>
 
-    <p>
-        <label for="password">Password</label><br />
+    <div class="field">
+        <label for="password">Password</label>
         <InputText id="password" type="password" autocomplete="current-password" @bind-Value="request.Password" />
         <ValidationMessage For="() => request.Password" />
-    </p>
+    </div>
 
     @foreach (var error in errors)
     {
         <p class="validation-message" role="alert">@error</p>
     }
 
-    <button type="submit" disabled="@busy">Log in</button>
+    <button type="submit" class="button big" disabled="@busy">Log in</button>
 </EditForm>
 
-<p>New here? <a href="register">Sign up</a></p>
+<p class="meta">New here? <a href="register">Sign up</a></p>
 
 @code {
     private readonly LoginRequest request = new();

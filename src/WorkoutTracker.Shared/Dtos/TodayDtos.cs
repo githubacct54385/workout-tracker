@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using WorkoutTracker.Shared.Models;
 
 namespace WorkoutTracker.Shared.Dtos;
@@ -17,6 +18,10 @@ namespace WorkoutTracker.Shared.Dtos;
 /// <param name="EstimatedMinutes">A rough duration in minutes; see WorkoutDuration in the API for the rule.</param>
 /// <param name="Exercises">The day's exercises in order.</param>
 /// <param name="NextTrainingDay">On a rest day, the next day with training; otherwise null.</param>
+/// <param name="IsComplete">True on a training day when every planned set is logged.</param>
+/// <param name="Week">Monday to Sunday of this week, each marked done, missed, today, coming up or rest.</param>
+/// <param name="UpNext">The next day with training after today (within a week), read-only; null when there is none.</param>
+/// <param name="Finish">When <paramref name="IsComplete"/>, the stats for the "Workout complete" screen; otherwise null.</param>
 public sealed record TodayDto(
     DateOnly Date,
     bool IsRestDay,
@@ -27,7 +32,11 @@ public sealed record TodayDto(
     int SetsDone,
     int EstimatedMinutes,
     IReadOnlyList<TodayExerciseDto> Exercises,
-    NextTrainingDayDto? NextTrainingDay);
+    NextTrainingDayDto? NextTrainingDay,
+    bool IsComplete,
+    IReadOnlyList<WeekDayDto> Week,
+    DayPreviewDto? UpNext,
+    FinishStatsDto? Finish);
 
 /// <summary>The next day with training after a rest day.</summary>
 /// <param name="Date">Its date.</param>
@@ -59,6 +68,7 @@ public sealed record NextTrainingDayDto(DateOnly Date, string Name);
 /// Before the first set today, true when last time missed reps, so the page
 /// says "Same weight today" instead of suggesting more.
 /// </param>
+/// <param name="IsDone">True when the sets logged today reach the planned number of sets.</param>
 public sealed record TodayExerciseDto(
     Guid PlannedExerciseId,
     Guid ExerciseId,
@@ -74,7 +84,8 @@ public sealed record TodayExerciseDto(
     LastTimeDto? LastTime,
     IReadOnlyList<LoggedSetDto> LoggedSets,
     WeightSuggestionDto? Suggestion,
-    bool MissedRepsLastTime);
+    bool MissedRepsLastTime,
+    bool IsDone);
 
 /// <summary>
 /// The suggestion to go up on an exercise (#27): last time every rep was hit.
@@ -111,3 +122,80 @@ public sealed record LastTimeDto(DateOnly Date, IReadOnlyList<LoggedSetDto> Sets
 /// <param name="Reps">Reps done.</param>
 /// <param name="WeightLb">Weight in pounds; null for a bodyweight set.</param>
 public sealed record LoggedSetDto(Guid Id, int SetNumber, int Reps, decimal? WeightLb);
+
+/// <summary>How a day of this week shows on the week strip.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<WeekDayStatus>))]
+public enum WeekDayStatus
+{
+    /// <summary>An earlier training day with at least one set logged.</summary>
+    Done,
+
+    /// <summary>An earlier training day with no set logged.</summary>
+    Missed,
+
+    /// <summary>Today, training or not.</summary>
+    Today,
+
+    /// <summary>A later training day; it can be previewed.</summary>
+    Upcoming,
+
+    /// <summary>A day with no training.</summary>
+    Rest,
+}
+
+/// <summary>One day on the week strip.</summary>
+/// <param name="Date">Its date.</param>
+/// <param name="Status">Done, missed, today, coming up or rest.</param>
+/// <param name="Name">The plan day's name, for example "Lower body"; null on a rest day.</param>
+public sealed record WeekDayDto(DateOnly Date, WeekDayStatus Status, string? Name);
+
+/// <summary>
+/// A coming-up training day, read-only (GET /api/today/preview/{date}, and
+/// "up next" on today's workout).
+/// </summary>
+/// <param name="Date">Its date.</param>
+/// <param name="Name">The plan day's name, for example "Lower body".</param>
+/// <param name="ExerciseCount">How many exercises it has.</param>
+/// <param name="SetsTotal">How many sets it has in all.</param>
+/// <param name="EstimatedMinutes">A rough duration in minutes.</param>
+/// <param name="Exercises">Its exercises in order.</param>
+public sealed record DayPreviewDto(
+    DateOnly Date,
+    string Name,
+    int ExerciseCount,
+    int SetsTotal,
+    int EstimatedMinutes,
+    IReadOnlyList<PreviewExerciseDto> Exercises);
+
+/// <summary>One exercise of a previewed day.</summary>
+/// <param name="Name">The exercise's name.</param>
+/// <param name="Equipment">Every item of equipment it needs; empty for bodyweight.</param>
+/// <param name="Sets">Number of sets.</param>
+/// <param name="MinReps">The low end of the rep range.</param>
+/// <param name="MaxReps">The high end of the rep range.</param>
+/// <param name="WeightLb">The plan's weight, else the weight from the last time before that day; null when there is none.</param>
+public sealed record PreviewExerciseDto(
+    string Name,
+    IReadOnlyList<Equipment> Equipment,
+    int Sets,
+    int MinReps,
+    int MaxReps,
+    decimal? WeightLb);
+
+/// <summary>The stats on the "Workout complete" screen.</summary>
+/// <param name="SetsDone">Sets logged today for the day's exercises, extra sets included.</param>
+/// <param name="TotalWeightLb">Reps × weight of those sets, in pounds; bodyweight sets count 0.</param>
+/// <param name="Minutes">Minutes from the first set logged today to the last, rounded.</param>
+/// <param name="PersonalBests">Exercises where today's heaviest weight beats every earlier workout.</param>
+public sealed record FinishStatsDto(
+    int SetsDone,
+    decimal TotalWeightLb,
+    int Minutes,
+    IReadOnlyList<PersonalBestDto> PersonalBests);
+
+/// <summary>A new personal best: today's heaviest weight on an exercise beats every earlier workout.</summary>
+/// <param name="ExerciseId">The exercise in the library.</param>
+/// <param name="Name">The exercise's name.</param>
+/// <param name="WeightLb">Today's heaviest weight, in pounds.</param>
+/// <param name="PreviousBestLb">The heaviest weight before today, in pounds.</param>
+public sealed record PersonalBestDto(Guid ExerciseId, string Name, decimal WeightLb, decimal PreviousBestLb);

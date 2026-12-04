@@ -1,9 +1,13 @@
 @page "/settings"
 @inject DisplayUnits Units
+@inject CookieAuthenticationStateProvider Auth
+@inject NavigationManager Navigation
 
 <PageTitle>Settings · Workout Tracker</PageTitle>
 
-<h1>Settings</h1>
+<header class="page-header">
+    <h1>Settings</h1>
+</header>
 
 <AuthorizeView>
     <Authorized>
@@ -13,7 +17,7 @@
         }
         else
         {
-            <EditForm Model="form" OnValidSubmit="SaveAsync" FormName="settings" Context="editContext">
+            <EditForm Model="form" OnValidSubmit="SaveAsync" FormName="settings" Context="editContext" class="form-stack">
                 <fieldset>
                     <legend>Weight</legend>
                     <InputRadioGroup @bind-Value="form.WeightUnit" Name="weight-unit">
@@ -42,6 +46,14 @@
                 }
             </EditForm>
         }
+
+        <section class="card account" aria-label="Account">
+            <div>
+                <p class="meta">Signed in as</p>
+                <p class="account-email">@context.User.Identity?.Name</p>
+            </div>
+            <button type="button" class="button secondary" @onclick="LogoutAsync">Log out</button>
+        </section>
     </Authorized>
     <NotAuthorized>
         <p><a href="login">Log in</a> to change your settings.</p>
@@ -57,6 +69,12 @@
     {
         var units = await Units.GetAsync();
         form = new UnitsForm { WeightUnit = units.WeightUnit, DistanceUnit = units.DistanceUnit };
+    }
+
+    private async Task LogoutAsync()
+    {
+        await Auth.LogoutAsync();
+        Navigation.NavigateTo("login");
     }
 
     private async Task SaveAsync()

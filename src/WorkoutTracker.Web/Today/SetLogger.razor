@@ -9,29 +9,27 @@
    of the range; for a bodyweight exercise, the reps picked on the suggestion
    (before the first set) or the first set's reps when higher.
    Exercises that lift no weight (bodyweight, or only a bench, rack or
-   pull-up bar) have no weight field. *@
+   pull-up bar) have no weight field. The button says when the set finishes
+   the exercise. *@
 
 <form class="set-logger" @onsubmit="LogAsync">
-    @if (!IsBodyweight)
-    {
+    <div class="set-fields">
+        @if (!IsBodyweight)
+        {
+            <label class="set-field">
+                Weight (@UnitConversion.Label(CurrentUnits.WeightUnit))
+                <input type="number" inputmode="decimal" min="0" step="any" placeholder="Pick or type"
+                       @bind="weight" @bind:event="oninput" />
+            </label>
+        }
         <label class="set-field">
-            Weight (@UnitConversion.Label(CurrentUnits.WeightUnit))
-            <input type="number" inputmode="decimal" min="0" step="any" placeholder="Starting weight"
-                   @bind="weight" @bind:event="oninput" />
+            Reps
+            <input type="number" inputmode="numeric" min="1" max="@SetLimits.MaxReps" step="1"
+                   @bind="reps" @bind:event="oninput" />
         </label>
-    }
-    <label class="set-field">
-        Reps
-        <input type="number" inputmode="numeric" min="1" max="@SetLimits.MaxReps" step="1"
-               @bind="reps" @bind:event="oninput" />
-    </label>
-    <button type="submit" class="log-set" disabled="@(busy || !CanLog)">Log set @NextSetNumber</button>
+    </div>
+    <button type="submit" class="button big log-set" disabled="@(busy || !CanLog)">@ButtonText</button>
 </form>
-
-@if (!IsBodyweight && weight is null)
-{
-    <p class="set-hint">Enter a starting weight to log your first set.</p>
-}
 
 @if (error is not null)
 {
@@ -68,6 +66,11 @@
     private bool IsBodyweight => !EquipmentNeeds.UsesWeight(Exercise.Equipment);
 
     private int NextSetNumber => Exercise.LoggedSets.Count + 1;
+
+    /// <summary>"Log set 3", or "Log set 3 · finishes this exercise" on the last planned set.</summary>
+    private string ButtonText => NextSetNumber == Exercise.Sets
+        ? $"Log set {NextSetNumber} · finishes this exercise"
+        : $"Log set {NextSetNumber}";
 
     private bool CanLog => reps is >= 1 && (IsBodyweight || weight is > 0);
 
