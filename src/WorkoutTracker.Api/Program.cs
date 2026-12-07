@@ -1,3 +1,4 @@
+using WorkoutTracker.Api.Commands;
 using WorkoutTracker.Api.Data;
 using WorkoutTracker.Api.Repositories;
 using WorkoutTracker.Api.Services;
@@ -10,6 +11,7 @@ builder.Services.AddControllers()
     .AddJsonOptions(options => ApiJson.Configure(options.JsonSerializerOptions));
 builder.Services.AddAppDatabase();
 builder.Services.AddAppIdentity();
+builder.Services.AddScoped<PasswordService>();
 builder.Services.Configure<RegistrationOptions>(builder.Configuration.GetSection(RegistrationOptions.SectionName));
 
 // Everything that needs "now" asks TimeProvider, so tests can move the clock.
@@ -35,6 +37,13 @@ builder.Services.AddScoped<SetSyncService>();
 
 var app = builder.Build();
 
+// A maintenance command instead of the web server.
+if (args is [ResetPasswordCommand.Name, ..])
+{
+    return await ResetPasswordCommand.RunAsync(
+        app.Services, args, ResetPasswordCommand.ReadSecretFromConsole, Console.Out);
+}
+
 app.MigrateDatabase();
 
 // HTTPS is terminated in front of the app (Fly.io's proxy in production),
@@ -56,6 +65,7 @@ app.Map("api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html");
 
 app.Run();
+return 0;
 
 // Exposes the entry point to WebApplicationFactory in the integration tests.
 public partial class Program;

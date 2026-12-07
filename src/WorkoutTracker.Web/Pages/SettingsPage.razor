@@ -1,4 +1,5 @@
 @page "/settings"
+@using WorkoutTracker.Web.Settings
 @inject DisplayUnits Units
 @inject CookieAuthenticationStateProvider Auth
 @inject NavigationManager Navigation
@@ -54,6 +55,8 @@
             </div>
             <button type="button" class="button secondary" @onclick="LogoutAsync">Log out</button>
         </section>
+
+        <ChangePasswordForm Email="@context.User.Identity?.Name" />
     </Authorized>
     <NotAuthorized>
         <p><a href="login">Log in</a> to change your settings.</p>
