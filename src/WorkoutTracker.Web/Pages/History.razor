@@ -1,12 +1,199 @@
 @page "/history"
+@inherits WorkoutTracker.Web.Settings.UnitsComponentBase
+@using System.Globalization
+@using WorkoutTracker.Web.History
+@using WorkoutTracker.Web.Today
+@inject HistoryClient HistoryApi
+@inject TodayClient TodayApi
+@inject NavigationManager Navigation
+
+@* The streak, past workouts (newest first, tap one to see its sets) and
+   progress per exercise (#23). *@
 
 <PageTitle>History · Workout Tracker</PageTitle>
 
-<header class="page-header">
-    <h1>History</h1>
-</header>
+@if (past is not null)
+{
+    <PastDay @key="past.Date" Day="past" OnBack="() => past = null" />
+}
+else
+{
+    <header class="page-header">
+        <h1>History</h1>
+    </header>
 
-<section class="card">
-    <h2>Coming soon</h2>
-    <p class="meta">Your past workouts will show here.</p>
-</section>
+    @if (error is not null)
+    {
+        <p class="form-error" role="alert">@error</p>
+    }
+
+    @if (workouts is null)
+    {
+        @if (error is null)
+        {
+            <p class="meta" role="status">Loading your history…</p>
+        }
+    }
+    else if (workouts.Count == 0)
+    {
+        <section class="card">
+            <p>No workouts yet. They show here after you log a set.</p>
+            <a href="" class="button secondary">Go to today</a>
+        </section>
+    }
+    else
+    {
+        @if (streak > 0)
+        {
+            <p class="streak"><strong>@streak-day streak</strong></p>
+        }
+
+        <div class="view-switch" role="group" aria-label="Show">
+            <button type="button" class="chip-button" aria-pressed="@(showExercises ? "false" : "true")"
+                    @onclick="() => showExercises = false">Workouts</button>
+            <button type="button" class="chip-button" aria-pressed="@(showExercises ? "true" : "false")"
+                    @onclick="ShowExercisesAsync">Exercises</button>
+        </div>
+
+        @if (!showExercises)
+        {
+            <ol class="history-list" aria-label="Workouts">
+                @foreach (var workout in workouts)
+                {
+                    <li>
+                        <button type="button" class="history-item" @onclick="() => OpenAsync(workout.Date)">
+                            <span class="eyebrow">@workout.Date.ToString("dddd, MMM d, yyyy", English)</span>
+                            <span class="exercise-name">@workout.Name</span>
+                            <span class="meta">
+                                @TodayText.Plural(workout.Sets, "set") · @Amount(workout.TotalWeightLb) lifted · @workout.Minutes min
+                            </span>
+                            <span class="meta">@string.Join(", ", workout.Exercises)</span>
+                        </button>
+                    </li>
+                }
+            </ol>
+
+            @if (hasMore)
+            {
+                <button type="button" class="button secondary" disabled="@busy" @onclick="LoadMoreAsync">Show older workouts</button>
+            }
+        }
+        else if (exercises is not null)
+        {
+            <ol class="history-list" aria-label="Exercise progress">
+                @foreach (var exercise in exercises)
+                {
+                    var weighted = exercise.BestWeightLb is not null;
+                    <li class="history-item">
+                        <span class="exercise-name">@exercise.Name</span>
+                        <span class="meta">
+                            @if (exercise.BestWeightLb is { } best)
+                            {
+                                <text>Best @Amount(best, "0.#") · @Amount(exercise.TotalWeightLb) lifted</text>
+                            }
+                            else
+                            {
+                                @TodayText.Plural(exercise.TotalReps, "rep")
+                            }
+                            · @TodayText.Plural(exercise.Workouts, "workout")
+                            @if (exercise.AdjustedSets > 0)
+                            {
+                                <text>· @TodayText.Plural(exercise.AdjustedSets, "set") changed from the plan</text>
+                            }
+                        </span>
+                        <div class="progress-bars" role="img" aria-label="@ChartLabel(exercise)">
+                            @foreach (var point in exercise.Points)
+                            {
+                                <span style="height: @Height(exercise, point, weighted)%"></span>
+                            }
+                        </div>
+                    </li>
+                }
+            </ol>
+        }
+    }
+}
+
+@code {
+    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
+
+    private List<HistoryWorkoutDto>? workouts;
+    private IReadOnlyList<ExerciseProgressDto>? exercises;
+    private PastDayDto? past;
+    private string? error;
+    private bool hasMore;
+    private bool busy;
+    private bool showExercises;
+    private int page = 1;
+    private int streak;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await TryAsync(async () =>
+        {
+            var first = await HistoryApi.GetPageAsync(page);
+            streak = await HistoryApi.GetStreakAsync();
+            (workouts, hasMore) = ([.. first.Workouts], first.HasMore);
+        });
+    }
+
+    private Task LoadMoreAsync() => TryAsync(async () =>
+    {
+        var next = await HistoryApi.GetPageAsync(page + 1);
+        page++;
+        workouts!.AddRange(next.Workouts);
+        hasMore = next.HasMore;
+    });
+
+    private Task ShowExercisesAsync()
+    {
+        showExercises = true;
+        return TryAsync(async () => exercises ??= await HistoryApi.GetExercisesAsync());
+    }
+
+    /// <summary>Opens a day's sets. Today is not a past day yet, so it opens the Today page.</summary>
+    private Task OpenAsync(DateOnly date)
+    {
+        if (date == DateOnly.FromDateTime(DateTime.Now))
+        {
+            Navigation.NavigateTo("");
+            return Task.CompletedTask;
+        }
+
+        return TryAsync(async () => past = await TodayApi.GetPastAsync(date));
+    }
+
+    private async Task TryAsync(Func<Task> load)
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await load();
+        }
+        catch (HttpRequestException)
+        {
+            error = "Couldn't load your history. Check your connection and try again.";
+        }
+
+        busy = false;
+    }
+
+    /// <summary>A weight in the user's unit with its label: "2,810 lb".</summary>
+    private string Amount(decimal pounds, string format = "#,0") =>
+        $"{UnitConversion.ToDisplayWeight(pounds, CurrentUnits.WeightUnit).ToString(format, English)} {UnitConversion.Label(CurrentUnits.WeightUnit)}";
+
+    /// <summary>A bar's height in percent of the tallest: the day's best weight, or its reps for bodyweight.</summary>
+    private static string Height(ExerciseProgressDto exercise, ProgressPointDto point, bool weighted)
+    {
+        var tallest = weighted ? exercise.Points.Max(p => p.BestWeightLb ?? 0) : exercise.Points.Max(p => p.Reps);
+        var value = weighted ? point.BestWeightLb ?? 0 : point.Reps;
+        return (tallest > 0 ? 100 * value / tallest : 0).ToString("0", CultureInfo.InvariantCulture);
+    }
+
+    private string ChartLabel(ExerciseProgressDto exercise) =>
+        (exercise.BestWeightLb is null ? "Reps" : "Best weight") + " by workout, oldest first: "
+        + string.Join(", ", exercise.Points.Select(p =>
+            $"{p.Date.ToString("MMM d", English)} {(p.BestWeightLb is { } w ? Amount(w, "0.#") : p.Reps.ToString(English))}"));
+}

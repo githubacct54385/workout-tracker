@@ -446,6 +446,33 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
         await Expect(page.Locator(".exercise-card")).ToHaveCountAsync(5);
     }
 
+    /// <summary>
+    /// #23: with a set logged, Today shows a 1-day streak, and History lists
+    /// the workout and the exercise's progress.
+    /// </summary>
+    [Fact]
+    public async Task LogASet_ThenTheStreakAndHistoryShowIt()
+    {
+        var page = await browser.NewPageAsync();
+        var email = $"browser-{Guid.NewGuid():N}@example.test";
+        await SignUpAndCreateMusclePlanTrainingTodayAsync(page, email);
+        await TabBar(page).GetByRole(AriaRole.Link, new() { Name = "History" }).ClickAsync();
+        await Expect(page.GetByText("No workouts yet.")).ToBeVisibleAsync();
+        await TabBar(page).GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await Expect(page.Locator(".exercise-card")).ToHaveCountAsync(5);
+        await AddEarlierWorkoutAsync(email, await FirstWeightedExerciseIdAsync(page), DateOnly.FromDateTime(DateTime.Now.Date), 20m);
+
+        await page.ReloadAsync();
+        await Expect(page.Locator(".streak")).ToHaveTextAsync("1-day streak");
+        await page.Locator(".streak").ClickAsync();
+
+        var workouts = page.GetByRole(AriaRole.List, new() { Name = "Workouts" });
+        await Expect(workouts.GetByRole(AriaRole.Listitem)).ToHaveCountAsync(1);
+        await Expect(workouts).ToContainTextAsync("4 sets · 960 lb lifted");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Exercises" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.List, new() { Name = "Exercise progress" })).ToContainTextAsync("Best 20 lb · 960 lb lifted · 1 workout");
+    }
+
     private static readonly System.Globalization.CultureInfo English = System.Globalization.CultureInfo.GetCultureInfo("en-US");
 
     private static string Long(DateTime date) => date.ToString("dddd, MMMM d", English);
@@ -455,6 +482,7 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Workout complete" })).ToBeVisibleAsync();
         await Expect(page.GetByText("Great job. All 20 sets of Full body, done.")).ToBeVisibleAsync();
         await Expect(page.Locator(".stat dd").First).ToHaveTextAsync("20");
+        await Expect(page.Locator(".streak")).ToHaveTextAsync("1-day streak");
     }
 
     /// <summary>Adds sets to the user's workout today, straight into the database: a number of 12-rep sets per exercise.</summary>

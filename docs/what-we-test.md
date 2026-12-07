@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-07, after adding the look back at earlier days from the week strip, with the laptop and tablet layouts and the new logo._
+_Last updated: 2026-12-07, after adding History and the streak counter (#23)._
 
 ## How the tests run
 
@@ -47,9 +47,10 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 - On an exercise with no weight yet, tapping its card opens it. It says "First time. Pick a weight you could lift 12 times with good form.", and the log button stays off until there is a weight. Type 20 lb and log a set with one click: it shows as "12 × 20 lb", the card moves on to "Set 2 of 4", and the page says "1 of 20 sets done". It's still logged after a reload (and stays the exercise you're on), and after logging out (from Settings) and back in. Tapping the set to edit it to 10 reps shows the change, and tapping it again to delete it brings the count back to 0.
 
 - On a later day, an exercise done two days earlier at 4 sets of 12 at 20 lb (every rep) shows "Ready to go up?" with 22.5 lb, 25 lb, "Stay at 20 lb" and "Other…". Other… starts at 20 and refuses 0. Picking 25 lb makes it today's weight: the next set logs at 25 lb with one click, and the suggestion doesn't come back, even after a reload.
-- **Finishing an exercise and the workout:** the first exercise is the one you're on. Log its 4 sets; the last button says "Log set 4 · finishes this exercise". The card then shrinks to one line with a check, "4 × 12 … · done", its log button is gone, and the next exercise becomes the one you're on. "+ Extra set" brings a log button back for a 5th set. With every other set in place, logging the very last set of the day opens **"Workout complete"**: "Great job. All 20 sets of Full body, done." with 20 sets. "Back to today" shows all 5 exercises done ("20 of 20 sets done · 5 of 5 exercises"). Opening Today again shows the finish screen again, and its "Preview" button opens the next training day.
+- **Finishing an exercise and the workout:** the first exercise is the one you're on. Log its 4 sets; the last button says "Log set 4 · finishes this exercise". The card then shrinks to one line with a check, "4 × 12 … · done", its log button is gone, and the next exercise becomes the one you're on. "+ Extra set" brings a log button back for a 5th set. With every other set in place, logging the very last set of the day opens **"Workout complete"**: "Great job. All 20 sets of Full body, done." with 20 sets and a "1-day streak". "Back to today" shows all 5 exercises done ("20 of 20 sets done · 5 of 5 exercises"). Opening Today again shows the finish screen again, and its "Preview" button opens the next training day.
 - **Previewing a coming-up day from the week strip:** the strip shows Monday to Sunday with today marked. Only the coming-up training days this week can be tapped. Tapping tomorrow shows its workout, read-only (5 exercises at 4 sets of 8–12, no log buttons), and "Back to today" returns. On a Sunday the browser's clock moves to Saturday or Monday for this test, so tomorrow is in the same week.
 - **Looking back at an earlier day from the week strip:** with 4 sets logged yesterday, tapping yesterday shows them, read-only, marked "Partly done", with no log buttons; "Back to today" returns. On a Monday the browser's clock moves to Tuesday for this test, so yesterday is in the same week.
+- **The streak and History:** a new account's History says there are no workouts yet. With 4 sets logged today, Today shows a "1-day streak"; tapping it opens History, which lists the workout and, under Exercises, the best weight and total lifted.
 
 ## Accounts and signing in
 
@@ -96,6 +97,12 @@ The home page shows what to do today, for the user's own local date.
 - **After regenerating a plan with a set already logged today,** today keeps the old plan's workout, and tomorrow shows the new one.
 - **Each user only sees their own workout and sets.** Someone without a plan never sees another user's, and someone with a plan never sees another user's sets for the same exercises.
 - You must be signed in, and the page must send your local date.
+
+## Streak and history
+
+- **The streak counts days you trained.** Days off don't break it or add to it, a missed training day ends it, a workout on a day off counts, and today doesn't end it while there's still time.
+- **History lists your workouts newest first, 20 at a time,** each with sets, weight lifted and minutes, and shows your progress on each exercise.
+- **History is private:** you must be signed in, and another user's sets never appear in your list, progress or streak.
 
 ## Logging sets
 
