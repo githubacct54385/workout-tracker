@@ -522,6 +522,31 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
         await Expect(page.Locator(".exercise-card.picked, .exercise-card.dimmed")).ToHaveCountAsync(0);
     }
 
+    [Fact]
+    public async Task LogASetOffline_ItSurvivesAReload_AndSyncsAfterReconnecting()
+    {
+        var page = await browser.NewPageAsync();
+        await SignUpAndCreateMusclePlanTrainingTodayAsync(page, $"offline-{Guid.NewGuid():N}@example.test");
+        await TabBar(page).GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await Expect(page.GetByText("0 of 20 sets done")).ToBeVisibleAsync();
+
+        // The app's own files still load; only the server's data is cut off.
+        await page.RouteAsync("**/api/**", route => route.AbortAsync());
+        var card = page.Locator(".exercise-card.active");
+        await card.GetByRole(AriaRole.Button, new() { Name = "20 lb", Exact = true }).ClickAsync();
+        await card.GetByRole(AriaRole.Button, new() { Name = "Log set 1" }).ClickAsync();
+        await Expect(page.GetByText("1 set change saved on this device")).ToBeVisibleAsync();
+
+        await page.ReloadAsync();
+        await Expect(page.GetByText("1 of 20 sets done")).ToBeVisibleAsync();
+        await Expect(page.GetByText("You're offline.")).ToBeVisibleAsync();
+
+        await page.UnrouteAsync("**/api/**");
+        await page.ReloadAsync();
+        await Expect(page.GetByText("1 of 20 sets done")).ToBeVisibleAsync();
+        await Expect(page.GetByText("waiting to sync")).ToHaveCountAsync(0);
+    }
+
     private static readonly System.Globalization.CultureInfo English = System.Globalization.CultureInfo.GetCultureInfo("en-US");
 
     private static string Long(DateTime date) => date.ToString("dddd, MMMM d", English);

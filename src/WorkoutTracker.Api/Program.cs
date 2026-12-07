@@ -31,6 +31,7 @@ builder.Services.AddScoped<HistoryService>();
 builder.Services.AddScoped<ICardioRepository, CardioRepository>();
 builder.Services.AddScoped<CardioService>();
 builder.Services.AddScoped<SetLogService>();
+builder.Services.AddScoped<SetSyncService>();
 
 var app = builder.Build();
 

@@ -1628,6 +1628,17 @@ button.history-item:hover, a.history-item:hover {
     }
 }
 
+/* Offline (#25). */
+.sync-note {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    color: var(--text-soft);
+    font-size: 14px;
+    margin: 0 0 12px;
+    padding: 10px 14px;
+}
+
 /* The muscle map (#37). */
 .muscle-map {
     background: var(--surface);

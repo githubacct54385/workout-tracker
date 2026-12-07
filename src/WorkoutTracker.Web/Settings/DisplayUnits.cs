@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Components.Authorization;
 using WorkoutTracker.Shared.Dtos;
 using WorkoutTracker.Shared.Models;
+using WorkoutTracker.Web.Offline;
 
 namespace WorkoutTracker.Web.Settings;
 
@@ -16,11 +17,13 @@ public sealed class DisplayUnits : IDisposable
     public static readonly UserSettingsDto Default = new(WeightUnit.Lb, DistanceUnit.Miles);
 
     private readonly HttpClient _http;
+    private readonly DeviceStore _store;
     private readonly AuthenticationStateProvider _auth;
     private Task<UserSettingsDto>? _loading;
 
-    public DisplayUnits(HttpClient http, AuthenticationStateProvider auth)
+    public DisplayUnits(HttpClient http, AuthenticationStateProvider auth, DeviceStore store)
     {
+        _store = store;
         _http = http;
         _auth = auth;
 
@@ -58,17 +61,19 @@ public sealed class DisplayUnits : IDisposable
             using var response = await _http.GetAsync("api/settings");
             if (response.IsSuccessStatusCode)
             {
-                return await response.Content.ReadFromJsonAsync<UserSettingsDto>() ?? Default;
+                var units = await response.Content.ReadFromJsonAsync<UserSettingsDto>() ?? Default;
+                await _store.SetAsync(DeviceKeys.Units, units);
+                return units;
             }
         }
         catch (HttpRequestException)
         {
-            // Offline: fall through and show the defaults.
+            // Offline: fall through to what was last loaded.
         }
 
         // Not cached, so the next call tries again.
         _loading = null;
-        return Default;
+        return await _store.GetAsync<UserSettingsDto>(DeviceKeys.Units) ?? Default;
     }
 
     private void OnAuthenticationStateChanged(Task<AuthenticationState> state)
