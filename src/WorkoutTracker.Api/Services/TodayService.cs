@@ -43,6 +43,7 @@ public sealed class TodayService(
     IWorkoutPlanRepository plans,
     IExerciseRepository exercises,
     IWorkoutLogRepository workoutLog,
+    ICardioRepository cardio,
     IUserSettingsRepository settings,
     ICurrentUser currentUser,
     IUserClock clock)
@@ -52,6 +53,9 @@ public sealed class TodayService(
 
     /// <summary>The name of an earlier day with sets logged but no training planned.</summary>
     public const string UnplannedWorkoutName = "Workout";
+
+    /// <summary>The name of an earlier day with cardio but no sets.</summary>
+    public const string CardioName = "Cardio";
 
     /// <summary>How many days ahead a rest day looks for the next training day.</summary>
     public const int LookAheadDays = 7;
@@ -140,6 +144,11 @@ public sealed class TodayService(
         var sets = await workoutLog.GetSetsOnAsync(userId, date, cancellationToken);
         if (sets.Count == 0)
         {
+            if ((await cardio.GetBetweenAsync(userId, date, date, cancellationToken)).Count > 0)
+            {
+                return new PastDayResult(true, new PastDayDto(date, WeekDayStatus.Done, CardioName, setsPlanned, [], null));
+            }
+
             return new PastDayResult(true, new PastDayDto(
                 date,
                 planned is null ? WeekDayStatus.Rest : WeekDayStatus.Missed,
@@ -185,6 +194,11 @@ public sealed class TodayService(
         var withSets = weekStart < today
             ? (await workoutLog.GetDatesWithSetsAsync(userId, weekStart, today.AddDays(-1), cancellationToken)).ToHashSet()
             : [];
+        if (weekStart < today)
+        {
+            withSets.UnionWith((await cardio.GetBetweenAsync(userId, weekStart, today.AddDays(-1), cancellationToken)).Select(c => c.Date));
+        }
+
         return
         [
             .. Enumerable.Range(0, 7).Select(offset =>

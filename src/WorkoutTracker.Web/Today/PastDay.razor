@@ -70,7 +70,7 @@
                 }
             </ol>
         }
-        else
+        else if (Day.Status != WeekDayStatus.Done)
         {
             <div class="card">
                 <p>@(Day.Status == WeekDayStatus.Missed
@@ -78,6 +78,8 @@
                     : "A rest day. Nothing was logged.")</p>
             </div>
         }
+
+        <CardioSection Date="Day.Date" />
 
         <div class="actions">
             <button type="button" class="button big" @onclick="() => OnBack.InvokeAsync()">@(Week is null ? "Back to history" : "Back to today")</button>
@@ -113,6 +115,7 @@
 
     private string BadgeText => Day.Status switch
     {
+        WeekDayStatus.Done when Day.Stats is null => "Cardio done",
         WeekDayStatus.Done => AllDone ? "Workout complete" : "Partly done",
         WeekDayStatus.Missed => "Missed",
         _ => "Rest day",

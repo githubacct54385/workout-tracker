@@ -10,20 +10,22 @@ public sealed record StreakDto(int Days);
 /// <param name="Workouts">The workouts on this page.</param>
 public sealed record HistoryPageDto(int Page, bool HasMore, IReadOnlyList<HistoryWorkoutDto> Workouts);
 
-/// <summary>One day with at least one set logged.</summary>
+/// <summary>One day with a set or cardio logged.</summary>
 /// <param name="Date">Its date.</param>
 /// <param name="Name">The plan day's name, or "Workout" for sets logged on a day with no training planned.</param>
 /// <param name="Sets">Sets logged.</param>
 /// <param name="TotalWeightLb">Reps × weight of those sets, in pounds; bodyweight sets count 0.</param>
 /// <param name="Minutes">Minutes from the first set to the last.</param>
 /// <param name="Exercises">The names of the exercises done, in the order they were started.</param>
+/// <param name="Cardio">The day's cardio entries.</param>
 public sealed record HistoryWorkoutDto(
     DateOnly Date,
     string Name,
     int Sets,
     decimal TotalWeightLb,
     int Minutes,
-    IReadOnlyList<string> Exercises);
+    IReadOnlyList<string> Exercises,
+    IReadOnlyList<CardioEntryDto> Cardio);
 
 /// <summary>Progress on one exercise (GET /api/history/exercises), most recently done first.</summary>
 /// <param name="ExerciseId">The exercise in the library.</param>

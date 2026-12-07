@@ -1,0 +1,156 @@
+@inherits UnitsComponentBase
+@using System.Globalization
+@inject CardioClient CardioApi
+
+@* One day's cardio (#22): the entries, each with edit and delete, and a form
+   to add one. The form's date lets a walk on another day be logged too. *@
+
+<section class="cardio" aria-labelledby="cardio-title">
+    <h2 id="cardio-title">Cardio</h2>
+
+    @if (error is not null)
+    {
+        <p class="form-error" role="alert">@error</p>
+    }
+
+    @if (entries.Count > 0)
+    {
+        <ul class="cardio-list" aria-label="Cardio entries">
+            @foreach (var entry in entries)
+            {
+                var text = CardioText.Describe(entry, CurrentUnits.DistanceUnit);
+                <li class="cardio-entry">
+                    <span>@text</span>
+                    <span class="cardio-actions">
+                        <button type="button" class="link-button" aria-label="Edit @text" @onclick="() => Open(entry)">Edit</button>
+                        <button type="button" class="link-button danger" aria-label="Delete @text" disabled="@busy" @onclick="() => DeleteAsync(entry)">Delete</button>
+                    </span>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (open)
+    {
+        <form class="card form-stack" @onsubmit="SaveAsync">
+            <label class="field">
+                Activity
+                <select @bind="type">
+                    @foreach (var option in Enum.GetValues<CardioType>())
+                    {
+                        <option value="@option">@option</option>
+                    }
+                </select>
+            </label>
+            <label class="field">
+                Minutes
+                <input type="number" inputmode="numeric" min="1" max="@CardioLimits.MaxMinutes" step="1" required @bind="minutes" />
+            </label>
+            <label class="field">
+                Distance (@UnitConversion.Label(CurrentUnits.DistanceUnit), optional)
+                <input type="number" inputmode="decimal" min="0" step="any" @bind="distance" />
+            </label>
+            <label class="field">
+                Date
+                <input type="date" required max="@DateOnly.FromDateTime(DateTime.Now).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @bind="date" />
+            </label>
+            <button type="submit" class="button big" disabled="@busy">Save cardio</button>
+            <button type="button" class="button quiet" @onclick="() => open = false">Cancel</button>
+        </form>
+    }
+    else
+    {
+        <button type="button" class="button secondary" @onclick="() => Open(null)">Add cardio</button>
+    }
+</section>
+
+@code {
+    private List<CardioEntryDto> entries = [];
+    private CardioEntryDto? editing;
+    private Guid newId;
+    private bool open;
+    private bool busy;
+    private string? error;
+    private CardioType type;
+    private int? minutes;
+    private decimal? distance;
+    private DateOnly date;
+
+    [Parameter, EditorRequired]
+    public DateOnly Date { get; set; }
+
+    /// <summary>Raised after an entry is added, changed or deleted.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            entries = await CardioApi.GetOnAsync(Date);
+        }
+        catch (HttpRequestException)
+        {
+            error = "Couldn't load your cardio.";
+        }
+    }
+
+    private void Open(CardioEntryDto? entry)
+    {
+        (editing, open, error) = (entry, true, null);
+        newId = Guid.NewGuid();
+        type = entry?.Type ?? CardioType.Running;
+        minutes = entry?.DurationMinutes;
+        distance = entry?.DistanceMiles is { } miles ? UnitConversion.ToDisplayDistance(miles, CurrentUnits.DistanceUnit) : null;
+        date = entry?.Date ?? Date;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (minutes is not { } duration)
+        {
+            error = "Enter how many minutes.";
+            return;
+        }
+
+        // An unchanged distance keeps its exact stored miles.
+        decimal? miles = distance is not { } shown ? null
+            : editing?.DistanceMiles is { } original
+                ? UnitConversion.ToStoredMiles(shown, CurrentUnits.DistanceUnit, original)
+                : UnitConversion.ToStoredMiles(shown, CurrentUnits.DistanceUnit);
+
+        busy = true;
+        error = await CardioApi.SaveAsync(new CardioRequest(editing?.Id ?? newId, date, type, duration, miles), editing is null);
+        if (error is null)
+        {
+            open = false;
+            await ChangedAsync();
+        }
+
+        busy = false;
+    }
+
+    private async Task DeleteAsync(CardioEntryDto entry)
+    {
+        busy = true;
+        error = await CardioApi.DeleteAsync(entry.Id);
+        if (error is null)
+        {
+            await ChangedAsync();
+        }
+
+        busy = false;
+    }
+
+    private async Task ChangedAsync()
+    {
+        await LoadAsync();
+        await OnChanged.InvokeAsync();
+    }
+}

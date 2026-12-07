@@ -28,6 +28,8 @@ builder.Services.AddSingleton<PlanGenerator>();
 builder.Services.AddScoped<PlanService>();
 builder.Services.AddScoped<TodayService>();
 builder.Services.AddScoped<HistoryService>();
+builder.Services.AddScoped<ICardioRepository, CardioRepository>();
+builder.Services.AddScoped<CardioService>();
 builder.Services.AddScoped<SetLogService>();
 
 var app = builder.Build();
