@@ -85,6 +85,31 @@ public sealed class AuthController(
             : new CurrentUserResponse(user.Id, user.Email!);
     }
 
+    /// <summary>Changes the signed-in user's own password.</summary>
+    [Authorize]
+    [HttpPost("password")]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, [FromServices] PasswordService passwords)
+    {
+        var user = await userManager.FindByIdAsync(currentUser.Id.ToString());
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await passwords.ChangeAsync(user, request.CurrentPassword, request.NewPassword);
+        if (result.Succeeded)
+        {
+            return NoContent();
+        }
+
+        foreach (var error in result.Errors)
+        {
+            ModelState.AddModelError(error.Code, error.Description);
+        }
+
+        return ValidationProblem(ModelState);
+    }
+
     private UnauthorizedObjectResult InvalidLogin() =>
         Unauthorized(new ProblemDetails
         {

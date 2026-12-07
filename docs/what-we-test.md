@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-07, after adding offline logging (#25)._
+_Last updated: 2026-12-07, after adding password change and reset._
 
 ## How the tests run
 
@@ -65,6 +65,8 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 - Passwords must be at least 10 characters. No mix of numbers or symbols is required.
 - Passwords are stored only in a scrambled (hashed) form, and never appear in the app's logs.
 - Logging out really signs you out.
+- **Changing your password** (in Settings): you need your current one. Afterwards only the new one works, and you stay signed in on that device. A wrong current password or a too-short new one changes nothing, and 5 wrong tries lock the account. In the browser, two new passwords that don't match are caught.
+- **Resetting a forgotten password:** whoever runs the server can set a new one with a command. It unlocks the account, signs out every device (within 30 minutes), never prints the password and leaves other accounts alone. A mismatch, a too-short password or an unknown email changes nothing.
 - The sign-in cookie can't be read by page scripts, is only sent over secure connections, isn't sent from other websites, and keeps you signed in for 30 days.
 
 ## Keeping each user's data private

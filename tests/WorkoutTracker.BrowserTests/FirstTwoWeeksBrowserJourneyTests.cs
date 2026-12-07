@@ -53,6 +53,18 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
         await page.GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
         await Expect(page.Locator(".account-email")).ToHaveTextAsync(email);
         await ExpectKgAndKmAsync(page);
+
+        // Change the password: mismatched entries are caught, then it saves.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Change password" }).ClickAsync();
+        await page.GetByLabel("Current password").FillAsync(Password);
+        await page.GetByLabel("New password", new() { Exact = true }).FillAsync("staple lantern river");
+        await page.GetByLabel("New password again").FillAsync("staple lantern rivet");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save new password" }).ClickAsync();
+        await Expect(page.GetByText("The new passwords don't match.")).ToBeVisibleAsync();
+
+        await page.GetByLabel("New password again").FillAsync("staple lantern river");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save new password" }).ClickAsync();
+        await Expect(page.GetByText("Password changed.")).ToBeVisibleAsync();
     }
 
     /// <summary>

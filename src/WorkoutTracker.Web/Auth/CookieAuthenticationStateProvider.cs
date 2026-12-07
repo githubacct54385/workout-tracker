@@ -122,6 +122,27 @@ public sealed class CookieAuthenticationStateProvider(HttpClient http, DeviceSto
             : AuthResult.Failed("Log-in failed. Please try again.");
     }
 
+    public async Task<AuthResult> ChangePasswordAsync(ChangePasswordRequest request)
+    {
+        try
+        {
+            using var response = await http.PostAsJsonAsync("api/auth/password", request);
+            if (response.IsSuccessStatusCode)
+            {
+                return AuthResult.Success;
+            }
+
+            var errors = (await ReadProblemAsync(response))?.Errors?.SelectMany(e => e.Value).ToArray();
+            return errors is { Length: > 0 }
+                ? AuthResult.Failed(errors)
+                : AuthResult.Failed("Couldn't change your password. Please try again.");
+        }
+        catch (HttpRequestException)
+        {
+            return AuthResult.Failed("You're offline. Connect to change your password.");
+        }
+    }
+
     public async Task LogoutAsync()
     {
         using var response = await http.PostAsync("api/auth/logout", content: null);

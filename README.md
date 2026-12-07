@@ -78,6 +78,18 @@ The staging site runs on [Fly.io](https://fly.io). The one-time setup (account, 
 
 The site is https://workout-tracker-staging.fly.dev, in the `lax` (Los Angeles) region, configured in `deploy/fly.toml`. Every merge to `master` deploys there automatically once CI passes (`.github/workflows/deploy-staging.yml`). To deploy by hand, open **Actions** → **Deploy to staging** → **Run workflow**.
 
+### Reset a forgotten password
+
+Whoever runs the server can set a new password for an account. The command asks for it twice and doesn't show what you type. It also lifts a lockout and signs out every device.
+
+On the Fly.io staging site, open the site first so the machine is running, then:
+
+```bash
+fly ssh console --app workout-tracker-staging --user app --pty -C "dotnet /app/WorkoutTracker.Api.dll reset-password you@example.com"
+```
+
+Anywhere else, run `dotnet WorkoutTracker.Api.dll reset-password you@example.com` with the same `ConnectionStrings__Default` the app uses.
+
 ### Build and test without Docker
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).

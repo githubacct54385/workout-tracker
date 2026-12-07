@@ -34,6 +34,18 @@ public sealed class LoginRequest
     public string Password { get; set; } = string.Empty;
 }
 
+public sealed class ChangePasswordRequest
+{
+    [Required(ErrorMessage = "Enter your current password.")]
+    [MaxLength(PasswordRules.MaximumLength)]
+    public string CurrentPassword { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Enter a new password.")]
+    [StringLength(PasswordRules.MaximumLength, MinimumLength = PasswordRules.MinimumLength,
+        ErrorMessage = "The password must be between {2} and {1} characters.")]
+    public string NewPassword { get; set; } = string.Empty;
+}
+
 /// <summary>The signed-in user, returned by GET /api/auth/me.</summary>
 public sealed record CurrentUserResponse(Guid Id, string Email);
 
