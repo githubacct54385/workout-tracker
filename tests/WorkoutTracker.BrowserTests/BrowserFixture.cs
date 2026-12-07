@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using WorkoutTracker.Api.Data;
@@ -49,6 +50,15 @@ public sealed class BrowserFixture : IAsyncLifetime, IDisposable
         ArgumentNullException.ThrowIfNull(change);
         using var scope = _app.Services.CreateScope();
         await change(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+
+    /// <summary>The token an emailed reset link would carry.</summary>
+    public async Task<string> CreateResetTokenAsync(string email)
+    {
+        using var scope = _app.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
+        var user = await users.FindByEmailAsync(email);
+        return await users.GeneratePasswordResetTokenAsync(user!);
     }
 
     public async Task DisposeAsync()

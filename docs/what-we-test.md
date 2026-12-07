@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-07, after adding password change and reset._
+_Last updated: 2026-12-07, after adding "forgot password" by email._
 
 ## How the tests run
 
@@ -52,6 +52,7 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 - **Looking back at an earlier day from the week strip:** with 4 sets logged yesterday, tapping yesterday shows them, read-only, marked "Partly done", with no log buttons; "Back to today" returns. On a Monday the browser's clock moves to Tuesday for this test, so yesterday is in the same week.
 - **The streak and History:** a new account's History says there are no workouts yet. With 4 sets logged today, Today shows a "1-day streak"; tapping it opens History, which lists the workout and, under Exercises, the best weight and total lifted.
 - **Muscle map:** a training day shows the map marked "Planned". Choosing a main-focus muscle with the keyboard names it and highlights the exercises that work it, and "Clear" undoes that.
+- **Reset link:** open one in a signed-out browser, choose a new password and log in with it.
 - **Offline:** with the server cut off, log a set; it shows as waiting to sync and is still there after a reload. Reconnect and it syncs.
 - **Cardio:** add a 30-minute run on Today, see the streak start, change it to 35 minutes, find it in History, then delete it and see the streak go away.
 
@@ -66,6 +67,7 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 - Passwords are stored only in a scrambled (hashed) form, and never appear in the app's logs.
 - Logging out really signs you out.
 - **Changing your password** (in Settings): you need your current one. Afterwards only the new one works, and you stay signed in on that device. A wrong current password or a too-short new one changes nothing, and 5 wrong tries lock the account. In the browser, two new passwords that don't match are caught.
+- **Forgot password by email:** the emailed link sets a new password once, unlocks the account and signs out other devices. A used, expired, altered or someone else's link changes nothing. Asking about an unknown email gets the same answer and sends nothing, and one account gets at most one email every 2 minutes. Without a mail server set up, the feature is off. The tests use a stand-in for the mail server, so real delivery is not tested.
 - **Resetting a forgotten password:** whoever runs the server can set a new one with a command. It unlocks the account, signs out every device (within 30 minutes), never prints the password and leaves other accounts alone. A mismatch, a too-short password or an unknown email changes nothing.
 - The sign-in cookie can't be read by page scripts, is only sent over secure connections, isn't sent from other websites, and keeps you signed in for 30 days.
 

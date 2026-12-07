@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using WorkoutTracker.Api.Email;
 using WorkoutTracker.Api.Services;
 using WorkoutTracker.Shared.Dtos;
 
@@ -105,6 +106,47 @@ public sealed class AuthController(
         foreach (var error in result.Errors)
         {
             ModelState.AddModelError(error.Code, error.Description);
+        }
+
+        return ValidationProblem(ModelState);
+    }
+
+    /// <summary>Whether "forgot password" works here (it needs a mail server).</summary>
+    [HttpGet("forgot-password")]
+    public ForgotPasswordStatusResponse ForgotPasswordStatus([FromServices] IOptions<EmailOptions> email) =>
+        new(email.Value.IsConfigured);
+
+    /// <summary>Emails a reset link. The answer is the same whether or not the account exists.</summary>
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(
+        ForgotPasswordRequest request,
+        [FromServices] IOptions<EmailOptions> email,
+        [FromServices] PasswordResetService resets)
+    {
+        if (!email.Value.IsConfigured)
+        {
+            return NotFound();
+        }
+
+        await resets.RequestAsync(request.Email);
+        return Accepted();
+    }
+
+    /// <summary>Sets a new password using the token from an emailed link.</summary>
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, [FromServices] PasswordResetService resets)
+    {
+        var result = await resets.ResetAsync(request.Email, request.Token, request.NewPassword);
+        if (result.Succeeded)
+        {
+            return NoContent();
+        }
+
+        foreach (var error in result.Errors)
+        {
+            ModelState.AddModelError(
+                error.Code,
+                error.Code == "InvalidToken" ? "This reset link has expired or was already used." : error.Description);
         }
 
         return ValidationProblem(ModelState);
