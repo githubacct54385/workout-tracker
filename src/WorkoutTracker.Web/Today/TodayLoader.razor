@@ -101,6 +101,24 @@ else
                     </section>
                 }
             }
+
+            @if (today.IsRestDay)
+            {
+                @if (today.RecentWork.Count > 0)
+                {
+                    <MuscleMap Title="Worked lately" Note="Last 3 days" Work="RecentWork" @bind-Selection="selection" />
+                    <ul class="recent-days">
+                        @foreach (var day in today.RecentWork.GroupBy(w => w.Date))
+                        {
+                            <li><strong>@TodayText.DayName(day.Key):</strong> @string.Join(", ", day.Select(w => w.Name))</li>
+                        }
+                    </ul>
+                }
+            }
+            else
+            {
+                <MuscleMap Title="Muscles today" Note="@(Started ? "Done so far" : "Planned")" Work="TodayWork" @bind-Selection="selection" />
+            }
         </div>
 
         <div class="today-body">
@@ -125,8 +143,10 @@ else
                     @foreach (var exercise in today.Exercises)
                     {
                         <ExerciseCard @key="exercise.PlannedExerciseId" Exercise="exercise"
+                                      Highlight="@selection.Css(exercise.Name, exercise.MainMuscle, exercise.HelperMuscles)"
+                                      OnShowMuscles="() => selection = selection.Tap(exercise.Name)"
                                       IsActive="exercise.PlannedExerciseId == ActiveId"
-                                      OnOpen="() => activeId = exercise.PlannedExerciseId"
+                                      OnOpen="() => Open(exercise)"
                                       OnChanged="ReloadAsync" />
                     }
                 </ol>
@@ -158,6 +178,25 @@ else
         (today?.Exercises.FirstOrDefault(e => e.PlannedExerciseId == activeId && !e.IsDone)
             ?? today?.Exercises.FirstOrDefault(e => !e.IsDone && e.LoggedSets.Count > 0)
             ?? today?.Exercises.FirstOrDefault(e => !e.IsDone))?.PlannedExerciseId;
+
+    // What's tapped on the muscle map or the list.
+    private MuscleSelection selection = MuscleSelection.None;
+
+    private bool Started => today?.Exercises.Any(e => e.LoggedSets.Count > 0) == true;
+
+    /// <summary>The planned sets, or once a set is logged, what has been done.</summary>
+    private IReadOnlyList<MuscleWork> TodayWork =>
+        [.. (today?.Exercises ?? []).Select(e => new MuscleWork(e.Name, e.MainMuscle, e.HelperMuscles, Started ? e.LoggedSets.Count : e.Sets))];
+
+    private IReadOnlyList<MuscleWork> RecentWork =>
+        [.. (today?.RecentWork ?? []).Select(w => new MuscleWork(w.Name, w.MainMuscle, w.HelperMuscles, w.Sets))];
+
+    /// <summary>Opening a coming-up exercise also outlines its muscles.</summary>
+    private void Open(TodayExerciseDto exercise)
+    {
+        activeId = exercise.PlannedExerciseId;
+        selection = new MuscleSelection(null, exercise.Name);
+    }
 
     private int ExercisesDone => today?.Exercises.Count(e => e.IsDone) ?? 0;
 

@@ -22,6 +22,7 @@
     {
         <div class="today-side">
             <WeekStrip Days="Week" Selected="Day.Date" OnPreview="OnPreview" OnLookBack="OnLookBack" OnToday="OnBack" />
+            @Map()
         </div>
     }
 
@@ -35,13 +36,18 @@
                 <div class="stat"><dt>@(stats.PersonalBests.Count == 1 ? "personal best" : "personal bests")</dt><dd>@stats.PersonalBests.Count</dd></div>
             </dl>
 
+            @if (Week is null)
+            {
+                @Map()
+            }
+
             <ol class="past-list" aria-label="Exercises">
                 @foreach (var exercise in Day.Exercises)
                 {
                     var lifts = EquipmentNeeds.UsesWeight(exercise.Equipment);
-                    <li class="past-exercise">
+                    <li class="past-exercise@(selection.Css(exercise.Name, exercise.MainMuscle, exercise.HelperMuscles))">
                         <div class="exercise-head">
-                            <h2 class="exercise-name">@exercise.Name</h2>
+                            <h2 class="exercise-name"><button type="button" class="name-button" @onclick="() => selection = selection.Tap(exercise.Name)">@exercise.Name</button></h2>
                             @if (exercise.IsPersonalBest)
                             {
                                 <span class="best-tag">Heaviest yet</span>
@@ -91,6 +97,16 @@
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
 
     private ElementReference heading;
+    private MuscleSelection selection = MuscleSelection.None;
+
+    private RenderFragment Map() => __builder =>
+    {
+        if (Day.Exercises.Count > 0)
+        {
+            <MuscleMap Title="Muscles worked" Note="Done" @bind-Selection="selection"
+                       Work="@([.. Day.Exercises.Select(e => new MuscleWork(e.Name, e.MainMuscle, e.HelperMuscles, e.Sets.Count))])" />
+        }
+    };
 
     [Parameter, EditorRequired]
     public required PastDayDto Day { get; set; }

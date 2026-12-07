@@ -22,6 +22,7 @@ namespace WorkoutTracker.Shared.Dtos;
 /// <param name="Week">Monday to Sunday of this week, each marked done, missed, today, coming up or rest.</param>
 /// <param name="UpNext">The next day with training after today (within a week), read-only; null when there is none.</param>
 /// <param name="Finish">When <paramref name="IsComplete"/>, the stats for the "Workout complete" screen; otherwise null.</param>
+/// <param name="RecentWork">On a rest day, what was logged in the last few days, for the muscle map; otherwise empty.</param>
 public sealed record TodayDto(
     DateOnly Date,
     bool IsRestDay,
@@ -36,7 +37,17 @@ public sealed record TodayDto(
     bool IsComplete,
     IReadOnlyList<WeekDayDto> Week,
     DayPreviewDto? UpNext,
-    FinishStatsDto? Finish);
+    FinishStatsDto? Finish,
+    IReadOnlyList<RecentWorkDto> RecentWork);
+
+/// <summary>One exercise done on a recent day.</summary>
+/// <param name="Date">The day.</param>
+/// <param name="Name">The exercise's name.</param>
+/// <param name="MainMuscle">Its main muscle.</param>
+/// <param name="HelperMuscles">Muscles that help.</param>
+/// <param name="Sets">Sets logged that day.</param>
+public sealed record RecentWorkDto(
+    DateOnly Date, string Name, MuscleGroup MainMuscle, IReadOnlyList<MuscleGroup> HelperMuscles, int Sets);
 
 /// <summary>The next day with training after a rest day.</summary>
 /// <param name="Date">Its date.</param>
@@ -174,13 +185,17 @@ public sealed record DayPreviewDto(
 /// <param name="MinReps">The low end of the rep range.</param>
 /// <param name="MaxReps">The high end of the rep range.</param>
 /// <param name="WeightLb">The plan's weight, else the weight from the last time before that day; null when there is none.</param>
+/// <param name="MainMuscle">The main muscle group it trains.</param>
+/// <param name="HelperMuscles">Other muscle groups that help.</param>
 public sealed record PreviewExerciseDto(
     string Name,
     IReadOnlyList<Equipment> Equipment,
     int Sets,
     int MinReps,
     int MaxReps,
-    decimal? WeightLb);
+    decimal? WeightLb,
+    MuscleGroup MainMuscle,
+    IReadOnlyList<MuscleGroup> HelperMuscles);
 
 /// <summary>The stats on the "Workout complete" screen.</summary>
 /// <param name="SetsDone">Sets logged today for the day's exercises, extra sets included.</param>
@@ -224,9 +239,13 @@ public sealed record PastDayDto(
 /// <param name="Equipment">Every item of equipment it needs; empty for bodyweight.</param>
 /// <param name="Sets">The sets logged, by set number.</param>
 /// <param name="IsPersonalBest">True when that day's heaviest weight beat every workout before it.</param>
+/// <param name="MainMuscle">The main muscle group it trains.</param>
+/// <param name="HelperMuscles">Other muscle groups that help.</param>
 public sealed record PastExerciseDto(
     Guid ExerciseId,
     string Name,
     IReadOnlyList<Equipment> Equipment,
     IReadOnlyList<LoggedSetDto> Sets,
-    bool IsPersonalBest);
+    bool IsPersonalBest,
+    MuscleGroup MainMuscle,
+    IReadOnlyList<MuscleGroup> HelperMuscles);

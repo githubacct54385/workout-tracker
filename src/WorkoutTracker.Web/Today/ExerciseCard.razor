@@ -11,7 +11,7 @@
    Exercises that lift no weight (bodyweight, or only a bench, rack or pull-up
    bar) never show or take a weight, only sets and reps. *@
 
-<li class="exercise-card@(Exercise.IsDone ? " done" : IsActive ? " active" : "")" data-exercise-id="@Exercise.ExerciseId">
+<li class="@("exercise-card" + (Exercise.IsDone ? " done" : IsActive ? " active" : "") + Highlight)" data-exercise-id="@Exercise.ExerciseId">
     @if (Exercise.IsDone)
     {
         <div class="done-row">
@@ -20,7 +20,7 @@
                      stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
             </span>
             <div class="exercise-title">
-                <h3 class="exercise-name">@Exercise.Name</h3>
+                <h3 class="exercise-name"><button type="button" class="name-button" @onclick="() => OnShowMuscles.InvokeAsync()">@Exercise.Name</button></h3>
                 <p class="done-summary"><SetList Sets="Exercise.LoggedSets" ShowWeights="!IsBodyweight" /> · done</p>
             </div>
             <button type="button" class="link-button" aria-expanded="@(extraOpen ? "true" : "false")"
@@ -39,7 +39,7 @@
     else if (IsActive)
     {
         <div class="exercise-head">
-            <h3>@Exercise.Name</h3>
+            <h3><button type="button" class="name-button" @onclick="() => OnShowMuscles.InvokeAsync()">@Exercise.Name</button></h3>
             <span class="card-progress">Set @(Exercise.LoggedSets.Count + 1) of @Exercise.Sets</span>
         </div>
         <p class="exercise-meta">
@@ -122,6 +122,14 @@
     /// <summary>Raised when a coming-up card is tapped (or a quick pick chosen on it), to make it the active one.</summary>
     [Parameter]
     public EventCallback OnOpen { get; set; }
+
+    /// <summary>"picked" or "dimmed", from the muscle map's selection.</summary>
+    [Parameter]
+    public string Highlight { get; set; } = "";
+
+    /// <summary>Raised when the name is tapped, to outline its muscles on the map.</summary>
+    [Parameter]
+    public EventCallback OnShowMuscles { get; set; }
 
     /// <summary>Raised after a set of this exercise is logged, edited or deleted.</summary>
     [Parameter]

@@ -1,0 +1,128 @@
+@* The muscle map (#37): front and back of a body, each muscle shaded by how
+   much the work uses it (MuscleHeat). Tapping a muscle names the exercises
+   that work it and lets the list highlight them; a tapped exercise outlines
+   its muscles here. *@
+
+<section class="muscle-map" aria-label="Muscle map">
+    <div class="muscle-map-head">
+        <h2>@Title</h2>
+        <span class="meta muscle-map-note">@Note</span>
+    </div>
+
+    <div class="muscle-figures">
+        @Figure("Front", BodyShapes.Front)
+        @Figure("Back", BodyShapes.Back)
+    </div>
+
+    <ul class="muscle-legend">
+        <li><span class="swatch heat-none"></span>Not worked</li>
+        <li><span class="swatch heat-light"></span>Light</li>
+        <li><span class="swatch heat-moderate"></span>Moderate</li>
+        <li><span class="swatch heat-main"></span>Main focus</li>
+    </ul>
+
+    @if (Selection.Muscle is { } muscle)
+    {
+        var working = Work.Where(w => w.Sets > 0 && MuscleHeat.Works(w, muscle)).ToList();
+        <div class="muscle-detail" role="status">
+            <div>
+                <p><strong>@Capitalized(muscle) · @LevelText(muscle)</strong></p>
+                <p class="meta">
+                    @(working.Count == 0
+                        ? "No exercise here works it."
+                        : $"{TodayText.Plural(working.Sum(w => w.Sets), "set")}: {string.Join(", ", working.Select(w => w.Name).Distinct())}")
+                </p>
+            </div>
+            <button type="button" class="link-button" @onclick="() => SelectionChanged.InvokeAsync(MuscleSelection.None)">Clear</button>
+        </div>
+    }
+</section>
+
+@code {
+    private IReadOnlyDictionary<MuscleGroup, HeatLevel> levels = new Dictionary<MuscleGroup, HeatLevel>();
+
+    [Parameter, EditorRequired]
+    public required string Title { get; set; }
+
+    [Parameter, EditorRequired]
+    public required string Note { get; set; }
+
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<MuscleWork> Work { get; set; }
+
+    [Parameter]
+    public MuscleSelection Selection { get; set; } = MuscleSelection.None;
+
+    [Parameter]
+    public EventCallback<MuscleSelection> SelectionChanged { get; set; }
+
+    protected override void OnParametersSet() => levels = MuscleHeat.Levels(Work);
+
+    private RenderFragment Figure(string side, IReadOnlyList<(MuscleGroup? Muscle, string[] Paths)> muscles) =>
+        @<figure>
+            <svg viewBox="0 0 200 420" role="group" aria-label="@side of body">
+                <ellipse class="heat-none" cx="100" cy="30" rx="17" ry="21" />
+                <path class="heat-none" d="@BodyShapes.Neck" />
+                @Half(muscles, true)
+                <g transform="matrix(-1 0 0 1 200 0)" aria-hidden="true">@Half(muscles, false)</g>
+            </svg>
+            <figcaption>@side</figcaption>
+        </figure>;
+
+    // Both halves can be tapped; only the first is reachable by keyboard and screen reader.
+    private RenderFragment Half(IReadOnlyList<(MuscleGroup? Muscle, string[] Paths)> muscles, bool labeled) => __builder =>
+    {
+        @foreach (var path in BodyShapes.Uncolored)
+        {
+            <path class="heat-none" d="@path" />
+        }
+        @foreach (var (muscle, paths) in muscles)
+        {
+            if (muscle is { } m)
+            {
+                <g class="muscle @(Css(m) + (IsOutlined(m) ? " outlined" : ""))" data-muscle="@(labeled ? m.ToString() : null)"
+                   role="@(labeled ? "button" : null)" tabindex="@(labeled ? "0" : null)"
+                   aria-label="@(labeled ? $"{Capitalized(m)}: {LevelText(m)}" : null)"
+                   aria-pressed="@(labeled ? (Selection.Muscle == m ? "true" : "false") : null)"
+                   @onclick="() => TapAsync(m)" @onkeydown="e => KeyAsync(e, m)">
+                    @foreach (var path in paths)
+                    {
+                        <path d="@path" />
+                    }
+                </g>
+            }
+            else
+            {
+                @foreach (var path in paths)
+                {
+                    <path class="heat-none" d="@path" />
+                }
+            }
+        }
+    };
+
+    private string Css(MuscleGroup muscle) =>
+        levels.TryGetValue(muscle, out var level)
+            ? level switch { HeatLevel.Main => "heat-main", HeatLevel.Moderate => "heat-moderate", _ => "heat-light" }
+            : "heat-none";
+
+    private bool IsOutlined(MuscleGroup muscle) =>
+        Selection.Muscle == muscle
+        || (Selection.Exercise is { } name && Work.Any(w => w.Name == name && MuscleHeat.Works(w, muscle)));
+
+    private string LevelText(MuscleGroup muscle) =>
+        levels.TryGetValue(muscle, out var level)
+            ? level switch { HeatLevel.Main => "main focus", HeatLevel.Moderate => "moderate", _ => "light" }
+            : "not worked";
+
+    private static string Capitalized(MuscleGroup muscle)
+    {
+        var name = DisplayNames.Muscle(muscle);
+        return char.ToUpperInvariant(name[0]) + name[1..];
+    }
+
+    private Task TapAsync(MuscleGroup muscle) => SelectionChanged.InvokeAsync(Selection.Tap(muscle));
+
+    private Task KeyAsync(KeyboardEventArgs e, MuscleGroup muscle) =>
+        e.Key is "Enter" or " " ? TapAsync(muscle) : Task.CompletedTask;
+}

@@ -33,6 +33,8 @@ public sealed record PastDayResult(bool InRange, PastDayDto? Day);
 /// extra set never shows more than the total.</item>
 /// <item>An earlier day shows what was logged that day, read-only, with the
 /// same stats as the "Workout complete" screen.</item>
+/// <item>A rest day carries what was logged in the last few days, for the
+/// muscle map.</item>
 /// <item>Before the first set of an exercise today, it gets a weight
 /// suggestion when last time hit every rep, or is marked "missed reps" when it
 /// didn't (<see cref="WeightSuggestionRules"/>). After a set is logged neither
@@ -59,6 +61,9 @@ public sealed class TodayService(
 
     /// <summary>How many days ahead a rest day looks for the next training day.</summary>
     public const int LookAheadDays = 7;
+
+    /// <summary>How many days back a rest day's muscle map looks.</summary>
+    public const int RecentDays = 3;
 
     /// <summary>Today's workout, or null when no plan applies today.</summary>
     public async Task<TodayDto?> GetAsync(CancellationToken cancellationToken)
@@ -97,7 +102,8 @@ public sealed class TodayService(
                 false,
                 week,
                 upNext,
-                null)
+                null,
+                await RecentWorkAsync(userId, today, cancellationToken))
             : await TrainingDayAsync(userId, today, day.Plan, day.Day, week, upNext, cancellationToken);
     }
 
@@ -182,7 +188,9 @@ public sealed class TodayService(
                         exercise?.Name ?? "Unknown exercise",
                         [.. (exercise?.Equipment ?? []).Select(x => x.Equipment).Order()],
                         [.. g.OrderBy(s => s.SetNumber).Select(ToDto)],
-                        bests.Contains(g.Key));
+                        bests.Contains(g.Key),
+                        exercise?.MuscleGroup ?? default,
+                        Helpers(exercise));
                 }),
             ],
             stats));
@@ -235,7 +243,9 @@ public sealed class TodayService(
                 e.Sets,
                 e.Reps,
                 SetRules.PrescribedReps(day.Plan.Focus, e.Reps),
-                weightLb);
+                weightLb,
+                exercise?.MuscleGroup ?? default,
+                Helpers(exercise));
         }).ToList();
 
         var setsTotal = items.Sum(e => e.Sets);
@@ -292,7 +302,7 @@ public sealed class TodayService(
                 exercise?.Name ?? "Unknown exercise",
                 equipment,
                 mainMuscle,
-                [.. (exercise?.HelperMuscles ?? []).Select(h => h.MuscleGroup).Order()],
+                Helpers(exercise),
                 e.Order,
                 e.Sets,
                 e.Reps,
@@ -326,8 +336,32 @@ public sealed class TodayService(
             isComplete,
             week,
             upNext,
-            finish);
+            finish,
+            []);
     }
+
+    /// <summary>What was logged in the days before today, by day and exercise.</summary>
+    private async Task<IReadOnlyList<RecentWorkDto>> RecentWorkAsync(Guid userId, DateOnly today, CancellationToken cancellationToken)
+    {
+        var sets = await workoutLog.GetSetsBetweenAsync(userId, today.AddDays(-RecentDays), today.AddDays(-1), cancellationToken);
+        var library = (await exercises.GetByIdsAsync([.. sets.Select(s => s.Set.ExerciseId).Distinct()], cancellationToken))
+            .ToDictionary(e => e.Id);
+        return
+        [
+            .. sets.GroupBy(s => (s.Date, s.Set.ExerciseId))
+                .Where(g => library.ContainsKey(g.Key.ExerciseId))
+                .Select(g =>
+                {
+                    var exercise = library[g.Key.ExerciseId];
+                    return new RecentWorkDto(g.Key.Date, exercise.Name, exercise.MuscleGroup, Helpers(exercise), g.Count());
+                })
+                .OrderBy(w => w.Date)
+                .ThenBy(w => w.Name, StringComparer.Ordinal),
+        ];
+    }
+
+    private static List<MuscleGroup> Helpers(Exercise? exercise) =>
+        [.. (exercise?.HelperMuscles ?? []).Select(h => h.MuscleGroup).Order()];
 
     /// <summary>The "Workout complete" stats, from a day's sets (today's, or an earlier day's).</summary>
     private async Task<FinishStatsDto> FinishAsync(

@@ -1628,6 +1628,138 @@ button.history-item:hover, a.history-item:hover {
     }
 }
 
+/* The muscle map (#37). */
+.muscle-map {
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    width: 100%;
+}
+
+.today-side .muscle-map {
+    background: var(--surface-raised);
+}
+
+.muscle-map-head, .muscle-detail {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+}
+
+.muscle-map h2 {
+    font-size: 16px;
+    margin: 0;
+}
+
+.muscle-map p {
+    margin: 0;
+}
+
+.muscle-figures {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+}
+
+.muscle-figures figure {
+    flex: 1;
+    margin: 0;
+    max-width: 160px;
+    text-align: center;
+}
+
+.muscle-figures svg {
+    display: block;
+    width: 100%;
+}
+
+.muscle-figures figcaption, .muscle-legend {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.muscle-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    justify-content: center;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.muscle-legend li {
+    align-items: center;
+    display: flex;
+    gap: 5px;
+}
+
+.swatch {
+    border-radius: 3px;
+    height: 10px;
+    width: 10px;
+}
+
+.heat-none { background: #2E313B; fill: #2E313B; }
+.heat-light { background: #FFE08A; fill: #FFE08A; }
+.heat-moderate { background: #FF9A3D; fill: #FF9A3D; }
+.heat-main { background: #E5383B; fill: #E5383B; }
+
+g.muscle {
+    background: none;
+    cursor: pointer;
+    outline: none;
+    stroke: var(--bg);
+    stroke-linejoin: round;
+}
+
+g.muscle.outlined {
+    stroke: var(--text);
+    stroke-width: 3;
+}
+
+g.muscle:focus-visible {
+    stroke: var(--accent);
+    stroke-width: 4;
+}
+
+.name-button {
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+    text-align: left;
+}
+
+.exercise-card.picked, .past-exercise.picked, .preview-item.picked {
+    box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.exercise-card.dimmed, .past-exercise.dimmed, .preview-item.dimmed {
+    opacity: 0.45;
+}
+
+.recent-days {
+    color: var(--text-soft);
+    font-size: 14px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+@media (min-width: 1100px) {
+    /* With the map the side panel can be taller than the window, so it scrolls with the page. */
+    .today-board > .today-side:has(.muscle-map) {
+        position: static;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation: none !important;
