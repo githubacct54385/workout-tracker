@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-07, after adding History and the streak counter (#23)._
+_Last updated: 2026-12-07, after adding cardio logging (#22)._
 
 ## How the tests run
 
@@ -51,6 +51,7 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 - **Previewing a coming-up day from the week strip:** the strip shows Monday to Sunday with today marked. Only the coming-up training days this week can be tapped. Tapping tomorrow shows its workout, read-only (5 exercises at 4 sets of 8–12, no log buttons), and "Back to today" returns. On a Sunday the browser's clock moves to Saturday or Monday for this test, so tomorrow is in the same week.
 - **Looking back at an earlier day from the week strip:** with 4 sets logged yesterday, tapping yesterday shows them, read-only, marked "Partly done", with no log buttons; "Back to today" returns. On a Monday the browser's clock moves to Tuesday for this test, so yesterday is in the same week.
 - **The streak and History:** a new account's History says there are no workouts yet. With 4 sets logged today, Today shows a "1-day streak"; tapping it opens History, which lists the workout and, under Exercises, the best weight and total lifted.
+- **Cardio:** add a 30-minute run on Today, see the streak start, change it to 35 minutes, find it in History, then delete it and see the streak go away.
 
 ## Accounts and signing in
 
@@ -103,6 +104,13 @@ The home page shows what to do today, for the user's own local date.
 - **The streak counts days you trained.** Days off don't break it or add to it, a missed training day ends it, a workout on a day off counts, and today doesn't end it while there's still time.
 - **History lists your workouts newest first, 20 at a time,** each with sets, weight lifted and minutes, and shows your progress on each exercise.
 - **History is private:** you must be signed in, and another user's sets never appear in your list, progress or streak.
+
+## Cardio
+
+- **Running, cycling and walking can be logged, changed and deleted,** with minutes and an optional distance. Saving the same new entry twice only logs it once.
+- **Bad values are refused:** no minutes or more than a day of them, a negative distance, or a future date.
+- **Cardio is private:** nobody else can see, change or delete it.
+- **Cardio counts like a workout:** it keeps your streak going and shows in History and on that day in the week strip.
 
 ## Logging sets
 

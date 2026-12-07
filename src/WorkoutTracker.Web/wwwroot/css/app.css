@@ -616,6 +616,51 @@ button.history-item:hover, a.history-item:hover {
     min-height: 4px;
 }
 
+/* Cardio (#22) */
+.cardio {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cardio h2 {
+    font-size: 18px;
+}
+
+.cardio-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.cardio-entry {
+    align-items: center;
+    background: var(--surface);
+    border-radius: var(--radius-tile);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: space-between;
+    padding: 8px 16px;
+}
+
+.cardio-actions {
+    display: inline-flex;
+    gap: 12px;
+}
+
+.cardio select, .cardio input[type="date"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    color: var(--text);
+    min-height: var(--touch);
+    padding: 0 12px;
+}
+
 /* An earlier day */
 .back-link {
     align-items: center;

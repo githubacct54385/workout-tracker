@@ -5,12 +5,13 @@ namespace WorkoutTracker.Api.Services;
 
 /// <summary>
 /// The signed-in user's streak, past workouts and per-exercise progress, all
-/// worked out from their own logged sets; nothing extra is stored.
+/// worked out from their own logged sets and cardio; nothing extra is stored.
 /// </summary>
 public sealed class HistoryService(
     IWorkoutPlanRepository plans,
     IExerciseRepository exercises,
     IWorkoutLogRepository workoutLog,
+    ICardioRepository cardio,
     ICurrentUser currentUser,
     IUserClock clock)
 {
@@ -25,6 +26,7 @@ public sealed class HistoryService(
         var userId = currentUser.Id;
         var today = clock.Today;
         var active = (await workoutLog.GetDatesWithSetsAsync(userId, DateOnly.MinValue, today, cancellationToken)).ToHashSet();
+        active.UnionWith((await cardio.GetBetweenAsync(userId, DateOnly.MinValue, today, cancellationToken)).Select(c => c.Date));
         if (active.Count == 0)
         {
             return new StreakDto(0);
@@ -34,11 +36,13 @@ public sealed class HistoryService(
         return new StreakDto(StreakRules.Count(today, active, date => PlanCalendar.TrainingDayOn(applying, date) is not null));
     }
 
-    /// <summary>A page of days with sets, newest first, today included.</summary>
+    /// <summary>A page of days with sets or cardio, newest first, today included.</summary>
     public async Task<HistoryPageDto> GetPageAsync(int page, CancellationToken cancellationToken)
     {
         var userId = currentUser.Id;
+        var entries = await cardio.GetBetweenAsync(userId, DateOnly.MinValue, clock.Today, cancellationToken);
         var dates = (await workoutLog.GetDatesWithSetsAsync(userId, DateOnly.MinValue, clock.Today, cancellationToken))
+            .Union(entries.Select(c => c.Date))
             .OrderDescending()
             .ToList();
         var skip = (long)(page - 1) * PageSize;
@@ -52,6 +56,7 @@ public sealed class HistoryService(
         var applying = await plans.GetApplyingBetweenAsync(userId, shown[^1], shown[0], cancellationToken);
         var names = await NamesAsync(sets, cancellationToken);
         var byDate = sets.ToLookup(s => s.Date, s => s.Set);
+        var cardioByDate = entries.ToLookup(c => c.Date);
 
         return new HistoryPageDto(
             page,
@@ -62,7 +67,8 @@ public sealed class HistoryService(
                     var day = byDate[date].ToList();
                     return new HistoryWorkoutDto(
                         date,
-                        PlanCalendar.TrainingDayOn(applying, date)?.Day.Name ?? TodayService.UnplannedWorkoutName,
+                        day.Count == 0 ? TodayService.CardioName
+                            : PlanCalendar.TrainingDayOn(applying, date)?.Day.Name ?? TodayService.UnplannedWorkoutName,
                         day.Count,
                         WorkoutProgressRules.TotalWeightLb(day),
                         WorkoutProgressRules.Minutes(day),
@@ -70,7 +76,8 @@ public sealed class HistoryService(
                             .. day.GroupBy(s => s.ExerciseId)
                                 .OrderBy(g => g.Min(s => s.CompletedAt))
                                 .Select(g => names.GetValueOrDefault(g.Key, "Unknown exercise")),
-                        ]);
+                        ],
+                        [.. cardioByDate[date].Select(CardioService.ToDto)]);
                 }),
             ]);
     }

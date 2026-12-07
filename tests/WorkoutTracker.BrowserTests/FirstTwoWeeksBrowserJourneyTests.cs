@@ -473,6 +473,36 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
         await Expect(page.GetByRole(AriaRole.List, new() { Name = "Exercise progress" })).ToContainTextAsync("Best 20 lb · 960 lb lifted · 1 workout");
     }
 
+    /// <summary>#22: add a run on Today, change it, see it in History, then delete it.</summary>
+    [Fact]
+    public async Task AddCardio_ChangeIt_SeeItInHistory_AndDeleteIt()
+    {
+        var page = await browser.NewPageAsync();
+        await SignUpAndCreateMusclePlanTrainingTodayAsync(page, $"browser-{Guid.NewGuid():N}@example.test");
+        await TabBar(page).GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Add cardio" }).ClickAsync();
+        await page.GetByLabel("Minutes").FillAsync("30");
+        await page.GetByLabel("Distance").FillAsync("3.1");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save cardio" }).ClickAsync();
+        var entries = page.GetByRole(AriaRole.List, new() { Name = "Cardio entries" });
+        await Expect(entries).ToContainTextAsync("Running · 30 min · 3.1 mi");
+        await Expect(page.Locator(".streak")).ToHaveTextAsync("1-day streak");
+
+        await entries.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Edit ") }).ClickAsync();
+        await page.GetByLabel("Minutes").FillAsync("35");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save cardio" }).ClickAsync();
+        await Expect(entries).ToContainTextAsync("Running · 35 min · 3.1 mi");
+
+        await TabBar(page).GetByRole(AriaRole.Link, new() { Name = "History" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.List, new() { Name = "Workouts" })).ToContainTextAsync("Running · 35 min · 3.1 mi");
+
+        await TabBar(page).GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await entries.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Delete ") }).ClickAsync();
+        await Expect(entries).ToHaveCountAsync(0);
+        await Expect(page.Locator(".streak")).ToHaveCountAsync(0);
+    }
+
     private static readonly System.Globalization.CultureInfo English = System.Globalization.CultureInfo.GetCultureInfo("en-US");
 
     private static string Long(DateTime date) => date.ToString("dddd, MMMM d", English);

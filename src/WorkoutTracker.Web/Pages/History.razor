@@ -37,7 +37,7 @@ else
     else if (workouts.Count == 0)
     {
         <section class="card">
-            <p>No workouts yet. They show here after you log a set.</p>
+            <p>No workouts yet. They show here after you log a set or some cardio.</p>
             <a href="" class="button secondary">Go to today</a>
         </section>
     }
@@ -64,10 +64,17 @@ else
                         <button type="button" class="history-item" @onclick="() => OpenAsync(workout.Date)">
                             <span class="eyebrow">@workout.Date.ToString("dddd, MMM d, yyyy", English)</span>
                             <span class="exercise-name">@workout.Name</span>
-                            <span class="meta">
-                                @TodayText.Plural(workout.Sets, "set") · @Amount(workout.TotalWeightLb) lifted · @workout.Minutes min
-                            </span>
-                            <span class="meta">@string.Join(", ", workout.Exercises)</span>
+                            @if (workout.Sets > 0)
+                            {
+                                <span class="meta">
+                                    @TodayText.Plural(workout.Sets, "set") · @Amount(workout.TotalWeightLb) lifted · @workout.Minutes min
+                                </span>
+                                <span class="meta">@string.Join(", ", workout.Exercises)</span>
+                            }
+                            @foreach (var entry in workout.Cardio)
+                            {
+                                <span class="meta">@CardioText.Describe(entry, CurrentUnits.DistanceUnit)</span>
+                            }
                         </button>
                     </li>
                 }
