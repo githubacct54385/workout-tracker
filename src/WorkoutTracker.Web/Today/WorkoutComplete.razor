@@ -26,6 +26,9 @@
         <div class="stat"><dt>@(Finish.Minutes == 1 ? "minute" : "minutes")</dt><dd>@Finish.Minutes</dd></div>
     </dl>
 
+    <MuscleMap Title="Muscles worked" Note="Done" @bind-Selection="selection"
+               Work="@([.. Today.Exercises.Select(e => new MuscleWork(e.Name, e.MainMuscle, e.HelperMuscles, e.LoggedSets.Count))])" />
+
     @foreach (var best in Finish.PersonalBests)
     {
         <div class="personal-best fade-in">
@@ -64,6 +67,7 @@
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
 
     private ElementReference heading;
+    private MuscleSelection selection = MuscleSelection.None;
 
     [Parameter, EditorRequired]
     public required TodayDto Today { get; set; }

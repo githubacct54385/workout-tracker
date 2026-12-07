@@ -10,13 +10,16 @@
         <p class="meta">@TodayText.Plural(Day.ExerciseCount, "exercise") · @TodayText.Plural(Day.SetsTotal, "set") · about @Day.EstimatedMinutes min</p>
     </header>
 
+    <MuscleMap Title="Muscles" Note="Planned" @bind-Selection="selection"
+               Work="@([.. Day.Exercises.Select(e => new MuscleWork(e.Name, e.MainMuscle, e.HelperMuscles, e.Sets))])" />
+
     <ol class="preview-list" aria-label="Exercises">
         @foreach (var exercise in Day.Exercises)
         {
             var lifts = EquipmentNeeds.UsesWeight(exercise.Equipment);
-            <li class="preview-item">
+            <li class="preview-item@(selection.Css(exercise.Name, exercise.MainMuscle, exercise.HelperMuscles))">
                 <span class="exercise-title">
-                    <span class="exercise-name">@exercise.Name</span>
+                    <button type="button" class="name-button exercise-name" @onclick="() => selection = selection.Tap(exercise.Name)">@exercise.Name</button>
                     <span class="exercise-meta">@EquipmentNeeds.Label(exercise.Equipment)</span>
                 </span>
                 <span class="preview-dose">
@@ -39,6 +42,7 @@
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
 
     private ElementReference heading;
+    private MuscleSelection selection = MuscleSelection.None;
 
     [Parameter, EditorRequired]
     public required DayPreviewDto Day { get; set; }

@@ -264,6 +264,29 @@ public class TodayTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
         Assert.Contains(LocalDateHeader.Name, await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task ARestDay_CarriesWhatThisUserDidInTheLastThreeDays_ForTheMuscleMap()
+    {
+        var (client, userId) = await SignedInClientAsync();
+        var (other, otherId) = await SignedInClientAsync();
+        var plan = await CreatePlanAsync(client, PlanFocus.Muscle, DaysFromToday(1, 3));
+        await CreatePlanAsync(other, PlanFocus.Muscle, DaysFromToday(1, 3));
+        var exercise = plan.Days[0].Exercises[0];
+        var set = new LoggedSet(exercise.ExerciseId, null, 10, null);
+        var today = (await GetTodayAsync(client)).Date;
+        await LogSetsAsync(userId, today.AddDays(-1), set, set, set with { Deleted = true });
+        await LogSetsAsync(userId, today.AddDays(-4), set);
+        await LogSetsAsync(otherId, today.AddDays(-2), set);
+
+        var rest = await GetTodayAsync(client);
+
+        Assert.True(rest.IsRestDay);
+        var recent = Assert.Single(rest.RecentWork);
+        Assert.Equal((today.AddDays(-1), 2), (recent.Date, recent.Sets));
+        var preview = Assert.IsType<DayPreviewDto>(rest.UpNext);
+        Assert.Contains(preview.Exercises, e => e.HelperMuscles.Count > 0);
+    }
+
     // Helpers
 
     /// <summary>A set to insert: its exercise, planned exercise (or none), reps and weight.</summary>

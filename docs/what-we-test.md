@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-07, after adding cardio logging (#22)._
+_Last updated: 2026-12-07, after adding the muscle heat map (#37)._
 
 ## How the tests run
 
@@ -51,6 +51,7 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 - **Previewing a coming-up day from the week strip:** the strip shows Monday to Sunday with today marked. Only the coming-up training days this week can be tapped. Tapping tomorrow shows its workout, read-only (5 exercises at 4 sets of 8–12, no log buttons), and "Back to today" returns. On a Sunday the browser's clock moves to Saturday or Monday for this test, so tomorrow is in the same week.
 - **Looking back at an earlier day from the week strip:** with 4 sets logged yesterday, tapping yesterday shows them, read-only, marked "Partly done", with no log buttons; "Back to today" returns. On a Monday the browser's clock moves to Tuesday for this test, so yesterday is in the same week.
 - **The streak and History:** a new account's History says there are no workouts yet. With 4 sets logged today, Today shows a "1-day streak"; tapping it opens History, which lists the workout and, under Exercises, the best weight and total lifted.
+- **Muscle map:** a training day shows the map marked "Planned". Choosing a main-focus muscle with the keyboard names it and highlights the exercises that work it, and "Clear" undoes that.
 - **Cardio:** add a 30-minute run on Today, see the streak start, change it to 35 minutes, find it in History, then delete it and see the streak go away.
 
 ## Accounts and signing in
@@ -111,6 +112,12 @@ The home page shows what to do today, for the user's own local date.
 - **Bad values are refused:** no minutes or more than a day of them, a negative distance, or a future date.
 - **Cardio is private:** nobody else can see, change or delete it.
 - **Cardio counts like a workout:** it keeps your streak going and shows in History and on that day in the week strip.
+
+## Muscle heat map
+
+- Each set counts 1 for an exercise's main muscle and half for each helper muscle. A muscle with two thirds of the top score or more is "main focus", from one third "moderate", and anything lower "light".
+- With no sets, nothing is colored. A full body exercise colors every other muscle lightly.
+- A rest day gets what **you** did in the three days before, without deleted sets or anything older.
 
 ## Logging sets
 

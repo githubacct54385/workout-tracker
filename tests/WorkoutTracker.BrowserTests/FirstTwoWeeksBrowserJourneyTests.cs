@@ -503,6 +503,25 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
         await Expect(page.Locator(".streak")).ToHaveCountAsync(0);
     }
 
+    [Fact]
+    public async Task TheMuscleMap_ShowsThePlan_AndTappingAMuscleHighlightsItsExercises()
+    {
+        var page = await browser.NewPageAsync();
+        await SignUpAndCreateMusclePlanTrainingTodayAsync(page, $"map-{Guid.NewGuid():N}@example.test");
+        await TabBar(page).GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        var map = page.GetByRole(AriaRole.Region, new() { Name = "Muscle map" });
+        await Expect(map).ToContainTextAsync("Planned");
+
+        var worked = map.Locator("g.heat-main[data-muscle]").First;
+        await worked.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+
+        await Expect(map.GetByRole(AriaRole.Status)).ToContainTextAsync("main focus");
+        await Expect(page.Locator(".exercise-card.picked").First).ToBeVisibleAsync();
+        await map.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
+        await Expect(page.Locator(".exercise-card.picked, .exercise-card.dimmed")).ToHaveCountAsync(0);
+    }
+
     private static readonly System.Globalization.CultureInfo English = System.Globalization.CultureInfo.GetCultureInfo("en-US");
 
     private static string Long(DateTime date) => date.ToString("dddd, MMMM d", English);
