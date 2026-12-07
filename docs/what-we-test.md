@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-07, after adding the muscle heat map (#37)._
+_Last updated: 2026-12-07, after adding offline logging (#25)._
 
 ## How the tests run
 
@@ -52,6 +52,7 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 - **Looking back at an earlier day from the week strip:** with 4 sets logged yesterday, tapping yesterday shows them, read-only, marked "Partly done", with no log buttons; "Back to today" returns. On a Monday the browser's clock moves to Tuesday for this test, so yesterday is in the same week.
 - **The streak and History:** a new account's History says there are no workouts yet. With 4 sets logged today, Today shows a "1-day streak"; tapping it opens History, which lists the workout and, under Exercises, the best weight and total lifted.
 - **Muscle map:** a training day shows the map marked "Planned". Choosing a main-focus muscle with the keyboard names it and highlights the exercises that work it, and "Clear" undoes that.
+- **Offline:** with the server cut off, log a set; it shows as waiting to sync and is still there after a reload. Reconnect and it syncs.
 - **Cardio:** add a 30-minute run on Today, see the streak start, change it to 35 minutes, find it in History, then delete it and see the streak go away.
 
 ## Accounts and signing in
@@ -134,6 +135,13 @@ On today's workout, each exercise has a button that logs the next set with one c
 - **A logged set can be edited** (its reps and weight). Whether it counts as adjusted is worked out again.
 - **A logged set can be deleted.** It stops counting straight away, but is kept in the database marked as deleted. Deleting it twice is harmless, and a deleted set can't be edited.
 - **Sets from any earlier day can be read back** by their owner, for example to check last week's workout.
+
+## Offline logging and syncing
+
+- The newest save of a set wins: an older edit is ignored, and a delete beats an older edit.
+- Sets synced from a device join that day's one workout, numbered in order.
+- A set still waiting can be changed without being sent twice, and today's workout shows waiting sets, edits and deletes.
+- **You can't sync into someone else's sets or plan**, and nobody signed out can sync at all.
 
 ## Weight suggestions
 

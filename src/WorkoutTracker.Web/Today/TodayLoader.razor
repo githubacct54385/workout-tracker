@@ -1,4 +1,6 @@
 @inject TodayClient TodayApi
+@inject PendingSets Queue
+@implements IDisposable
 @inject WorkoutTracker.Web.History.HistoryClient HistoryApi
 
 @* Today's workout for the signed-in user (#19, restyled in #49): a training
@@ -122,6 +124,21 @@ else
         </div>
 
         <div class="today-body">
+            @if (waiting > 0)
+            {
+                <p class="sync-note" role="status">
+                    @(TodayApi.IsOffline ? "You're offline. " : "")@TodayText.Plural(waiting, "set change") saved on this device, waiting to sync.
+                </p>
+            }
+            else if (TodayApi.IsOffline)
+            {
+                <p class="sync-note" role="status">You're offline. Sets you log are saved on this device.</p>
+            }
+            @if (Queue.Problem is { } problem)
+            {
+                <p class="form-error" role="alert">A set saved offline couldn't be synced: @problem</p>
+            }
+
             @if (today.IsRestDay)
             {
                 <div class="card">
@@ -182,6 +199,47 @@ else
     // What's tapped on the muscle map or the list.
     private MuscleSelection selection = MuscleSelection.None;
 
+    // Sets saved on this device and not yet sent; tried again every few seconds.
+    private int waiting;
+    private readonly CancellationTokenSource disposed = new();
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ = RetryAsync();
+        }
+    }
+
+    private async Task RetryAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(disposed.Token))
+            {
+                if ((waiting > 0 || TodayApi.IsOffline) && !loading)
+                {
+                    await InvokeAsync(async () =>
+                    {
+                        await ReloadAsync();
+                        StateHasChanged();
+                    });
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The page was left.
+        }
+    }
+
+    public void Dispose()
+    {
+        disposed.Cancel();
+        disposed.Dispose();
+    }
+
     private bool Started => today?.Exercises.Any(e => e.LoggedSets.Count > 0) == true;
 
     /// <summary>The planned sets, or once a set is logged, what has been done.</summary>
@@ -210,6 +268,7 @@ else
         try
         {
             today = await TodayApi.GetAsync();
+            waiting = (await Queue.GetAsync()).Count;
             await LoadStreakAsync();
         }
         catch (HttpRequestException)
@@ -227,6 +286,7 @@ else
         {
             var wasComplete = today?.IsComplete == true;
             today = await TodayApi.GetAsync();
+            waiting = (await Queue.GetAsync()).Count;
             error = null;
             await LoadStreakAsync();
 

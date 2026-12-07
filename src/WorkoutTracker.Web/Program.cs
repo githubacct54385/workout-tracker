@@ -6,6 +6,7 @@ using WorkoutTracker.Web.Auth;
 using WorkoutTracker.Web.Cardio;
 using WorkoutTracker.Web.History;
 using WorkoutTracker.Web.Http;
+using WorkoutTracker.Web.Offline;
 using WorkoutTracker.Web.Plans;
 using WorkoutTracker.Web.Settings;
 using WorkoutTracker.Web.Today;
@@ -27,6 +28,8 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<CookieAuthenticationStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<CookieAuthenticationStateProvider>());
 
+builder.Services.AddScoped<DeviceStore>();
+builder.Services.AddScoped<PendingSets>();
 builder.Services.AddScoped<DisplayUnits>();
 builder.Services.AddScoped<PlanClient>();
 builder.Services.AddScoped<TodayClient>();

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components.Authorization;
 using WorkoutTracker.Shared.Dtos;
+using WorkoutTracker.Web.Offline;
 
 namespace WorkoutTracker.Web.Auth;
 
@@ -16,9 +17,10 @@ public sealed record AuthResult(bool Succeeded, IReadOnlyList<string> Errors)
 
 /// <summary>
 /// Tracks who is signed in. The API sets an HttpOnly cookie that this code
-/// cannot read, so it asks GET /api/auth/me instead.
+/// cannot read, so it asks GET /api/auth/me instead. Without a connection it
+/// uses who was last signed in on this device, until they log out.
 /// </summary>
-public sealed class CookieAuthenticationStateProvider(HttpClient http) : AuthenticationStateProvider
+public sealed class CookieAuthenticationStateProvider(HttpClient http, DeviceStore store) : AuthenticationStateProvider
 {
     private static readonly AuthenticationState SignedOut = new(new ClaimsPrincipal(new ClaimsIdentity()));
 
@@ -27,19 +29,48 @@ public sealed class CookieAuthenticationStateProvider(HttpClient http) : Authent
         try
         {
             using var response = await http.GetAsync("api/auth/me");
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                await ForgetAsync();
+                return SignedOut;
+            }
+
             if (!response.IsSuccessStatusCode)
+            {
+                return await RememberedAsync();
+            }
+
+            var user = await response.Content.ReadFromJsonAsync<CurrentUserResponse>();
+            if (user is null)
             {
                 return SignedOut;
             }
 
-            var user = await response.Content.ReadFromJsonAsync<CurrentUserResponse>();
-            return user is null ? SignedOut : SignedIn(user);
+            // Another user's workout must not show for this one.
+            if ((await store.GetAsync<CurrentUserResponse>(DeviceKeys.User))?.Id != user.Id)
+            {
+                await ForgetAsync();
+            }
+
+            await store.SetAsync(DeviceKeys.User, user);
+            return SignedIn(user);
         }
         catch (HttpRequestException)
         {
             // Offline or the API is unreachable.
-            return SignedOut;
+            return await RememberedAsync();
         }
+    }
+
+    private async Task<AuthenticationState> RememberedAsync() =>
+        await store.GetAsync<CurrentUserResponse>(DeviceKeys.User) is { } user ? SignedIn(user) : SignedOut;
+
+    /// <summary>Drops what's kept about the user. Sets still waiting to sync are kept, under their own ID.</summary>
+    private async Task ForgetAsync()
+    {
+        await store.RemoveAsync(DeviceKeys.User);
+        await store.RemoveAsync(DeviceKeys.Today);
+        await store.RemoveAsync(DeviceKeys.Units);
     }
 
     public async Task<AuthResult> RegisterAsync(RegisterRequest request)
@@ -94,6 +125,7 @@ public sealed class CookieAuthenticationStateProvider(HttpClient http) : Authent
     public async Task LogoutAsync()
     {
         using var response = await http.PostAsync("api/auth/logout", content: null);
+        await ForgetAsync();
         NotifyAuthenticationStateChanged(Task.FromResult(SignedOut));
     }
 

@@ -2,25 +2,61 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using WorkoutTracker.Shared.Dtos;
+using WorkoutTracker.Shared.Sync;
+using WorkoutTracker.Web.Offline;
 
 namespace WorkoutTracker.Web.Today;
 
-/// <summary>Calls GET /api/today and the set API for the signed-in user.</summary>
-public sealed class TodayClient(HttpClient http)
+/// <summary>
+/// Calls GET /api/today and the set API for the signed-in user. Without a
+/// connection, today's workout comes from the copy on the device and set
+/// changes wait in <see cref="PendingSets"/>.
+/// </summary>
+public sealed class TodayClient(HttpClient http, DeviceStore store, PendingSets queue)
 {
     private const string Offline = "Couldn't reach the server. Check your connection and try again.";
+
+    // How long a set change waits for the server before it's saved on the device.
+    private static readonly TimeSpan SaveTimeout = TimeSpan.FromSeconds(8);
+
+    /// <summary>True when the last load of today came from the device.</summary>
+    public bool IsOffline { get; private set; }
 
     /// <summary>Today's workout (or rest day); null when the user has no plan.</summary>
     public async Task<TodayDto?> GetAsync()
     {
-        using var response = await http.GetAsync("api/today");
-        if (response.StatusCode == HttpStatusCode.NotFound)
+        await queue.SyncAsync();
+        try
         {
-            return null;
-        }
+            using var response = await http.GetAsync("api/today");
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                IsOffline = false;
+                await store.RemoveAsync(DeviceKeys.Today);
+                return null;
+            }
 
-        response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<TodayDto>(ApiJson.Options);
+            response.EnsureSuccessStatusCode();
+            var today = await response.Content.ReadFromJsonAsync<TodayDto>(ApiJson.Options);
+            IsOffline = false;
+            if (today is not null)
+            {
+                await store.SetAsync(DeviceKeys.Today, today);
+                today = OfflineSets.Apply(today, await queue.GetAsync());
+            }
+
+            return today;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        {
+            if (await store.GetAsync<TodayDto>(DeviceKeys.Today) is { } saved && saved.Date == DateOnly.FromDateTime(DateTime.Now))
+            {
+                IsOffline = true;
+                return OfflineSets.Apply(saved, await queue.GetAsync());
+            }
+
+            throw new HttpRequestException("Today's workout isn't saved on this device.", exception);
+        }
     }
 
     /// <summary>A coming-up training day, read-only; null on a rest day.</summary>
@@ -43,24 +79,54 @@ public sealed class TodayClient(HttpClient http)
 
     /// <summary>
     /// Logs a set. Sending the same request again (same set ID) is safe: the
-    /// set is only logged once. Returns null when it worked, or a message to show.
+    /// set is only logged once. Returns null when it worked (on the server or
+    /// saved on the device), or a message to show.
     /// </summary>
-    public Task<string?> LogSetAsync(LogSetRequest request) =>
-        SendAsync(() => http.PostAsJsonAsync("api/sets", request, ApiJson.Options), "Couldn't log the set.");
+    public Task<string?> LogSetAsync(LogSetRequest request)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var save = new SyncSetDto(
+            request.Id, DateOnly.FromDateTime(DateTime.Now), request.PlannedExerciseId, request.Reps, request.WeightLb, now, now, null);
+        return SendAsync(
+            token => http.PostAsJsonAsync("api/sets", request, ApiJson.Options, token), save, "Couldn't log the set.");
+    }
 
     /// <summary>Changes a set's reps and weight. Returns null when it worked, or a message to show.</summary>
     public Task<string?> EditSetAsync(Guid setId, EditSetRequest request) =>
-        SendAsync(() => http.PutAsJsonAsync($"api/sets/{setId}", request, ApiJson.Options), "Couldn't save the set.");
+        SendAsync(
+            token => http.PutAsJsonAsync($"api/sets/{setId}", request, ApiJson.Options, token),
+            Change(setId, request.Reps, request.WeightLb, deleted: false),
+            "Couldn't save the set.");
 
     /// <summary>Deletes a set. Returns null when it worked, or a message to show.</summary>
     public Task<string?> DeleteSetAsync(Guid setId) =>
-        SendAsync(() => http.DeleteAsync($"api/sets/{setId}"), "Couldn't delete the set.");
+        SendAsync(
+            token => http.DeleteAsync($"api/sets/{setId}", token),
+            Change(setId, 0, null, deleted: true),
+            "Couldn't delete the set.");
 
-    private static async Task<string?> SendAsync(Func<Task<HttpResponseMessage>> send, string fallback)
+    private static SyncSetDto Change(Guid setId, int reps, decimal? weightLb, bool deleted)
     {
+        var now = DateTimeOffset.UtcNow;
+        return new SyncSetDto(
+            setId, DateOnly.FromDateTime(DateTime.Now), Guid.Empty, reps, weightLb, now, now, deleted ? now : null);
+    }
+
+    private async Task<string?> SendAsync(
+        Func<CancellationToken, Task<HttpResponseMessage>> send, SyncSetDto save, string fallback)
+    {
+        // A set still waiting isn't on the server yet, so its change joins it in the queue.
+        if ((await queue.GetAsync()).Any(s => s.Id == save.Id))
+        {
+            await queue.AddAsync(save);
+            await queue.SyncAsync();
+            return null;
+        }
+
         try
         {
-            using var response = await send();
+            using var timeout = new CancellationTokenSource(SaveTimeout);
+            using var response = await send(timeout.Token);
             if (response.IsSuccessStatusCode)
             {
                 return null;
@@ -69,9 +135,9 @@ public sealed class TodayClient(HttpClient http)
             var problem = await ReadProblemAsync(response);
             return problem?.Title ?? problem?.Detail ?? $"{fallback} Please try again.";
         }
-        catch (HttpRequestException)
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {
-            return Offline;
+            return await queue.AddAsync(save) ? null : Offline;
         }
     }
 
