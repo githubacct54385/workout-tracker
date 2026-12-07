@@ -1,4 +1,5 @@
 @inject TodayClient TodayApi
+@inject WorkoutTracker.Web.History.HistoryClient HistoryApi
 
 @* Today's workout for the signed-in user (#19, restyled in #49): a training
    day, a rest day, or a link to create a plan when there is none. It shows
@@ -42,7 +43,7 @@ else if (past is not null)
 }
 else if (today.Finish is { } finish && !showList)
 {
-    <WorkoutComplete Today="today" Finish="finish" OnPreview="() => ShowPreview(today.UpNext)" OnBack="() => showList = true" />
+    <WorkoutComplete Today="today" Finish="finish" Streak="streak" OnPreview="() => ShowPreview(today.UpNext)" OnBack="() => showList = true" />
 }
 else
 {
@@ -59,6 +60,17 @@ else
         </header>
 
         <div class="today-side">
+            @if (streak > 0)
+            {
+                <a href="history" class="streak">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-2 1-4 2-5 0 2 1 3 2 3 0-3 0-6 2-9z" />
+                    </svg>
+                    <strong>@streak-day streak</strong>
+                </a>
+            }
+
             <WeekStrip Days="today.Week" OnPreview="PreviewAsync" OnLookBack="LookBackAsync" />
 
             @if (previewError is not null)
@@ -137,6 +149,7 @@ else
 
     private DayPreviewDto? preview;
     private PastDayDto? past;
+    private int streak;
     private string? previewError;
 
     private Guid? ActiveId =>
@@ -156,6 +169,7 @@ else
         try
         {
             today = await TodayApi.GetAsync();
+            await LoadStreakAsync();
         }
         catch (HttpRequestException)
         {
@@ -173,6 +187,7 @@ else
             var wasComplete = today?.IsComplete == true;
             today = await TodayApi.GetAsync();
             error = null;
+            await LoadStreakAsync();
 
             // Logging the last planned set opens the finish screen.
             if (today?.IsComplete == true && !wasComplete)
@@ -183,6 +198,19 @@ else
         catch (HttpRequestException)
         {
             error = "Couldn't load today's workout. Check your connection and try again.";
+        }
+    }
+
+    /// <summary>The streak is extra: Today still shows when it can't load.</summary>
+    private async Task LoadStreakAsync()
+    {
+        try
+        {
+            streak = await HistoryApi.GetStreakAsync();
+        }
+        catch (HttpRequestException)
+        {
+            streak = 0;
         }
     }
 

@@ -6,21 +6,24 @@
    personal bests. A missed or rest day says so. The week strip stays, so
    another day can be opened; on a laptop it sits in the side panel. *@
 
-<section class="today today-board past-day fade-in" aria-labelledby="past-title">
+<section class="today today-board past-day fade-in@(Week is null ? " no-side" : "")" aria-labelledby="past-title">
     <header class="page-header">
         <button type="button" class="link-button back-link" @onclick="() => OnBack.InvokeAsync()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
-            Today
+            @(Week is null ? "History" : "Today")
         </button>
         <p class="eyebrow">@Day.Date.ToString("dddd, MMM d", English)</p>
         <h1 id="past-title" tabindex="-1" @ref="heading">@Day.Name</h1>
         <p class="day-badge @BadgeCss">@BadgeText</p>
     </header>
 
-    <div class="today-side">
-        <WeekStrip Days="Week" Selected="Day.Date" OnPreview="OnPreview" OnLookBack="OnLookBack" OnToday="OnBack" />
-    </div>
+    @if (Week is not null)
+    {
+        <div class="today-side">
+            <WeekStrip Days="Week" Selected="Day.Date" OnPreview="OnPreview" OnLookBack="OnLookBack" OnToday="OnBack" />
+        </div>
+    }
 
     <div class="today-body">
         @if (Day.Stats is { } stats)
@@ -77,7 +80,7 @@
         }
 
         <div class="actions">
-            <button type="button" class="button big" @onclick="() => OnBack.InvokeAsync()">Back to today</button>
+            <button type="button" class="button big" @onclick="() => OnBack.InvokeAsync()">@(Week is null ? "Back to history" : "Back to today")</button>
         </div>
     </div>
 </section>
@@ -90,9 +93,9 @@
     [Parameter, EditorRequired]
     public required PastDayDto Day { get; set; }
 
-    /// <summary>This week, for the week strip.</summary>
-    [Parameter, EditorRequired]
-    public required IReadOnlyList<WeekDayDto> Week { get; set; }
+    /// <summary>This week, for the week strip; null when opened from History, which has none.</summary>
+    [Parameter]
+    public IReadOnlyList<WeekDayDto>? Week { get; set; }
 
     /// <summary>"Back to today", or today tapped on the week strip.</summary>
     [Parameter]

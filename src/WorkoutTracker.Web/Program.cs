@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using WorkoutTracker.Web;
 using WorkoutTracker.Web.Auth;
+using WorkoutTracker.Web.History;
 using WorkoutTracker.Web.Http;
 using WorkoutTracker.Web.Plans;
 using WorkoutTracker.Web.Settings;
@@ -28,5 +29,6 @@ builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredServ
 builder.Services.AddScoped<DisplayUnits>();
 builder.Services.AddScoped<PlanClient>();
 builder.Services.AddScoped<TodayClient>();
+builder.Services.AddScoped<HistoryClient>();
 
 await builder.Build().RunAsync();

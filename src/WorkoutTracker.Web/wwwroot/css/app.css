@@ -543,6 +543,79 @@ button.week-day.missed:hover, button.week-day.today:hover {
     display: none;
 }
 
+/* The streak, on Today and History (#23). */
+.streak {
+    align-items: center;
+    align-self: flex-start;
+    background: #3A2A0E;
+    border-radius: 99px;
+    color: #FFC266;
+    display: inline-flex;
+    font-size: 14px;
+    gap: 8px;
+    min-height: var(--touch);
+    padding: 0 16px;
+    text-decoration: none;
+}
+
+a.streak:hover {
+    color: #FFD591;
+}
+
+/* History: workouts and per-exercise progress. */
+.view-switch {
+    display: flex;
+    gap: 8px;
+}
+
+.view-switch .chip-button {
+    padding: 0 16px;
+}
+
+.history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.history-item {
+    background: var(--surface);
+    border: 0;
+    border-radius: var(--radius-card);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    text-align: left;
+    text-decoration: none;
+    width: 100%;
+}
+
+button.history-item:hover, a.history-item:hover {
+    background: var(--surface-raised);
+    color: var(--text);
+}
+
+.progress-bars {
+    align-items: flex-end;
+    display: flex;
+    gap: 4px;
+    height: 56px;
+    margin-top: 8px;
+}
+
+.progress-bars span {
+    background: var(--accent);
+    border-radius: 4px;
+    flex: 1;
+    max-width: 28px;
+    min-height: 4px;
+}
+
 /* An earlier day */
 .back-link {
     align-items: center;
@@ -1143,6 +1216,10 @@ button.week-day.missed:hover, button.week-day.today:hover {
     width: 96px;
 }
 
+.complete-hero .streak {
+    align-self: center;
+}
+
 .complete-hero p {
     color: var(--text-soft);
     font-size: 16px;
@@ -1455,6 +1532,11 @@ button.week-day.missed:hover, button.week-day.today:hover {
         grid-template-columns: minmax(0, 1fr) 360px;
         grid-template-rows: auto 1fr;
         row-gap: 20px;
+    }
+
+    .today-board.no-side {
+        grid-template-areas: "head" "body";
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .today-board > .page-header {

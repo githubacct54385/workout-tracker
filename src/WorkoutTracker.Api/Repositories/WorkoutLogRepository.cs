@@ -19,6 +19,9 @@ public interface IWorkoutLogRepository
     /// <summary>The dates from <paramref name="from"/> to <paramref name="to"/> on which the user has at least one set (not deleted).</summary>
     Task<List<DateOnly>> GetDatesWithSetsAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
+    /// <summary>The user's sets (not deleted) from <paramref name="from"/> to <paramref name="to"/>, each with its date.</summary>
+    Task<List<SetOnDate>> GetSetsBetweenAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
     /// <summary>
     /// For each of these exercises, the heaviest weight in pounds of the user's
     /// sets (not deleted) before a date. Exercises never done with a weight
@@ -98,6 +101,15 @@ public sealed class WorkoutLogRepository(AppDbContext db) : IWorkoutLogRepositor
             .Select(x => x.Date)
             .Distinct()
             .ToListAsync(cancellationToken);
+
+    public async Task<List<SetOnDate>> GetSetsBetweenAsync(
+        Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var found = await SetsWithDate(userId)
+            .Where(x => x.Date >= from && x.Date <= to)
+            .ToListAsync(cancellationToken);
+        return [.. found.Select(x => new SetOnDate(x.Set, x.Date))];
+    }
 
     public async Task<Dictionary<Guid, decimal>> GetHeaviestBeforeAsync(
         Guid userId, IReadOnlyCollection<Guid> exerciseIds, DateOnly before, CancellationToken cancellationToken)

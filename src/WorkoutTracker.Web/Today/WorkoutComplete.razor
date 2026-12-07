@@ -14,6 +14,10 @@
         </div>
         <h1 id="complete-title" tabindex="-1" @ref="heading">Workout complete</h1>
         <p>Great job. All @Today.SetsTotal sets of @Today.Name, done.</p>
+        @if (Streak > 0)
+        {
+            <a href="history" class="streak"><strong>@Streak-day streak</strong></a>
+        }
     </div>
 
     <dl class="stats" aria-label="Today's stats">
@@ -66,6 +70,10 @@
 
     [Parameter, EditorRequired]
     public required FinishStatsDto Finish { get; set; }
+
+    /// <summary>The current streak in days; hidden at 0.</summary>
+    [Parameter]
+    public int Streak { get; set; }
 
     /// <summary>"Preview Friday": opens the next training day.</summary>
     [Parameter]
