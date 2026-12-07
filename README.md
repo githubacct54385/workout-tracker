@@ -80,6 +80,21 @@ The site is https://workout-tracker-staging.fly.dev, in the `lax` (Los Angeles) 
 
 ### Reset a forgotten password
 
+**By email.** The "Forgot your password?" link appears on the log-in page once a mail server is set up. Any provider with SMTP works. Set these environment variables; on Fly.io use `fly secrets set`, never a committed file:
+
+| Variable | Value |
+| --- | --- |
+| `Email__Host` | The provider's SMTP server |
+| `Email__Port` | `587` (default) or `465` |
+| `Email__Username` | SMTP user name |
+| `Email__Password` | SMTP password or API key |
+| `Email__From` | The sender address the provider allows |
+| `Email__PublicUrl` | The site's address, for example `https://workout-tracker-staging.fly.dev/` |
+
+The link works once, for one hour.
+
+**On the server**, without email:
+
 Whoever runs the server can set a new password for an account. The command asks for it twice and doesn't show what you type. It also lifts a lockout and signs out every device.
 
 On the Fly.io staging site, open the site first so the machine is running, then:

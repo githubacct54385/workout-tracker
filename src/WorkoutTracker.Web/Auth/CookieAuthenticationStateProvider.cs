@@ -122,24 +122,44 @@ public sealed class CookieAuthenticationStateProvider(HttpClient http, DeviceSto
             : AuthResult.Failed("Log-in failed. Please try again.");
     }
 
-    public async Task<AuthResult> ChangePasswordAsync(ChangePasswordRequest request)
+    public Task<AuthResult> ChangePasswordAsync(ChangePasswordRequest request) =>
+        SendPasswordAsync("api/auth/password", request, "Couldn't change your password. Please try again.");
+
+    public Task<AuthResult> ForgotPasswordAsync(ForgotPasswordRequest request) =>
+        SendPasswordAsync("api/auth/forgot-password", request, "Couldn't send the link. Please try again.");
+
+    public Task<AuthResult> ResetPasswordAsync(ResetPasswordRequest request) =>
+        SendPasswordAsync("api/auth/reset-password", request, "Couldn't change your password. Please try again.");
+
+    public async Task<bool> IsForgotPasswordAvailableAsync()
     {
         try
         {
-            using var response = await http.PostAsJsonAsync("api/auth/password", request);
+            var status = await http.GetFromJsonAsync<ForgotPasswordStatusResponse>("api/auth/forgot-password");
+            return status?.Available ?? false;
+        }
+        catch (HttpRequestException)
+        {
+            return false;
+        }
+    }
+
+    private async Task<AuthResult> SendPasswordAsync<T>(string path, T request, string failure)
+    {
+        try
+        {
+            using var response = await http.PostAsJsonAsync(path, request);
             if (response.IsSuccessStatusCode)
             {
                 return AuthResult.Success;
             }
 
             var errors = (await ReadProblemAsync(response))?.Errors?.SelectMany(e => e.Value).ToArray();
-            return errors is { Length: > 0 }
-                ? AuthResult.Failed(errors)
-                : AuthResult.Failed("Couldn't change your password. Please try again.");
+            return errors is { Length: > 0 } ? AuthResult.Failed(errors) : AuthResult.Failed(failure);
         }
         catch (HttpRequestException)
         {
-            return AuthResult.Failed("You're offline. Connect to change your password.");
+            return AuthResult.Failed("You're offline. Connect and try again.");
         }
     }
 

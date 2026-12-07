@@ -1,5 +1,6 @@
 using WorkoutTracker.Api.Commands;
 using WorkoutTracker.Api.Data;
+using WorkoutTracker.Api.Email;
 using WorkoutTracker.Api.Repositories;
 using WorkoutTracker.Api.Services;
 using WorkoutTracker.Api.Services.Planning;
@@ -12,6 +13,12 @@ builder.Services.AddControllers()
 builder.Services.AddAppDatabase();
 builder.Services.AddAppIdentity();
 builder.Services.AddScoped<PasswordService>();
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
+builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+builder.Services.AddSingleton<EmailOutbox>();
+builder.Services.AddHostedService(services => services.GetRequiredService<EmailOutbox>());
+builder.Services.AddSingleton<ResetEmailCooldown>();
+builder.Services.AddScoped<PasswordResetService>();
 builder.Services.Configure<RegistrationOptions>(builder.Configuration.GetSection(RegistrationOptions.SectionName));
 
 // Everything that needs "now" asks TimeProvider, so tests can move the clock.

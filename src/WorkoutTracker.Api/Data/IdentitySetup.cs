@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using WorkoutTracker.Api.Services;
 using WorkoutTracker.Shared.Dtos;
 
 namespace WorkoutTracker.Api.Data;
@@ -31,7 +32,11 @@ public static class IdentitySetup
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<AppDbContext>()
-            .AddSignInManager();
+            .AddSignInManager()
+            .AddDefaultTokenProviders();
+
+        services.Configure<DataProtectionTokenProviderOptions>(
+            options => options.TokenLifespan = PasswordResetService.LinkLifetime);
 
         services
             .AddAuthentication(IdentityConstants.ApplicationScheme)

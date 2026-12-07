@@ -46,6 +46,35 @@ public sealed class ChangePasswordRequest
     public string NewPassword { get; set; } = string.Empty;
 }
 
+public sealed class ForgotPasswordRequest
+{
+    [Required]
+    [EmailAddress]
+    [MaxLength(256)]
+    public string Email { get; set; } = string.Empty;
+}
+
+public sealed class ResetPasswordRequest
+{
+    [Required]
+    [EmailAddress]
+    [MaxLength(256)]
+    public string Email { get; set; } = string.Empty;
+
+    /// <summary>From the emailed link.</summary>
+    [Required]
+    [MaxLength(2048)]
+    public string Token { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Enter a new password.")]
+    [StringLength(PasswordRules.MaximumLength, MinimumLength = PasswordRules.MinimumLength,
+        ErrorMessage = "The password must be between {2} and {1} characters.")]
+    public string NewPassword { get; set; } = string.Empty;
+}
+
+/// <summary>Whether this site can email reset links.</summary>
+public sealed record ForgotPasswordStatusResponse(bool Available);
+
 /// <summary>The signed-in user, returned by GET /api/auth/me.</summary>
 public sealed record CurrentUserResponse(Guid Id, string Email);
 
