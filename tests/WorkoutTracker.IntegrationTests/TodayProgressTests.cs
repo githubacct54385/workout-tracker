@@ -10,7 +10,8 @@ namespace WorkoutTracker.IntegrationTests;
 /// <summary>
 /// The read-only data behind the "Night gym" Today page (#49), from GET
 /// /api/today and GET /api/today/preview/{date}: finished exercises, the
-/// finished day and its stats, personal bests, "up next" and the week strip.
+/// finished day and its stats, personal bests, "up next" and the week strip;
+/// and GET /api/today/past/{date}, an earlier day looked back at.
 /// Sets are inserted straight into the database with their own times, so the
 /// tests never move the shared clock.
 /// </summary>
@@ -179,6 +180,74 @@ public class TodayProgressTests(TestAppFactory factory) : IClassFixture<TestAppF
         }
     }
 
+    [Fact]
+    public async Task APastDay_ShowsTheSetsILogged_InPlanOrder_WithItsStatsAndPersonalBests()
+    {
+        var (client, userId) = await SignedInClientAsync();
+        var plan = await CreatePlanAsync(client, PlanFocus.General, DaysFromToday(-2, 0));
+        await StartPlanEarlierAsync(plan.Id, factory.Today.AddDays(-14));
+        var date = factory.Today.AddDays(-2);
+        var day = plan.Days.Single(d => d.DayOfWeek == date.DayOfWeek);
+        var weighted = day.Exercises.Where(e => EquipmentNeeds.UsesWeight(e.Equipment)).Take(2).ToList();
+        Assert.Equal(2, weighted.Count);
+        var (first, second) = (weighted[0], weighted[1]);
+
+        // A week earlier: 25 lb on the first exercise.
+        await LogSetsAsync(userId, factory.Today.AddDays(-9), Set(first, 10, 0, 25m));
+
+        // That day: the second exercise was started first; the first beat 25 lb.
+        await LogSetsAsync(userId, date, Set(second, 10, 0, 20m), Set(second, 8, 3, 20m), Set(first, 10, 6, 30m), Set(first, 10, 31, 30m));
+
+        // Another user's sets that day never show.
+        var (_, otherId) = await SignedInClientAsync();
+        await LogSetsAsync(otherId, date, Set(first, 10, 0, 200m));
+
+        var past = await GetPastAsync(client, date);
+
+        Assert.Equal(date, past.Date);
+        Assert.Equal(WeekDayStatus.Done, past.Status);
+        Assert.Equal(day.Name, past.Name);
+        Assert.Equal(day.Exercises.Sum(e => e.Sets), past.SetsPlanned);
+        Assert.Equal([first.Name, second.Name], past.Exercises.Select(e => e.Name));
+        Assert.Equal([(1, 10, 30m), (2, 10, 30m)], past.Exercises[0].Sets.Select(s => (s.SetNumber, s.Reps, s.WeightLb!.Value)));
+        Assert.Equal([(1, 10), (2, 8)], past.Exercises[1].Sets.Select(s => (s.SetNumber, s.Reps)));
+        Assert.True(past.Exercises[0].IsPersonalBest);
+        Assert.False(past.Exercises[1].IsPersonalBest);
+        var stats = past.Stats!;
+        Assert.Equal(4, stats.SetsDone);
+        Assert.Equal((10 * 20m) + (8 * 20m) + (2 * 10 * 30m), stats.TotalWeightLb);
+        Assert.Equal(31, stats.Minutes);
+        Assert.Equal(25m, Assert.Single(stats.PersonalBests).PreviousBestLb);
+    }
+
+    [Fact]
+    public async Task APastDay_WithNoSets_IsMissedOrRest_AndOnlyEarlierDaysCanBeLookedAt()
+    {
+        var (client, _) = await SignedInClientAsync();
+        var plan = await CreatePlanAsync(client, PlanFocus.General, DaysFromToday(-2, 0));
+        await StartPlanEarlierAsync(plan.Id, factory.Today.AddDays(-14));
+        var missedDate = factory.Today.AddDays(-2);
+
+        var missed = await GetPastAsync(client, missedDate);
+        Assert.Equal(WeekDayStatus.Missed, missed.Status);
+        Assert.Equal(plan.Days.Single(d => d.DayOfWeek == missedDate.DayOfWeek).Name, missed.Name);
+        Assert.Empty(missed.Exercises);
+        Assert.Null(missed.Stats);
+
+        var rest = await GetPastAsync(client, factory.Today.AddDays(-1));
+        Assert.Equal(WeekDayStatus.Rest, rest.Status);
+        Assert.Equal(0, rest.SetsPlanned);
+
+        foreach (var offset in new[] { 0, 1 })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(PastUrl(factory.Today.AddDays(offset)))).StatusCode);
+        }
+
+        // Signed out, nothing.
+        var anonymous = factory.CreateBrowserClientWithLocalDate();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(PastUrl(missedDate))).StatusCode);
+    }
+
     // Helpers
 
     private sealed record LoggedSet(Guid ExerciseId, Guid PlannedExerciseId, int Reps, decimal? WeightLb, double Minutes);
@@ -189,6 +258,16 @@ public class TodayProgressTests(TestAppFactory factory) : IClassFixture<TestAppF
 
     private static string PreviewUrl(DateOnly date) =>
         string.Create(CultureInfo.InvariantCulture, $"/api/today/preview/{date:yyyy-MM-dd}");
+
+    private static string PastUrl(DateOnly date) =>
+        string.Create(CultureInfo.InvariantCulture, $"/api/today/past/{date:yyyy-MM-dd}");
+
+    private static async Task<PastDayDto> GetPastAsync(HttpClient client, DateOnly date)
+    {
+        var response = await client.GetAsync(PastUrl(date));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<PastDayDto>(ApiJson.Options))!;
+    }
 
     private DayOfWeek[] DaysFromToday(params int[] offsets) =>
         [.. offsets.Select(o => factory.Today.AddDays(o).DayOfWeek)];

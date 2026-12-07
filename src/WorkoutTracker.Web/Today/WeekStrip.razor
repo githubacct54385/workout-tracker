@@ -1,24 +1,44 @@
 @using System.Globalization
 
 @* Monday to Sunday of this week: done days in lime, today outlined, coming-up
-   training days on a card (tap to preview), rest days plain. Missed days are
-   struck through. *@
+   training days on a card, rest days plain. Missed days are struck through.
+   Earlier training days (done or missed) can be tapped to look back at them,
+   and coming-up ones to preview them. The day being shown is ringed. *@
 
 <ol class="week-strip" aria-label="This week">
     @foreach (var day in Days)
     {
+        var selected = day.Date == Selected;
         <li>
             @if (day.Status == WeekDayStatus.Upcoming)
             {
-                <button type="button" class="week-day upcoming" aria-label="Preview @Label(day)"
+                <button type="button" class="week-day upcoming@(selected ? " selected" : "")" aria-label="Preview @Label(day)"
+                        aria-pressed="@(selected ? "true" : "false")"
                         @onclick="() => OnPreview.InvokeAsync(day.Date)">
+                    <span class="letter" aria-hidden="true">@Letter(day.Date)</span>
+                    <span class="num" aria-hidden="true">@day.Date.Day</span>
+                </button>
+            }
+            else if (day.Status is WeekDayStatus.Done or WeekDayStatus.Missed)
+            {
+                <button type="button" class="week-day @(Css(day) + (selected ? " selected" : ""))" aria-label="Show @Label(day)"
+                        aria-pressed="@(selected ? "true" : "false")"
+                        @onclick="() => OnLookBack.InvokeAsync(day.Date)">
+                    <span class="letter" aria-hidden="true">@Letter(day.Date)</span>
+                    <span class="num" aria-hidden="true">@day.Date.Day</span>
+                </button>
+            }
+            else if (day.Status == WeekDayStatus.Today && OnToday.HasDelegate && Selected is not null)
+            {
+                <button type="button" class="week-day today" aria-label="Back to @Label(day)" aria-current="date"
+                        @onclick="() => OnToday.InvokeAsync()">
                     <span class="letter" aria-hidden="true">@Letter(day.Date)</span>
                     <span class="num" aria-hidden="true">@day.Date.Day</span>
                 </button>
             }
             else
             {
-                <div class="week-day @day.Status.ToString().ToLowerInvariant()" role="img" aria-label="@Label(day)"
+                <div class="week-day @Css(day)" role="img" aria-label="@Label(day)"
                      aria-current="@(day.Status == WeekDayStatus.Today ? "date" : null)">
                     <span class="letter" aria-hidden="true">@Letter(day.Date)</span>
                     <span class="num" aria-hidden="true">@day.Date.Day</span>
@@ -34,9 +54,23 @@
     [Parameter, EditorRequired]
     public required IReadOnlyList<WeekDayDto> Days { get; set; }
 
+    /// <summary>The day being shown, ringed; null on today's workout.</summary>
+    [Parameter]
+    public DateOnly? Selected { get; set; }
+
     /// <summary>Raised with the date of a coming-up day that was tapped.</summary>
     [Parameter]
     public EventCallback<DateOnly> OnPreview { get; set; }
+
+    /// <summary>Raised with the date of an earlier training day (done or missed) that was tapped.</summary>
+    [Parameter]
+    public EventCallback<DateOnly> OnLookBack { get; set; }
+
+    /// <summary>Raised when today is tapped while another day is shown.</summary>
+    [Parameter]
+    public EventCallback OnToday { get; set; }
+
+    private static string Css(WeekDayDto day) => day.Status.ToString().ToLowerInvariant();
 
     private static string Letter(DateOnly date) => date.ToString("ddd", English)[..1];
 

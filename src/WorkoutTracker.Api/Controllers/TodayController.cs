@@ -42,4 +42,18 @@ public sealed class TodayController(TodayService today) : ControllerBase
 
         return result.Day is { } day ? day : NotFound();
     }
+
+    /// <summary>
+    /// An earlier day, read-only, for example GET /api/today/past/2026-12-03:
+    /// the sets logged that day and its stats. 200 for any date before today
+    /// (a missed or rest day has no sets); 400 for today or a later date.
+    /// </summary>
+    [HttpGet("past/{date}")]
+    public async Task<ActionResult<PastDayDto>> Past(DateOnly date, CancellationToken cancellationToken)
+    {
+        var result = await today.GetPastDayAsync(date, cancellationToken);
+        return result.Day is { } day
+            ? day
+            : Problem(title: "Only earlier days can be looked back at.", statusCode: StatusCodes.Status400BadRequest);
+    }
 }

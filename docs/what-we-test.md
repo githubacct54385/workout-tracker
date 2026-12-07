@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-04, after the "Night gym" redesign of the Today page, with the finish screen and week strip (#49)._
+_Last updated: 2026-12-07, after adding the look back at earlier days from the week strip, with the laptop and tablet layouts and the new logo._
 
 ## How the tests run
 
@@ -49,6 +49,7 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 - On a later day, an exercise done two days earlier at 4 sets of 12 at 20 lb (every rep) shows "Ready to go up?" with 22.5 lb, 25 lb, "Stay at 20 lb" and "Other…". Other… starts at 20 and refuses 0. Picking 25 lb makes it today's weight: the next set logs at 25 lb with one click, and the suggestion doesn't come back, even after a reload.
 - **Finishing an exercise and the workout:** the first exercise is the one you're on. Log its 4 sets; the last button says "Log set 4 · finishes this exercise". The card then shrinks to one line with a check, "4 × 12 … · done", its log button is gone, and the next exercise becomes the one you're on. "+ Extra set" brings a log button back for a 5th set. With every other set in place, logging the very last set of the day opens **"Workout complete"**: "Great job. All 20 sets of Full body, done." with 20 sets. "Back to today" shows all 5 exercises done ("20 of 20 sets done · 5 of 5 exercises"). Opening Today again shows the finish screen again, and its "Preview" button opens the next training day.
 - **Previewing a coming-up day from the week strip:** the strip shows Monday to Sunday with today marked. Only the coming-up training days this week can be tapped. Tapping tomorrow shows its workout, read-only (5 exercises at 4 sets of 8–12, no log buttons), and "Back to today" returns. On a Sunday the browser's clock moves to Saturday or Monday for this test, so tomorrow is in the same week.
+- **Looking back at an earlier day from the week strip:** with 4 sets logged yesterday, tapping yesterday shows them, read-only, marked "Partly done", with no log buttons; "Back to today" returns. On a Monday the browser's clock moves to Tuesday for this test, so yesterday is in the same week.
 
 ## Accounts and signing in
 
@@ -89,6 +90,7 @@ The home page shows what to do today, for the user's own local date.
 - **"Up next" is the next training day after today**, within a week, with its name, exercises, sets and rough time. On a rest day it matches the "next workout" named on the page. It follows a regenerated plan that starts later.
 - **A coming-up day can be previewed, read-only:** its exercises with sets, reps and the weight from last time. Only the next 7 days can be previewed (not today or earlier); a rest day has nothing to preview, and someone without a plan never sees another user's.
 - **The week strip runs Monday to Sunday.** An earlier day you trained on is "done", an earlier training day with nothing logged is "missed", then "today", coming-up training days, and rest days. Another user's sets never mark your days done.
+- **An earlier day can be looked back at, read-only:** the sets you logged that day, in your plan's order, with that day's totals (sets, weight lifted, minutes) and your personal bests. A training day with nothing logged says it was missed, and a day off says it was a rest day. Today and future dates are refused, you must be signed in, and another user's sets never show.
 - **First-time quick picks:** an exercise with no weight yet offers common weights in your unit. Dumbbells 10, 15, 20, 25 lb (5, 7.5, 10, 12.5 kg); a barbell 45, 65, 95, 135 lb (20, 30, 40, 60 kg); anything else that lifts a weight 10, 20, 30, 40 lb (5, 10, 15, 20 kg). Exercises that lift only your body get none.
 - **With no plan** it says so and links to the plan page.
 - **After regenerating a plan with a set already logged today,** today keeps the old plan's workout, and tomorrow shows the new one.

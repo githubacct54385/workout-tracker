@@ -395,6 +395,57 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
         await Expect(page.Locator(".sets-progress")).ToContainTextAsync("0 of 20 sets done");
     }
 
+    /// <summary>
+    /// Tapping an earlier day on the week strip shows what was logged that
+    /// day, read-only, and "Back to today" returns. On a Monday the browser's
+    /// clock moves to Tuesday, so yesterday is in the same week.
+    /// </summary>
+    [Fact]
+    public async Task FromTheWeekStrip_LookBackAtYesterdaysWorkout()
+    {
+        var page = await browser.NewPageAsync();
+        var email = $"browser-{Guid.NewGuid():N}@example.test";
+        var today = DateTime.Now.Date;
+        if (today.DayOfWeek == DayOfWeek.Monday)
+        {
+            today = today.AddDays(1);
+            if (Math.Abs((today - DateTime.UtcNow.Date).Days) > 1)
+            {
+                return; // Far ahead of UTC early on a Monday: the app won't accept Tuesday yet.
+            }
+
+            await page.Clock.InstallAsync(new() { TimeDate = today.Add(DateTime.Now.TimeOfDay) });
+        }
+
+        var yesterday = today.AddDays(-1);
+        await SignUpAndCreateMusclePlanAsync(page, email, today, -1, 0);
+
+        // Start the plan a week earlier, so yesterday was a training day, and log 4 sets then.
+        var exerciseId = Guid.Empty;
+        await browser.WithDatabaseAsync(async db =>
+        {
+            var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+            var plan = await db.WorkoutPlans.Include(p => p.Days).ThenInclude(d => d.Exercises).SingleAsync(p => p.UserId == userId);
+            plan.StartsOn = DateOnly.FromDateTime(today.AddDays(-7));
+            exerciseId = plan.Days.Single(d => d.DayOfWeek == yesterday.DayOfWeek).Exercises.OrderBy(e => e.Order).First().ExerciseId;
+            await db.SaveChangesAsync();
+        });
+        await AddEarlierWorkoutAsync(email, exerciseId, DateOnly.FromDateTime(yesterday), 20m);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today", Exact = true }).ClickAsync();
+        var strip = page.GetByRole(AriaRole.List, new() { Name = "This week" });
+        await strip.GetByRole(AriaRole.Button, new() { Name = $"Show {Long(yesterday)}: done" }).ClickAsync();
+
+        await Expect(page.Locator(".past-day .eyebrow")).ToHaveTextAsync(yesterday.ToString("dddd, MMM d", English));
+        await Expect(page.Locator(".day-badge")).ToHaveTextAsync("Partly done");
+        await Expect(page.Locator(".past-exercise")).ToHaveCountAsync(1);
+        await Expect(page.Locator(".past-set")).ToHaveCountAsync(4);
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Log set" })).ToHaveCountAsync(0);
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Back to today" }).ClickAsync();
+        await Expect(page.Locator(".exercise-card")).ToHaveCountAsync(5);
+    }
+
     private static readonly System.Globalization.CultureInfo English = System.Globalization.CultureInfo.GetCultureInfo("en-US");
 
     private static string Long(DateTime date) => date.ToString("dddd, MMMM d", English);

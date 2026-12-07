@@ -1,21 +1,25 @@
 @inherits LayoutComponentBase
 
-@* The app shell: a centered column. Signed in, a bottom tab bar (Today,
-   Plan, History, Settings) is the menu; signed out, a small brand bar. *@
+@* The app shell. Signed in, the menu is the tab bar (Today, Plan, History,
+   Settings): at the bottom on a phone, and across the top, next to the logo,
+   on a tablet or laptop (app.css). Signed out, a small brand bar. *@
 
 <AuthorizeView>
     <Authorized>
         <div class="app-shell with-tabs">
+            <header class="app-header">
+                <a href="" class="brand" aria-label="Workout Tracker home"><Logo /><span class="brand-name">Workout Tracker</span></a>
+                <TabBar />
+            </header>
             <main class="app-main">
                 @Body
             </main>
-            <TabBar />
         </div>
     </Authorized>
     <NotAuthorized>
         <div class="app-shell">
             <header class="brand-bar">
-                <a href="" class="brand"><span class="brand-mark" aria-hidden="true"></span>Workout Tracker</a>
+                <a href="" class="brand"><Logo Size="28" />Workout Tracker</a>
             </header>
             <main class="app-main">
                 @Body
