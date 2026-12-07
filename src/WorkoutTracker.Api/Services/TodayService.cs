@@ -8,6 +8,9 @@ namespace WorkoutTracker.Api.Services;
 /// <summary>The answer to a preview request: whether the date can be previewed, and the day (null on a rest day).</summary>
 public sealed record PreviewResult(bool InRange, DayPreviewDto? Day);
 
+/// <summary>The answer to a past-day request: whether the date is before today, and the day.</summary>
+public sealed record PastDayResult(bool InRange, PastDayDto? Day);
+
 /// <summary>
 /// Builds the signed-in user's workout for today (their local date from
 /// <see cref="IUserClock"/>), reading only their own plans and sets.
@@ -28,6 +31,8 @@ public sealed record PreviewResult(bool InRange, DayPreviewDto? Day);
 /// the first exercise on the day with the same library exercise.</item>
 /// <item>"Sets done" counts at most the planned sets of each exercise, so an
 /// extra set never shows more than the total.</item>
+/// <item>An earlier day shows what was logged that day, read-only, with the
+/// same stats as the "Workout complete" screen.</item>
 /// <item>Before the first set of an exercise today, it gets a weight
 /// suggestion when last time hit every rep, or is marked "missed reps" when it
 /// didn't (<see cref="WeightSuggestionRules"/>). After a set is logged neither
@@ -44,6 +49,9 @@ public sealed class TodayService(
 {
     /// <summary>The name a rest day is shown with.</summary>
     public const string RestDayName = "Rest day";
+
+    /// <summary>The name of an earlier day with sets logged but no training planned.</summary>
+    public const string UnplannedWorkoutName = "Workout";
 
     /// <summary>How many days ahead a rest day looks for the next training day.</summary>
     public const int LookAheadDays = 7;
@@ -106,6 +114,69 @@ public sealed class TodayService(
         return PlanCalendar.TrainingDayOn(plansThatDay, date) is { } day
             ? new PreviewResult(true, await PreviewAsync(userId, day, cancellationToken))
             : new PreviewResult(true, null);
+    }
+
+    /// <summary>
+    /// An earlier day, read-only: the sets the user logged that day, by
+    /// exercise, with that day's stats. Any date before today.
+    /// </summary>
+    public async Task<PastDayResult> GetPastDayAsync(DateOnly date, CancellationToken cancellationToken)
+    {
+        var userId = currentUser.Id;
+        if (date >= clock.Today)
+        {
+            return new PastDayResult(false, null);
+        }
+
+        var plansThatDay = await plans.GetApplyingBetweenAsync(userId, date, date, cancellationToken);
+        var planned = PlanCalendar.TrainingDayOn(plansThatDay, date);
+        var plannedOrder = (planned?.Day.Exercises ?? [])
+            .OrderBy(e => e.Order)
+            .Select(e => e.ExerciseId)
+            .Distinct()
+            .ToList();
+        var setsPlanned = planned?.Day.Exercises.Sum(e => e.Sets) ?? 0;
+
+        var sets = await workoutLog.GetSetsOnAsync(userId, date, cancellationToken);
+        if (sets.Count == 0)
+        {
+            return new PastDayResult(true, new PastDayDto(
+                date,
+                planned is null ? WeekDayStatus.Rest : WeekDayStatus.Missed,
+                planned?.Day.Name ?? RestDayName,
+                setsPlanned,
+                [],
+                null));
+        }
+
+        var byExercise = sets
+            .GroupBy(s => s.ExerciseId)
+            .OrderBy(g => plannedOrder.IndexOf(g.Key) is var i and >= 0 ? i : int.MaxValue)
+            .ThenBy(g => g.Min(s => s.CompletedAt))
+            .ToList();
+        var library = (await exercises.GetByIdsAsync([.. byExercise.Select(g => g.Key)], cancellationToken))
+            .ToDictionary(e => e.Id);
+        var stats = await FinishAsync(userId, date, sets, library, cancellationToken);
+        var bests = stats.PersonalBests.Select(b => b.ExerciseId).ToHashSet();
+
+        return new PastDayResult(true, new PastDayDto(
+            date,
+            WeekDayStatus.Done,
+            planned?.Day.Name ?? UnplannedWorkoutName,
+            setsPlanned,
+            [
+                .. byExercise.Select(g =>
+                {
+                    var exercise = library.GetValueOrDefault(g.Key);
+                    return new PastExerciseDto(
+                        g.Key,
+                        exercise?.Name ?? "Unknown exercise",
+                        [.. (exercise?.Equipment ?? []).Select(x => x.Equipment).Order()],
+                        [.. g.OrderBy(s => s.SetNumber).Select(ToDto)],
+                        bests.Contains(g.Key));
+                }),
+            ],
+            stats));
     }
 
     private async Task<IReadOnlyList<WeekDayDto>> WeekAsync(
@@ -244,7 +315,7 @@ public sealed class TodayService(
             finish);
     }
 
-    /// <summary>The "Workout complete" stats, from today's sets of the day's exercises.</summary>
+    /// <summary>The "Workout complete" stats, from a day's sets (today's, or an earlier day's).</summary>
     private async Task<FinishStatsDto> FinishAsync(
         Guid userId,
         DateOnly today,

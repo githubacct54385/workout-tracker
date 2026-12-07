@@ -36,6 +36,11 @@ public sealed class TodayClient(HttpClient http)
         return await response.Content.ReadFromJsonAsync<DayPreviewDto>(ApiJson.Options);
     }
 
+    /// <summary>An earlier day, read-only: the sets logged that day and its stats.</summary>
+    public async Task<PastDayDto?> GetPastAsync(DateOnly date) =>
+        await http.GetFromJsonAsync<PastDayDto>(
+            string.Create(CultureInfo.InvariantCulture, $"api/today/past/{date:yyyy-MM-dd}"), ApiJson.Options);
+
     /// <summary>
     /// Logs a set. Sending the same request again (same set ID) is safe: the
     /// set is only logged once. Returns null when it worked, or a message to show.

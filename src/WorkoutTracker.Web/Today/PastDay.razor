@@ -1,0 +1,135 @@
+@inherits UnitsComponentBase
+@using System.Globalization
+
+@* An earlier day, read-only, opened from the week strip: what was logged that
+   day, by exercise and set, with the day's stats and a "Heaviest yet" tag on
+   personal bests. A missed or rest day says so. The week strip stays, so
+   another day can be opened; on a laptop it sits in the side panel. *@
+
+<section class="today today-board past-day fade-in" aria-labelledby="past-title">
+    <header class="page-header">
+        <button type="button" class="link-button back-link" @onclick="() => OnBack.InvokeAsync()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+            Today
+        </button>
+        <p class="eyebrow">@Day.Date.ToString("dddd, MMM d", English)</p>
+        <h1 id="past-title" tabindex="-1" @ref="heading">@Day.Name</h1>
+        <p class="day-badge @BadgeCss">@BadgeText</p>
+    </header>
+
+    <div class="today-side">
+        <WeekStrip Days="Week" Selected="Day.Date" OnPreview="OnPreview" OnLookBack="OnLookBack" OnToday="OnBack" />
+    </div>
+
+    <div class="today-body">
+        @if (Day.Stats is { } stats)
+        {
+            <dl class="stats four" aria-label="That day's stats">
+                <div class="stat"><dt>sets done</dt><dd>@SetsText(stats)</dd></div>
+                <div class="stat"><dt>@UnitConversion.Label(CurrentUnits.WeightUnit) lifted</dt><dd>@Lifted(stats)</dd></div>
+                <div class="stat"><dt>@(stats.Minutes == 1 ? "minute" : "minutes")</dt><dd>@stats.Minutes</dd></div>
+                <div class="stat"><dt>@(stats.PersonalBests.Count == 1 ? "personal best" : "personal bests")</dt><dd>@stats.PersonalBests.Count</dd></div>
+            </dl>
+
+            <ol class="past-list" aria-label="Exercises">
+                @foreach (var exercise in Day.Exercises)
+                {
+                    var lifts = EquipmentNeeds.UsesWeight(exercise.Equipment);
+                    <li class="past-exercise">
+                        <div class="exercise-head">
+                            <h2 class="exercise-name">@exercise.Name</h2>
+                            @if (exercise.IsPersonalBest)
+                            {
+                                <span class="best-tag">Heaviest yet</span>
+                            }
+                        </div>
+                        <ol class="past-sets">
+                            @foreach (var set in exercise.Sets)
+                            {
+                                <li class="past-set">
+                                    <span class="set-number">Set @set.SetNumber</span>
+                                    <span>@set.Reps @(set.Reps == 1 ? "rep" : "reps")</span>
+                                    <span class="set-weight">
+                                        @if (lifts && set.WeightLb is { } pounds)
+                                        {
+                                            <Weight Pounds="pounds" />
+                                        }
+                                        else
+                                        {
+                                            @("Bodyweight")
+                                        }
+                                    </span>
+                                </li>
+                            }
+                        </ol>
+                    </li>
+                }
+            </ol>
+        }
+        else
+        {
+            <div class="card">
+                <p>@(Day.Status == WeekDayStatus.Missed
+                    ? $"No sets were logged. This was a {Day.Name} day."
+                    : "A rest day. Nothing was logged.")</p>
+            </div>
+        }
+
+        <div class="actions">
+            <button type="button" class="button big" @onclick="() => OnBack.InvokeAsync()">Back to today</button>
+        </div>
+    </div>
+</section>
+
+@code {
+    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
+
+    private ElementReference heading;
+
+    [Parameter, EditorRequired]
+    public required PastDayDto Day { get; set; }
+
+    /// <summary>This week, for the week strip.</summary>
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<WeekDayDto> Week { get; set; }
+
+    /// <summary>"Back to today", or today tapped on the week strip.</summary>
+    [Parameter]
+    public EventCallback OnBack { get; set; }
+
+    /// <summary>Another earlier day tapped on the week strip.</summary>
+    [Parameter]
+    public EventCallback<DateOnly> OnLookBack { get; set; }
+
+    /// <summary>A coming-up day tapped on the week strip.</summary>
+    [Parameter]
+    public EventCallback<DateOnly> OnPreview { get; set; }
+
+    private bool AllDone => Day.Stats is { } s && Day.SetsPlanned > 0 && s.SetsDone >= Day.SetsPlanned;
+
+    private string BadgeText => Day.Status switch
+    {
+        WeekDayStatus.Done => AllDone ? "Workout complete" : "Partly done",
+        WeekDayStatus.Missed => "Missed",
+        _ => "Rest day",
+    };
+
+    private string BadgeCss => Day.Status == WeekDayStatus.Done && AllDone ? "complete" : "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await heading.FocusAsync();
+        }
+    }
+
+    private string SetsText(FinishStatsDto stats) =>
+        Day.SetsPlanned > 0 ? $"{stats.SetsDone}/{Day.SetsPlanned}" : $"{stats.SetsDone}";
+
+    /// <summary>Total weight lifted in the user's unit, whole, with thousands separators: "2,810".</summary>
+    private string Lifted(FinishStatsDto stats) =>
+        Math.Round(UnitConversion.ToDisplayWeight(stats.TotalWeightLb, CurrentUnits.WeightUnit), MidpointRounding.AwayFromZero)
+            .ToString("#,0", English);
+}

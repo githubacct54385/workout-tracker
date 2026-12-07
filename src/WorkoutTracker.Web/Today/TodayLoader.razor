@@ -6,7 +6,10 @@
    - the workout: header, week strip, day progress and the exercise cards;
    - "Workout complete", once every planned set is logged (and again each
      time Today is opened afterwards), until "Back to today" is tapped;
-   - a read-only preview of a coming-up day, from the week strip or "Preview <day>".
+   - a read-only preview of a coming-up day, from the week strip or "Preview <day>";
+   - a read-only look back at an earlier day, from the week strip.
+   On a laptop the workout has two columns: the exercises on the left and a
+   side panel (week strip, progress, up next) on the right (app.css).
    After a set is logged, edited or deleted, the workout is loaded again so
    the counts stay right. *@
 
@@ -33,13 +36,17 @@ else if (preview is not null)
 {
     <DayPreview @key="preview.Date" Day="preview" OnBack="ClosePreview" />
 }
+else if (past is not null)
+{
+    <PastDay @key="past.Date" Day="past" Week="today.Week" OnBack="ClosePast" OnLookBack="LookBackAsync" OnPreview="PreviewAsync" />
+}
 else if (today.Finish is { } finish && !showList)
 {
     <WorkoutComplete Today="today" Finish="finish" OnPreview="() => ShowPreview(today.UpNext)" OnBack="() => showList = true" />
 }
 else
 {
-    <section class="today" aria-labelledby="today-title">
+    <section class="today today-board" aria-labelledby="today-title">
         <header class="page-header">
             <p class="eyebrow">@TodayText.ShortDate(today.Date)</p>
             <h1 id="today-title">@today.Name</h1>
@@ -51,50 +58,68 @@ else
             }
         </header>
 
-        <WeekStrip Days="today.Week" OnPreview="PreviewAsync" />
+        <div class="today-side">
+            <WeekStrip Days="today.Week" OnPreview="PreviewAsync" OnLookBack="LookBackAsync" />
 
-        @if (previewError is not null)
-        {
-            <p class="form-error" role="alert">@previewError</p>
-        }
+            @if (previewError is not null)
+            {
+                <p class="form-error" role="alert">@previewError</p>
+            }
 
-        @if (today.IsRestDay)
-        {
-            <div class="card">
-                <p>No training today. Recover well.</p>
-                @if (today.UpNext is { } next)
-                {
-                    <p class="meta next-workout">Next workout: <strong>@next.Name</strong>, @RelativeDate(next.Date)</p>
-                    <button type="button" class="button secondary" @onclick="() => ShowPreview(next)">Preview @TodayText.DayName(next.Date)</button>
-                }
-                else
-                {
-                    <p><a href="plan">See your plan</a></p>
-                }
-            </div>
-        }
-        else
-        {
-            <div class="day-progress">
-                <div class="day-progress-count" aria-hidden="true">@today.SetsDone<span class="of">/@today.SetsTotal</span></div>
-                <div class="day-progress-detail">
-                    <p class="sets-progress" role="status">
-                        <span class="visually-hidden">@today.SetsDone of @today.SetsTotal</span> sets done · @ExercisesDone of @today.ExerciseCount exercises
-                    </p>
-                    <div class="bar" aria-hidden="true"><div class="bar-fill" style="width: @PercentDone%"></div></div>
+            @if (!today.IsRestDay)
+            {
+                <div class="day-progress">
+                    <div class="day-progress-count" aria-hidden="true">@today.SetsDone<span class="of">/@today.SetsTotal</span></div>
+                    <div class="day-progress-detail">
+                        <p class="sets-progress" role="status">
+                            <span class="visually-hidden">@today.SetsDone of @today.SetsTotal</span> sets done · @ExercisesDone of @today.ExerciseCount exercises
+                        </p>
+                        <div class="bar" aria-hidden="true"><div class="bar-fill" style="width: @PercentDone%"></div></div>
+                    </div>
                 </div>
-            </div>
 
-            <ol class="exercise-list">
-                @foreach (var exercise in today.Exercises)
+                @if (today.UpNext is { } upNext)
                 {
-                    <ExerciseCard @key="exercise.PlannedExerciseId" Exercise="exercise"
-                                  IsActive="exercise.PlannedExerciseId == ActiveId"
-                                  OnOpen="() => activeId = exercise.PlannedExerciseId"
-                                  OnChanged="ReloadAsync" />
+                    @* Only on a laptop, where the side panel has room (app.css). *@
+                    <section class="card up-next side-up-next" aria-labelledby="side-up-next-title">
+                        <p class="side-label">Up next</p>
+                        <h2 id="side-up-next-title">@TodayText.DayName(upNext.Date) · @upNext.Name</h2>
+                        <p class="meta">@TodayText.Plural(upNext.ExerciseCount, "exercise") · @TodayText.Plural(upNext.SetsTotal, "set")</p>
+                        <button type="button" class="link-button" @onclick="() => ShowPreview(upNext)">Preview @TodayText.DayName(upNext.Date)</button>
+                    </section>
                 }
-            </ol>
-        }
+            }
+        </div>
+
+        <div class="today-body">
+            @if (today.IsRestDay)
+            {
+                <div class="card">
+                    <p>No training today. Recover well.</p>
+                    @if (today.UpNext is { } next)
+                    {
+                        <p class="meta next-workout">Next workout: <strong>@next.Name</strong>, @RelativeDate(next.Date)</p>
+                        <button type="button" class="button secondary" @onclick="() => ShowPreview(next)">Preview @TodayText.DayName(next.Date)</button>
+                    }
+                    else
+                    {
+                        <p><a href="plan">See your plan</a></p>
+                    }
+                </div>
+            }
+            else
+            {
+                <ol class="exercise-list">
+                    @foreach (var exercise in today.Exercises)
+                    {
+                        <ExerciseCard @key="exercise.PlannedExerciseId" Exercise="exercise"
+                                      IsActive="exercise.PlannedExerciseId == ActiveId"
+                                      OnOpen="() => activeId = exercise.PlannedExerciseId"
+                                      OnChanged="ReloadAsync" />
+                    }
+                </ol>
+            }
+        </div>
     </section>
 }
 
@@ -111,6 +136,7 @@ else
     private bool showList;
 
     private DayPreviewDto? preview;
+    private PastDayDto? past;
     private string? previewError;
 
     private Guid? ActiveId =>
@@ -179,9 +205,32 @@ else
         }
     }
 
-    private void ShowPreview(DayPreviewDto? day) => preview = day;
+    private async Task LookBackAsync(DateOnly date)
+    {
+        previewError = null;
+        try
+        {
+            past = await TodayApi.GetPastAsync(date);
+            preview = null;
+        }
+        catch (HttpRequestException)
+        {
+            previewError = "Couldn't load that day. Check your connection and try again.";
+        }
+    }
+
+    private void ShowPreview(DayPreviewDto? day)
+    {
+        preview = day;
+        if (day is not null)
+        {
+            past = null;
+        }
+    }
 
     private void ClosePreview() => preview = null;
+
+    private void ClosePast() => past = null;
 
     private string RelativeDate(DateOnly date) =>
         today is not null && date == today.Date.AddDays(1)

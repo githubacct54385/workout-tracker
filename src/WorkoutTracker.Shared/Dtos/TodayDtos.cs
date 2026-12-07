@@ -199,3 +199,34 @@ public sealed record FinishStatsDto(
 /// <param name="WeightLb">Today's heaviest weight, in pounds.</param>
 /// <param name="PreviousBestLb">The heaviest weight before today, in pounds.</param>
 public sealed record PersonalBestDto(Guid ExerciseId, string Name, decimal WeightLb, decimal PreviousBestLb);
+
+/// <summary>
+/// An earlier day, read-only (GET /api/today/past/{date}): what the user
+/// logged that day, from the week strip.
+/// </summary>
+/// <param name="Date">Its date.</param>
+/// <param name="Status">Done (sets were logged), Missed (a training day with none) or Rest.</param>
+/// <param name="Name">The plan day's name, for example "Upper body"; "Workout" for sets logged on a rest day; "Rest day" otherwise.</param>
+/// <param name="SetsPlanned">How many sets the plan had that day; 0 on a rest day.</param>
+/// <param name="Exercises">The exercises with sets logged, in the plan's order, then any others in the order they were started.</param>
+/// <param name="Stats">Sets, weight lifted, minutes and personal bests for the day; null when nothing was logged.</param>
+public sealed record PastDayDto(
+    DateOnly Date,
+    WeekDayStatus Status,
+    string Name,
+    int SetsPlanned,
+    IReadOnlyList<PastExerciseDto> Exercises,
+    FinishStatsDto? Stats);
+
+/// <summary>One exercise of an earlier day, with the sets logged.</summary>
+/// <param name="ExerciseId">The exercise in the library.</param>
+/// <param name="Name">The exercise's name.</param>
+/// <param name="Equipment">Every item of equipment it needs; empty for bodyweight.</param>
+/// <param name="Sets">The sets logged, by set number.</param>
+/// <param name="IsPersonalBest">True when that day's heaviest weight beat every workout before it.</param>
+public sealed record PastExerciseDto(
+    Guid ExerciseId,
+    string Name,
+    IReadOnlyList<Equipment> Equipment,
+    IReadOnlyList<LoggedSetDto> Sets,
+    bool IsPersonalBest);
