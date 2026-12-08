@@ -33,6 +33,8 @@ builder.Services.AddScoped<IUserSettingsRepository, UserSettingsRepository>();
 builder.Services.AddScoped<UserSettingsService>();
 builder.Services.AddScoped<IExerciseRepository, ExerciseRepository>();
 builder.Services.AddScoped<ExerciseService>();
+builder.Services.AddScoped<IExerciseSubmissionRepository, ExerciseSubmissionRepository>();
+builder.Services.AddScoped<SubmissionService>();
 builder.Services.AddScoped<IUserClock, UserClock>();
 builder.Services.AddScoped<IWorkoutPlanRepository, WorkoutPlanRepository>();
 builder.Services.AddScoped<IWorkoutLogRepository, WorkoutLogRepository>();

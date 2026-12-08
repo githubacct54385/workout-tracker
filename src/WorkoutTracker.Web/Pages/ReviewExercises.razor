@@ -1,0 +1,89 @@
+@* Suggested exercises waiting for the admin. *@
+@inject HttpClient Http
+
+<h2>Suggested exercises</h2>
+
+@if (error is not null)
+{
+    <p class="validation-message" role="alert">@error</p>
+}
+
+@if (waiting.Count == 0)
+{
+    <p class="meta">None waiting.</p>
+}
+
+@foreach (var item in waiting)
+{
+    var id = item.Pending.Submission.Id;
+    <section class="card" aria-label="Review @item.Pending.Submission.Name">
+        <form class="form-stack" @key="id" @onsubmit="() => ApproveAsync(item)" @onsubmit:preventDefault>
+            <p class="meta">From @item.Pending.SubmittedBy. Fix anything before approving: plans rely on the muscles and equipment.</p>
+            <ExerciseFields Details="item.Edit" Id="@($"review-{id}")" />
+            <div class="field">
+                <label for="@($"note-{id}")">Note to them (optional)</label>
+                <input type="text" id="@($"note-{id}")" maxlength="@RejectSubmissionRequest.NoteLength" @bind="item.Edit.Note" />
+            </div>
+            <BusyButton Type="submit" Disabled="busy">Approve</BusyButton>
+            <BusyButton Class="button secondary" Disabled="busy" OnClick="() => RejectAsync(item)">Reject</BusyButton>
+        </form>
+    </section>
+}
+
+@code {
+    private List<Item> waiting = [];
+    private string? error;
+    private bool busy;
+
+    protected override Task OnInitializedAsync() => RunAsync(() => Task.FromResult<HttpResponseMessage?>(null));
+
+    private Task ApproveAsync(Item item) => RunAsync(async () =>
+        await Http.PostAsJsonAsync(
+            $"api/admin/submissions/{item.Pending.Submission.Id}/approve", item.Edit, ApiJson.Options));
+
+    private Task RejectAsync(Item item) => RunAsync(async () =>
+        await Http.PostAsJsonAsync(
+            $"api/admin/submissions/{item.Pending.Submission.Id}/reject",
+            new RejectSubmissionRequest { Note = item.Edit.Note }));
+
+    // Does the change, then reads the list again, keeping edits still in progress.
+    private async Task RunAsync(Func<Task<HttpResponseMessage?>> change)
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            using var response = await change();
+            if (response is { IsSuccessStatusCode: false })
+            {
+                error = await Problems.ReadAsync(response);
+                return;
+            }
+
+            var pending = await Http.GetFromJsonAsync<List<PendingSubmissionResponse>>("api/admin/submissions", ApiJson.Options) ?? [];
+            waiting = [.. pending.Select(p => waiting.Find(i => i.Pending.Submission.Id == p.Submission.Id) ?? new Item(p))];
+        }
+        catch (HttpRequestException)
+        {
+            error = "That didn't work. Check your connection and try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private sealed class Item(PendingSubmissionResponse pending)
+    {
+        public PendingSubmissionResponse Pending { get; } = pending;
+
+        public ApproveSubmissionRequest Edit { get; } = new()
+        {
+            Name = pending.Submission.Name,
+            Description = pending.Submission.Description,
+            MuscleGroup = pending.Submission.MuscleGroup,
+            HelperMuscles = [.. pending.Submission.HelperMuscles],
+            Equipment = [.. pending.Submission.Equipment],
+        };
+    }
+}
