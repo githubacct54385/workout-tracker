@@ -6,10 +6,15 @@ namespace WorkoutTracker.Shared.Dtos;
 /// <param name="Focus">The goal the plan is built around.</param>
 /// <param name="TrainingDays">The weekdays the user trains; 2 to 6 different days.</param>
 /// <param name="Equipment">The equipment the user has. Bodyweight is always included. An exercise is only used when the user has every item it needs.</param>
+/// <param name="MinutesPerWorkout">
+/// How long each workout can be, one of <see cref="WorkoutLengths.Minutes"/>. When
+/// left out, each day gets the focus's standard number of exercises and sets.
+/// </param>
 public sealed record PlanChoicesRequest(
     PlanFocus Focus,
     IReadOnlyList<DayOfWeek> TrainingDays,
-    IReadOnlyList<Equipment> Equipment);
+    IReadOnlyList<Equipment> Equipment,
+    int? MinutesPerWorkout = null);
 
 /// <summary>A user's plan, with its training days and exercises.</summary>
 /// <param name="Id">The plan's ID.</param>

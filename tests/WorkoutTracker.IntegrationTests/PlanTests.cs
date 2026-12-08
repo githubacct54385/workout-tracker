@@ -124,6 +124,27 @@ public class PlanTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
     }
 
     [Fact]
+    public async Task Create_WithAWorkoutLength_SizesEveryDayToFit()
+    {
+        var (client, _) = await SignedInClientAsync();
+
+        // 15 minutes of muscle building holds 6 sets.
+        var plan = await CreateAsync(client, ThreeDays with { Focus = PlanFocus.Muscle, MinutesPerWorkout = 15 });
+
+        Assert.All(plan.Days, d => Assert.Equal(6, d.Exercises.Sum(e => e.Sets)));
+    }
+
+    [Fact]
+    public async Task Create_WithALengthThatIsNotOffered_Returns400()
+    {
+        var (client, _) = await SignedInClientAsync();
+
+        var response = await client.PostAsJsonAsync("/api/plans", ThreeDays with { MinutesPerWorkout = 50 }, ApiJson.Options);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Create_WhenAPlanExists_Returns409AndKeepsThePlan()
     {
         var (client, _) = await SignedInClientAsync();
