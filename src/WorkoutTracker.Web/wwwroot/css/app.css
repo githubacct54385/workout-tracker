@@ -1416,7 +1416,7 @@ button.history-item:hover, a.history-item:hover {
     overflow-wrap: anywhere;
 }
 
-/* ---------- Blazor's loading and error UI ---------- */
+/* ---------- Blazor's error UI (the loading screen is in index.html) ---------- */
 
 #blazor-error-ui {
     background: var(--surface-raised);
@@ -1448,41 +1448,6 @@ button.history-item:hover, a.history-item:hover {
 
 .blazor-error-boundary::after {
     content: "An error has occurred.";
-}
-
-.loading-progress {
-    display: block;
-    height: 8rem;
-    inset: 20vh 0 auto 0;
-    margin: 0 auto;
-    position: absolute;
-    width: 8rem;
-}
-
-.loading-progress circle {
-    fill: none;
-    stroke: var(--track);
-    stroke-width: 0.6rem;
-    transform: rotate(-90deg);
-    transform-origin: 50% 50%;
-}
-
-.loading-progress circle:last-child {
-    stroke: var(--accent);
-    stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
-    transition: stroke-dasharray 0.05s ease-in-out;
-}
-
-.loading-progress-text {
-    color: var(--muted);
-    font-weight: 600;
-    inset: calc(20vh + 3.25rem) 0 auto 0.2rem;
-    position: absolute;
-    text-align: center;
-}
-
-.loading-progress-text::after {
-    content: var(--blazor-load-percentage-text, "Loading");
 }
 
 /* ---------- Motion: none when the user asks for less ---------- */
