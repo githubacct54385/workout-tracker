@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-07, after adding "forgot password" by email._
+_Last updated: 2026-12-08, after adding the loading screen._
 
 ## How the tests run
 
@@ -214,6 +214,13 @@ Plans are built by fixed rules, never by AI. The tests check that:
 - **Regenerating after you've logged a set today:** today's workout stays as it was, and the new plan starts tomorrow, so a half-done workout never mixes two plans. This also holds if you regenerate twice in one day.
 - Regenerating never changes or deletes workouts you've already done.
 - The app uses your own local date for "today". It refuses dates that are missing, garbled, or more than a day away from the real date.
+
+## Opening the app
+
+- While the app loads, the dumbbell logo and a spinning "Loading…" show right away, even if the web fonts never arrive.
+- The loading screen stays until the first real screen appears, including while the app checks who is signed in.
+- After 15 seconds it says loading is taking longer than usual and offers "Try again".
+- If the app's files can't be downloaded, it says the app couldn't load, and "Try again" opens it once they can.
 
 ## The app itself
 

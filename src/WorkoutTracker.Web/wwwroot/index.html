@@ -8,11 +8,39 @@
     <base href="/" />
     <meta name="theme-color" content="#0E0F12" />
     <meta name="color-scheme" content="dark" />
+    <!-- The loading screen's styles and script are here, not in files, so that
+         it shows as soon as the page does and still works when a file fails.
+         Layout/Splash.razor repeats its markup. -->
+    <style>
+        body { background: #0E0F12; margin: 0; }
+        .splash { align-items: center; box-sizing: border-box; color: #C9CDD4; display: flex; flex-direction: column; font: 600 16px/1.4 Inter, system-ui, -apple-system, sans-serif; gap: 20px; justify-content: center; min-height: 100vh; min-height: 100dvh; padding: 24px; text-align: center; }
+        .splash p { margin: 0; max-width: 20rem; }
+        .splash-working { align-items: center; display: flex; flex-direction: column; gap: 12px; }
+        .splash-spinner { animation: splash-spin 0.9s linear infinite; border: 4px solid #3A3E46; border-radius: 50%; border-top-color: #C6F432; box-sizing: border-box; height: 40px; width: 40px; }
+        .splash-slow, .splash-failed, .splash-retry { display: none; }
+        .splash-retry { background: #C6F432; border: 0; border-radius: 14px; color: #0E0F12; cursor: pointer; font: inherit; min-height: 44px; padding: 0 28px; }
+        .is-slow .splash-slow, .has-failed .splash-failed { display: block; }
+        .is-slow .splash-retry, .has-failed .splash-retry { display: inline-block; }
+        .has-failed .splash-working, .has-failed .splash-slow { display: none; }
+        @keyframes splash-spin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .splash-spinner { animation: none; } }
+    </style>
+    <script>
+        // Only while the loading screen is up: later errors and waits have their own messages.
+        function markSplash(name) {
+            if (document.querySelector('.splash')) { document.documentElement.classList.add(name); }
+        }
+        function splashFailed() { markSplash('has-failed'); }
+        setTimeout(function () { markSplash('is-slow'); }, 15000);
+        // A file the app can't download shows up here rather than from Blazor.start().
+        window.addEventListener('unhandledrejection', splashFailed);
+    </script>
     <!-- Inter (body) and Space Grotesk (headings and numbers) from Google Fonts;
-         app.css falls back to the system font when they can't load. -->
+         app.css falls back to the system font when they can't load. They don't
+         hold back the first paint: they apply once they arrive. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" media="print" onload="this.media='all'" />
     <link rel="stylesheet" href="css/app.css" />
     <link href="manifest.webmanifest" rel="manifest" />
     <!-- The dumbbell logo: an SVG favicon for browsers, PNGs for home screens. -->
@@ -23,11 +51,16 @@
 
 <body>
     <div id="app">
-        <svg class="loading-progress">
-            <circle r="40%" cx="50%" cy="50%" />
-            <circle r="40%" cx="50%" cy="50%" />
-        </svg>
-        <div class="loading-progress-text"></div>
+        <div class="splash">
+            <svg width="88" height="88" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0E0F12"/><rect x="1" y="1" width="62" height="62" rx="14" fill="none" stroke="#2A2D34" stroke-width="2"/><g transform="rotate(-30 32 32)" fill="#C6F432"><rect x="20" y="29" width="24" height="6" rx="2"/><rect x="9" y="23" width="6" height="18" rx="2"/><rect x="15" y="17" width="7" height="30" rx="2.5"/><rect x="42" y="17" width="7" height="30" rx="2.5"/><rect x="49" y="23" width="6" height="18" rx="2"/></g></svg>
+            <div class="splash-working" role="status">
+                <div class="splash-spinner" aria-hidden="true"></div>
+                <p>Loading…</p>
+            </div>
+            <p class="splash-slow" role="status">This is taking longer than usual. The server may still be waking up.</p>
+            <p class="splash-failed" role="alert">The app couldn’t load. Check your connection and try again.</p>
+            <button type="button" class="splash-retry" onclick="location.reload()">Try again</button>
+        </div>
     </div>
 
     <div id="blazor-error-ui">
@@ -35,7 +68,10 @@
         <a href="." class="reload">Reload</a>
         <span class="dismiss" role="button" aria-label="Dismiss">✕</span>
     </div>
-    <script src="_framework/blazor.webassembly.js"></script>
+    <script src="_framework/blazor.webassembly.js" autostart="false" onerror="splashFailed()"></script>
+    <script>
+        window.Blazor?.start().catch(function (error) { console.error(error); splashFailed(); });
+    </script>
     <script>navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });</script>
 </body>
 

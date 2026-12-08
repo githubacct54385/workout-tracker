@@ -1,0 +1,15 @@
+@* What shows while the app finds out who is signed in. It is the same as the
+   loading screen in wwwroot/index.html (which has the styles), so nothing
+   jumps or goes blank when the app takes over from the page. Change both
+   together. *@
+
+<div class="splash">
+    <Logo Size="88" />
+    <div class="splash-working" role="status">
+        <div class="splash-spinner" aria-hidden="true"></div>
+        <p>Loading…</p>
+    </div>
+    <p class="splash-slow" role="status">This is taking longer than usual. The server may still be waking up.</p>
+    <p class="splash-failed" role="alert">The app couldn’t load. Check your connection and try again.</p>
+    <button type="button" class="splash-retry" onclick="location.reload()">Try again</button>
+</div>
