@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding data download._
+_Last updated: 2026-12-08, after adding the privacy notice._
 
 ## How the tests run
 
@@ -320,3 +320,7 @@ These features aren't built yet, so they have no tests. Each one will add its te
 - It never holds anyone else's data, or your password.
 - Signed-out visitors get nothing.
 - In a real browser, "Download my data" in Settings saves the file.
+
+## Privacy notice
+
+- Someone who is not signed in can open it from the sign-up page, and it is also linked from Settings.
