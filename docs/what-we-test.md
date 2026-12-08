@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding invite codes._
+_Last updated: 2026-12-08, after adding exercise suggestions._
 
 ## How the tests run
 
@@ -77,6 +77,15 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 - **Reset links from the admin page** work once, for 24 hours (emailed ones last 1 hour). Creating one is logged with the time, the admin and the account, never the link itself. In the browser, a friend sets a new password with one.
 - **Too many sign-in attempts from one visitor** (more than 10 a minute) are refused for a while, for passwords and codes alike. On the staging site the visitor is told apart by the address its host passes along; elsewhere that can't be faked to get around the limit.
 - The sign-in cookie can't be read by page scripts, is only sent over secure connections, isn't sent from other websites, and keeps you signed in for 30 days.
+
+## Suggesting an exercise
+
+- A signed-in user can suggest a strength exercise: its name, how to do it, the main and helper muscles, and the equipment needed. Sets, reps and weights aren't asked for.
+- While it waits, only the person who sent it sees it, and it isn't in the exercise library, so no plan uses it.
+- Only the admin can see what's waiting, approve it or reject it. Everyone else gets "not found".
+- The admin can fix the details before approving. An approved exercise joins everyone's library; a rejected one stays visible to its sender, with the admin's note.
+- A missing or too short or long name, a name that's already used, no description, or a muscle or equipment that isn't on the list is refused.
+- One person can have at most 5 exercises waiting.
 
 ## Fitting the plan to your time
 

@@ -1,0 +1,112 @@
+@page "/suggest-exercise"
+@using System.Net
+@inject HttpClient Http
+
+<PageTitle>Suggest an exercise · Workout Tracker</PageTitle>
+
+<header class="page-header">
+    <h1>Suggest an exercise</h1>
+</header>
+
+<AuthorizeView>
+    <Authorized>
+        <p class="meta">It's reviewed before anyone can use it. Sets and reps come from each person's goal.</p>
+
+        <form class="card form-stack" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+            <ExerciseFields Details="details" Id="new" />
+
+            @if (error is not null)
+            {
+                <p class="validation-message" role="alert">@error</p>
+            }
+
+            @if (sent)
+            {
+                <p role="status">Sent for review.</p>
+            }
+
+            <BusyButton Type="submit" Busy="busy">Send for review</BusyButton>
+        </form>
+
+        @if (mine.Count > 0)
+        {
+            <h2>Your suggestions</h2>
+            @foreach (var submission in mine)
+            {
+                <section class="card" aria-label="@submission.Name">
+                    <p>@submission.Name</p>
+                    <p class="meta">@Status(submission.Status)</p>
+                    @if (submission.Note is not null)
+                    {
+                        <p class="meta">Note: @submission.Note</p>
+                    }
+                </section>
+            }
+        }
+    </Authorized>
+    <NotAuthorized>
+        <p><a href="login">Log in</a> to suggest an exercise.</p>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private ExerciseDetails details = new();
+    private IReadOnlyList<SubmissionResponse> mine = [];
+    private string? error;
+    private bool sent;
+    private bool busy;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            mine = await Http.GetFromJsonAsync<List<SubmissionResponse>>("api/exercises/submissions", ApiJson.Options) ?? [];
+        }
+        catch (HttpRequestException e) when (e.StatusCode != HttpStatusCode.Unauthorized)
+        {
+            error = "Couldn't load your suggestions. Check your connection.";
+        }
+        catch (HttpRequestException)
+        {
+            // Signed out: the page says to log in.
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        busy = true;
+        sent = false;
+        error = null;
+        try
+        {
+            using var response = await Http.PostAsJsonAsync("api/exercises/submissions", details, ApiJson.Options);
+            if (response.IsSuccessStatusCode)
+            {
+                details = new();
+                sent = true;
+                await LoadAsync();
+            }
+            else
+            {
+                error = await Problems.ReadAsync(response);
+            }
+        }
+        catch (HttpRequestException)
+        {
+            error = "You're offline. Connect and try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private static string Status(ExerciseStatus status) => status switch
+    {
+        ExerciseStatus.Pending => "Waiting for review",
+        ExerciseStatus.Approved => "Approved",
+        _ => "Not added",
+    };
+}

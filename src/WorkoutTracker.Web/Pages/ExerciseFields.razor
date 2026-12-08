@@ -1,0 +1,65 @@
+@* The details of an exercise, inside a form. Used to suggest one and to review one. *@
+
+<div class="field">
+    <label for="@($"{Id}-name")">Name</label>
+    <input type="text" id="@($"{Id}-name")" maxlength="@ExerciseDetails.NameLength" required @bind="Details.Name" />
+</div>
+
+<div class="field">
+    <label for="@($"{Id}-how")">How to do it</label>
+    <textarea id="@($"{Id}-how")" rows="3" maxlength="@ExerciseDetails.DescriptionLength" required @bind="Details.Description"></textarea>
+</div>
+
+<div class="field">
+    <label for="@($"{Id}-main")">Main muscle</label>
+    <select id="@($"{Id}-main")" required @bind="Details.MuscleGroup">
+        <option value="">Pick one</option>
+        @foreach (var muscle in Enum.GetValues<MuscleGroup>())
+        {
+            <option value="@muscle">@Capitalized(DisplayNames.Muscle(muscle))</option>
+        }
+    </select>
+</div>
+
+<fieldset>
+    <legend>Helper muscles</legend>
+    @foreach (var muscle in Enum.GetValues<MuscleGroup>().Where(m => m != MuscleGroup.FullBody))
+    {
+        <label>
+            <input type="checkbox" checked="@Details.HelperMuscles.Contains(muscle)"
+                   @onchange="e => Toggle(Details.HelperMuscles, muscle, e)" />
+            @Capitalized(DisplayNames.Muscle(muscle))
+        </label>
+    }
+</fieldset>
+
+<fieldset>
+    <legend>Equipment needed</legend>
+    <p class="hint">Tick nothing for a bodyweight exercise.</p>
+    @foreach (var item in Enum.GetValues<Equipment>().Where(e => e != Equipment.None))
+    {
+        <label>
+            <input type="checkbox" checked="@Details.Equipment.Contains(item)"
+                   @onchange="e => Toggle(Details.Equipment, item, e)" />
+            @EquipmentNeeds.Label(item)
+        </label>
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public ExerciseDetails Details { get; set; } = null!;
+
+    /// <summary>Keeps the labels apart when a page has several of these.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    private static string Capitalized(string text) => char.ToUpperInvariant(text[0]) + text[1..];
+
+    private static void Toggle<T>(List<T> list, T item, ChangeEventArgs e)
+    {
+        list.Remove(item);
+        if (e.Value is true)
+        {
+            list.Add(item);
+        }
+    }
+}

@@ -356,7 +356,7 @@ label {
     color: var(--muted);
 }
 
-input[type="email"], input[type="password"], input[type="text"], input[type="number"] {
+input[type="email"], input[type="password"], input[type="text"], input[type="number"], .field textarea, .field select {
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-control);
@@ -365,6 +365,11 @@ input[type="email"], input[type="password"], input[type="text"], input[type="num
     height: 48px;
     padding: 0 12px;
     width: 100%;
+}
+
+.field textarea {
+    height: auto;
+    padding: 10px 12px;
 }
 
 input::placeholder {
