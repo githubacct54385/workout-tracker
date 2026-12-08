@@ -119,6 +119,10 @@ It asks for a password, shows a key to add to your authenticator app, checks one
 
 To use it, log in with the admin email, enter a code, and the Admin page opens. A reset link works once and expires after 24 hours.
 
+### Inviting a friend
+
+While sign-ups are closed (`Registration__Open = "false"`, as on staging), a friend needs an invite code. Create one on the **Admin** page and send it to them; they type it on the **Sign up** page. A code works once and expires after 7 days. It is shown only when you create it, so if it gets lost, delete it and create another.
+
 ### Build and test without Docker
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).

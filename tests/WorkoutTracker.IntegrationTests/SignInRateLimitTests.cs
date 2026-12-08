@@ -35,6 +35,22 @@ public class SignInRateLimitTests
         Assert.Equal(HttpStatusCode.TooManyRequests, await TryAsync(client, path));
     }
 
+    [Fact]
+    public async Task SignUpAttempts_AreLimitedToo()
+    {
+        using var factory = new LimitedAppFactory(onFly: false);
+        var client = factory.CreateBrowserClient();
+        var request = new RegisterRequest { Email = "a@example.test", Password = "short", InviteCode = "AAAA" };
+
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            await client.PostAsJsonAsync("/api/auth/register", request);
+        }
+
+        var refused = await client.PostAsJsonAsync("/api/auth/register", request);
+        Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
+    }
+
     [Theory]
     [InlineData(true, HttpStatusCode.Unauthorized)]
     [InlineData(false, HttpStatusCode.TooManyRequests)]

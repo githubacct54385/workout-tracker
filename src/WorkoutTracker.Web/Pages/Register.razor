@@ -12,14 +12,24 @@
 {
     <p>Loading…</p>
 }
-else if (open == false)
-{
-    <p role="status">@RegistrationStatusResponse.ClosedMessage If you already have an account, <a href="login">log in</a>.</p>
-}
 else
 {
+    @if (open == false)
+    {
+        <p role="status">@RegistrationStatusResponse.ClosedMessage You need an invite code to create an account.</p>
+    }
+
     <EditForm Model="request" OnValidSubmit="SubmitAsync" FormName="register" class="form-stack">
         <DataAnnotationsValidator />
+
+        @if (open == false)
+        {
+            <div class="field">
+                <label for="invite-code">Invite code</label>
+                <InputText id="invite-code" autocomplete="off" autocapitalize="characters" @bind-Value="request.InviteCode" />
+                <ValidationMessage For="() => request.InviteCode" />
+            </div>
+        }
 
         <div class="field">
             <label for="email">Email</label>

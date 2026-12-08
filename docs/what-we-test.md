@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding the admin account and reset links._
+_Last updated: 2026-12-08, after adding invite codes._
 
 ## How the tests run
 
@@ -60,6 +60,7 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 ## Accounts and signing in
 
 - Signing up signs you in straight away.
+- **Invite codes:** while sign-ups are closed, the admin can create a code for a friend on the admin page. It lets one person sign up, once, within 7 days; spaces, dashes and small letters don't matter. A wrong, used, expired or deleted code creates nothing, and a refused email or password leaves the code unused. The admin sees each code as unused, used or expired and can delete one nobody has used. A code is shown only when it is created, and only a scrambled copy is stored. Sign-up attempts are limited per visitor, so codes can't be guessed.
 - Sign-ups can be closed with a setting, as they are on the staging site. Then nobody can create an account (and none is created by trying), the sign-up page says sign-ups are closed, and people who already have an account can still log in. Sign-ups are open unless the setting closes them.
 - Logging in works with the right password. A wrong password and an unknown email get exactly the same answer, so nobody can find out who has an account.
 - After 5 wrong passwords in a row, the account is locked for a while (15 minutes).
