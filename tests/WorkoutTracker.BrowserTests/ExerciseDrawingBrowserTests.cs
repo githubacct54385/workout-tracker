@@ -72,6 +72,22 @@ public class ExerciseDrawingBrowserTests(BrowserFixture browser) : IClassFixture
             ("Single-leg calf raise", "Raise"),
             ("Incline dumbbell press", "Press"),
             ("Barbell deadlift", "Stand"),
+            ("Pull-up", "Pull"),
+            ("Chin-up", "Pull"),
+            ("Negative pull-up", "Lower"),
+            ("Lat pulldown", "Pull"),
+            ("Back extension", "Raise"),
+            ("Superman hold", "Lift"),
+            ("Band biceps curl", "Curl"),
+            ("Towel biceps curl", "Curl"),
+            ("Dumbbell wrist curl", "Curl"),
+            ("Bench dip", "Lower"),
+            ("Leg press", "Press"),
+            ("Lying leg curl", "Curl"),
+            ("Kettlebell swing", "Swing"),
+            ("Dumbbell thruster", "Press"),
+            ("Burpee", "Jump back"),
+            ("Diamond push-up", "Lower"),
         ];
         foreach (var (name, end) in others)
         {
