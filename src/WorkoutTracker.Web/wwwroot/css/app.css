@@ -1852,3 +1852,9 @@ g.muscle:focus-visible {
     display: grid;
     gap: 0.5rem;
 }
+
+.swap-reasons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}

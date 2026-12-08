@@ -13,4 +13,6 @@ public static class DeviceKeys
     public const string Units = "units";
 
     public static string Queue(Guid userId) => $"queue.{userId}";
+
+    public static string Swaps(Guid userId) => $"swaps.{userId}";
 }
