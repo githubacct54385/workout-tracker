@@ -1,0 +1,25 @@
+@* The drawings of one exercise. *@
+
+<div class="exercise-drawings" role="group" aria-label="How to do @Exercise">
+    <p class="meta">@Caption</p>
+    <div>
+        @foreach (var pose in ExerciseDrawings.For(Exercise))
+        {
+            <figure>
+                <svg viewBox="32 36 240 180" role="img" aria-label="@pose.Description">
+                    @foreach (var (css, path) in pose.Shapes)
+                    {
+                        <path class="@css" d="@path" />
+                    }
+                </svg>
+                <figcaption>@pose.Label</figcaption>
+            </figure>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Exercise { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Caption { get; set; } = "";
+}

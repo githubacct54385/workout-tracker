@@ -1,0 +1,17 @@
+@page "/drawings"
+@using WorkoutTracker.Web.Today
+
+<PageTitle>Exercise drawings · Workout Tracker</PageTitle>
+
+<header class="page-header">
+    <h1>Exercise drawings</h1>
+</header>
+
+<p class="meta">Red is the main muscle, orange helps.</p>
+
+@foreach (var name in ExerciseDrawings.Names)
+{
+    <section class="card">
+        <DrawingSet Exercise="@name" Caption="@name" />
+    </section>
+}
