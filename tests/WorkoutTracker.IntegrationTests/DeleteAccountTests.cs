@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -83,6 +84,33 @@ public class DeleteAccountTests(TestAppFactory factory) : IClassFixture<TestAppF
     [Fact]
     public async Task SignedOut_CannotDelete() =>
         Assert.Equal(HttpStatusCode.Unauthorized, (await DeleteAsync(factory.CreateBrowserClient(), Password)).StatusCode);
+
+    [Fact]
+    public async Task TheDownload_HoldsOnlyYourOwnData()
+    {
+        var (mine, myEmail) = await UserWithDataAsync();
+        var (_, otherEmail) = await UserWithDataAsync();
+
+        using var response = await mine.GetAsync(new Uri("/api/export", UriKind.Relative));
+        var text = await response.Content.ReadAsStringAsync();
+        var data = JsonDocument.Parse(text).RootElement;
+
+        Assert.Equal("attachment", response.Content.Headers.ContentDisposition?.DispositionType);
+        Assert.Equal(myEmail, data.GetProperty("email").GetString());
+        Assert.Equal("Kg", data.GetProperty("weightUnit").GetString());
+        Assert.Equal(1, data.GetProperty("plans").GetArrayLength());
+        Assert.Equal(1, data.GetProperty("workouts").GetArrayLength());
+        Assert.Equal(1, data.GetProperty("cardio").GetArrayLength());
+        Assert.Equal(1, data.GetProperty("swaps").GetArrayLength());
+        Assert.DoesNotContain(otherEmail, text, StringComparison.Ordinal);
+        Assert.DoesNotContain("password", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task SignedOut_CannotDownload() =>
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            (await factory.CreateBrowserClient().GetAsync(new Uri("/api/export", UriKind.Relative))).StatusCode);
 
     private static Task<HttpResponseMessage> DeleteAsync(HttpClient client, string password) =>
         client.PostAsJsonAsync("/api/auth/delete-account", new DeleteAccountRequest { Password = password });

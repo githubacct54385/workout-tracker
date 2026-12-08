@@ -17,6 +17,11 @@ public class DeleteAccountBrowserTests(BrowserFixture browser) : IClassFixture<B
         await page.GetByRole(AriaRole.Button, new() { Name = "Create account" }).ClickAsync();
         await page.GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
 
+        var download = await page.RunAndWaitForDownloadAsync(
+            () => page.GetByRole(AriaRole.Link, new() { Name = "Download my data" }).ClickAsync());
+        Assert.Equal("workout-data.json", download.SuggestedFilename);
+        Assert.Contains(email, await File.ReadAllTextAsync(await download.PathAsync()), StringComparison.Ordinal);
+
         await page.GetByRole(AriaRole.Button, new() { Name = "Delete my account" }).ClickAsync();
         var confirm = page.GetByRole(AriaRole.Button, new() { Name = "Delete account", Exact = true });
         await Expect(confirm).ToBeDisabledAsync();
