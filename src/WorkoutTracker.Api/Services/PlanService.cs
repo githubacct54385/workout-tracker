@@ -170,6 +170,7 @@ public sealed class PlanService(
                                     e.WeightLb);
                             }),
                         ])),
-            ]);
+            ],
+            plan.MinutesPerWorkout);
     }
 }

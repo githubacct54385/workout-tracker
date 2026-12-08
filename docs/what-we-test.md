@@ -79,6 +79,7 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 - When time is short, sets are cut before exercises, each exercise keeps at least 2, and a 15-minute day with a full gym is made of big lifts that work several muscles.
 - When there is more time, days get more sets and more exercises.
 - With no equipment, a day never runs over the time picked.
+- The plan remembers the length picked.
 
 ## Keeping each user's data private
 

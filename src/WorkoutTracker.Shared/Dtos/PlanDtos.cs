@@ -23,13 +23,15 @@ public sealed record PlanChoicesRequest(
 /// <param name="StartsOn">The first day the plan applies.</param>
 /// <param name="EndedOn">The last day the plan applies; null while it has no end.</param>
 /// <param name="Days">Training days, Monday first. Days not listed are rest days.</param>
+/// <param name="MinutesPerWorkout">How long each workout can be, as picked; null when none was picked.</param>
 public sealed record PlanDto(
     Guid Id,
     PlanFocus Focus,
     int DaysPerWeek,
     DateOnly StartsOn,
     DateOnly? EndedOn,
-    IReadOnlyList<PlanDayDto> Days);
+    IReadOnlyList<PlanDayDto> Days,
+    int? MinutesPerWorkout = null);
 
 /// <summary>One training day of a plan.</summary>
 public sealed record PlanDayDto(

@@ -132,6 +132,7 @@ public class PlanTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
         var plan = await CreateAsync(client, ThreeDays with { Focus = PlanFocus.Muscle, MinutesPerWorkout = 15 });
 
         Assert.All(plan.Days, d => Assert.Equal(6, d.Exercises.Sum(e => e.Sets)));
+        Assert.Equal(15, (await GetCurrentAsync(client))!.MinutesPerWorkout);
     }
 
     [Fact]

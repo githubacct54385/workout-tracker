@@ -116,7 +116,7 @@ public sealed class PlanGenerator
         // One cursor per (day type, slot, tier), shared by every day of that
         // type, so the second "Push" day carries on from where the first one stopped.
         var cursors = new Dictionary<(SplitDayType, int, int), int>();
-        var plan = new WorkoutPlan { Focus = request.Focus, DaysPerWeek = weekdays.Count };
+        var plan = new WorkoutPlan { Focus = request.Focus, DaysPerWeek = weekdays.Count, MinutesPerWorkout = minutes };
 
         for (var i = 0; i < weekdays.Count; i++)
         {
