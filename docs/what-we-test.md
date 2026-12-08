@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding the spinner on buttons that are working, on top of the third batch of drawings._
+_Last updated: 2026-12-08, after adding offline swapping and asking why you're swapping, on top of the button spinner._
 
 ## How the tests run
 
@@ -139,6 +139,8 @@ The home page shows what to do today, for the user's own local date.
 
 ## Swapping an exercise for today
 
+- Tapping **Swap exercise** on an exercise that needs equipment first asks why. "I don't have the equipment" then offers only choices that need none of it.
+- Without a connection, a swap for today is saved on the device, shows right away, says it is waiting, and is sent when the connection returns. Sets already done stay with the exercise they were done with. Changing your plan still needs a connection.
 - **Swap exercise** on the open card lists other exercises for the same main muscle that aren't already on today's workout. Picking one shows it in that spot, and it is still there after a reload.
 - The plan itself doesn't change. Sets logged after the swap are recorded as the new exercise.
 - Sets done before the swap are kept, leave fewer sets to do, and the day's total stays the same. Swapping back brings the original and its sets back.

@@ -30,6 +30,7 @@ builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredServ
 
 builder.Services.AddScoped<DeviceStore>();
 builder.Services.AddScoped<PendingSets>();
+builder.Services.AddScoped<PendingSwaps>();
 builder.Services.AddScoped<DisplayUnits>();
 builder.Services.AddScoped<PlanClient>();
 builder.Services.AddScoped<TodayClient>();

@@ -82,6 +82,7 @@ public sealed record NextTrainingDayDto(DateOnly Date, string Name);
 /// <param name="IsDone">True when the sets logged today reach the planned number of sets.</param>
 /// <param name="EarlierSets">Sets done in this place before a swap; <c>Sets</c> is what is left after them.</param>
 /// <param name="EarlierName">What those sets were done with.</param>
+/// <param name="Swaps">What can take its place today.</param>
 public sealed record TodayExerciseDto(
     Guid PlannedExerciseId,
     Guid ExerciseId,
@@ -100,7 +101,8 @@ public sealed record TodayExerciseDto(
     bool MissedRepsLastTime,
     bool IsDone,
     int EarlierSets = 0,
-    string? EarlierName = null);
+    string? EarlierName = null,
+    IReadOnlyList<SwapOptionDto>? Swaps = null);
 
 /// <summary>
 /// The suggestion to go up on an exercise (#27): last time every rep was hit.

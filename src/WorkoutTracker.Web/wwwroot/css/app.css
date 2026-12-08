@@ -1853,6 +1853,12 @@ g.muscle:focus-visible {
     gap: 0.5rem;
 }
 
+.swap-reasons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 /* A button that is working (#73). The label gives way to the spinner after a moment. */
 button.is-busy {
     position: relative;

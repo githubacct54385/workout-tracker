@@ -270,6 +270,8 @@ public sealed class TodayService(
     {
         var planned = day.Exercises.OrderBy(e => e.Order).ToList();
 
+        var original = planned.ToDictionary(e => e.Id, e => (e.ExerciseId, e.WeightLb));
+
         // An exercise swapped for today stands in for the planned one, without its weight.
         var swapped = await swaps.GetOnAsync(userId, today, cancellationToken);
         foreach (var e in planned)
@@ -293,6 +295,7 @@ public sealed class TodayService(
         var unit = (await settings.GetAsync(userId, cancellationToken))?.WeightUnit ?? WeightUnit.Lb;
 
         var setsByPlannedExercise = AssignLoggedSets(planned, loggedToday);
+        var swapsFor = await SwapOptionsAsync(userId, today, planned, original, cancellationToken);
 
         var dtos = planned.Select(e =>
         {
@@ -335,7 +338,8 @@ public sealed class TodayService(
                 earlierSets,
                 earlier.Count == 0
                     ? null
-                    : string.Join(", ", earlier.Select(s => library.GetValueOrDefault(s.ExerciseId)?.Name).Distinct()));
+                    : string.Join(", ", earlier.Select(s => library.GetValueOrDefault(s.ExerciseId)?.Name).Distinct()),
+                swapsFor[e.Id]);
         }).ToList();
 
         var setsTotal = dtos.Sum(e => e.Sets + e.EarlierSets);
@@ -361,6 +365,52 @@ public sealed class TodayService(
             upNext,
             finish,
             []);
+    }
+
+    /// <summary>
+    /// What can take each exercise's place today (<see cref="SwapService.CanReplace"/>), with
+    /// what is needed to show it without a connection.
+    /// </summary>
+    private async Task<Dictionary<Guid, List<SwapOptionDto>>> SwapOptionsAsync(
+        Guid userId,
+        DateOnly today,
+        List<PlannedExercise> planned,
+        Dictionary<Guid, (Guid ExerciseId, decimal? WeightLb)> original,
+        CancellationToken cancellationToken)
+    {
+        var onToday = planned.Select(e => e.ExerciseId).ToHashSet();
+        var originals = (await exercises.GetByIdsAsync([.. original.Values.Select(o => o.ExerciseId).Distinct()], cancellationToken))
+            .ToDictionary(e => e.Id);
+        var approved = await exercises.GetApprovedAsync(cancellationToken);
+        var choices = planned.ToDictionary(
+            e => e.Id,
+            e => originals.TryGetValue(original[e.Id].ExerciseId, out var was)
+                ? approved.Where(c => SwapService.CanReplace(was, c) && !onToday.Contains(c.Id))
+                    .OrderByDescending(c => c.Id == was.Id)
+                    .ToList()
+                : []);
+        var lastTime = (await workoutLog.GetRecentAsync(
+                userId, [.. choices.Values.SelectMany(c => c).Select(c => c.Id).Distinct()], today, 1, cancellationToken))
+            .ToDictionary(p => p.ExerciseId);
+
+        return choices.ToDictionary(
+            slot => slot.Key,
+            slot => slot.Value.Select(c =>
+            {
+                var equipment = c.Equipment.Select(x => x.Equipment).Order().ToList();
+                var isPlanned = c.Id == original[slot.Key].ExerciseId;
+                var past = lastTime.GetValueOrDefault(c.Id);
+                var weightLb = (isPlanned ? original[slot.Key].WeightLb : null)
+                    ?? (past is null || !EquipmentNeeds.UsesWeight(equipment) ? null : WeightSuggestionRules.WorkingWeightLb([.. past.Sets]));
+                return new SwapOptionDto(
+                    c.Id,
+                    c.Name,
+                    equipment,
+                    isPlanned,
+                    Helpers(c),
+                    weightLb,
+                    past is null ? null : new LastTimeDto(past.Date, [.. past.Sets.Select(ToDto)]));
+            }).ToList());
     }
 
     /// <summary>What was logged in the days before today, by day and exercise.</summary>

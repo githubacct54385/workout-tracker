@@ -30,6 +30,13 @@ public class SwapBrowserTests(BrowserFixture browser) : IClassFixture<BrowserFix
         var active = page.Locator(".exercise-card.active");
         var original = await active.Locator("h3").InnerTextAsync();
         await active.GetByRole(AriaRole.Button, new() { Name = "Swap exercise" }).ClickAsync();
+        var why = active.GetByRole(AriaRole.Button, new() { Name = "I want something different" });
+        await Expect(why.Or(active.Locator(".swap-options button").First)).ToBeVisibleAsync();
+        if (await why.IsVisibleAsync())
+        {
+            await why.ClickAsync();
+        }
+
         var option = active.Locator(".swap-options button").First;
         var picked = await option.Locator("span").First.InnerTextAsync();
         await option.ClickAsync();
@@ -38,5 +45,23 @@ public class SwapBrowserTests(BrowserFixture browser) : IClassFixture<BrowserFix
         await Expect(page.GetByText(original, new() { Exact = true })).ToHaveCountAsync(0);
         await page.ReloadAsync();
         await Expect(active.Locator("h3")).ToHaveTextAsync(picked);
+
+        // Offline, the swap back is saved on the device and sent when the connection returns.
+        await page.RouteAsync("**/api/**", route => route.AbortAsync());
+        await active.GetByRole(AriaRole.Button, new() { Name = "Swap exercise" }).ClickAsync();
+        await Expect(why.Or(active.Locator(".swap-options button").First)).ToBeVisibleAsync();
+        if (await why.IsVisibleAsync())
+        {
+            await why.ClickAsync();
+        }
+
+        await active.Locator(".swap-options button").Filter(new() { HasText = "(your plan)" }).ClickAsync();
+        await Expect(active.Locator("h3")).ToHaveTextAsync(original);
+        await Expect(page.GetByText("Your swap is saved on this device")).ToBeVisibleAsync();
+
+        await page.UnrouteAsync("**/api/**");
+        await Expect(page.GetByText("Your swap is saved on this device")).ToHaveCountAsync(0, new() { Timeout = 20_000 });
+        await page.ReloadAsync();
+        await Expect(active.Locator("h3")).ToHaveTextAsync(original);
     }
 }
