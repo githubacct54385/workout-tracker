@@ -2239,6 +2239,9 @@ internal static class ExerciseDrawings
             ],
         };
 
+    /// <summary>Every exercise that has a drawing, in alphabetical order.</summary>
+    public static IEnumerable<string> Names => ByName.Keys.Order(StringComparer.OrdinalIgnoreCase);
+
     public static IReadOnlyList<ExercisePose> For(string? exercise) =>
         exercise is not null && ByName.TryGetValue(exercise, out var poses) ? poses : [];
 }
