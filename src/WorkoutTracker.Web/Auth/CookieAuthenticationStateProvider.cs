@@ -10,6 +10,9 @@ namespace WorkoutTracker.Web.Auth;
 /// <summary>Outcome of a sign-up or log-in attempt, with messages to show.</summary>
 public sealed record AuthResult(bool Succeeded, IReadOnlyList<string> Errors)
 {
+    /// <summary>The password was right and a code is needed to finish signing in.</summary>
+    public bool NeedsCode { get; init; }
+
     public static AuthResult Success { get; } = new(true, []);
 
     public static AuthResult Failed(params string[] errors) => new(false, errors);
@@ -111,15 +114,35 @@ public sealed class CookieAuthenticationStateProvider(HttpClient http, DeviceSto
     public async Task<AuthResult> LoginAsync(LoginRequest request)
     {
         using var response = await http.PostAsJsonAsync("api/auth/login", request);
+        if (response.StatusCode == HttpStatusCode.Accepted)
+        {
+            return AuthResult.Failed() with { NeedsCode = true };
+        }
+
         if (response.IsSuccessStatusCode)
         {
             NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
             return AuthResult.Success;
         }
 
-        return response.StatusCode == HttpStatusCode.Unauthorized
-            ? AuthResult.Failed("Invalid email or password.")
-            : AuthResult.Failed("Log-in failed. Please try again.");
+        return response.StatusCode switch
+        {
+            HttpStatusCode.Unauthorized => AuthResult.Failed("Invalid email or password."),
+            HttpStatusCode.TooManyRequests => AuthResult.Failed("Too many attempts. Wait a minute and try again."),
+            _ => AuthResult.Failed("Log-in failed. Please try again."),
+        };
+    }
+
+    public async Task<AuthResult> LoginCodeAsync(LoginCodeRequest request)
+    {
+        using var response = await http.PostAsJsonAsync("api/auth/login/code", request);
+        if (response.IsSuccessStatusCode)
+        {
+            NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
+            return AuthResult.Success;
+        }
+
+        return AuthResult.Failed((await ReadProblemAsync(response))?.Title ?? "Log-in failed. Please try again.");
     }
 
     public Task<AuthResult> ChangePasswordAsync(ChangePasswordRequest request) =>
@@ -170,12 +193,14 @@ public sealed class CookieAuthenticationStateProvider(HttpClient http, DeviceSto
         NotifyAuthenticationStateChanged(Task.FromResult(SignedOut));
     }
 
+    // The admin role here only decides what the pages show. The API checks for itself.
     private static AuthenticationState SignedIn(CurrentUserResponse user) =>
         new(new ClaimsPrincipal(new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Name, user.Email),
                 new Claim(ClaimTypes.Email, user.Email),
+                .. user.IsAdmin ? [new Claim(ClaimTypes.Role, "Admin")] : Array.Empty<Claim>(),
             ],
             authenticationType: "Cookie")));
 

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using WorkoutTracker.Api.Services;
@@ -33,7 +34,8 @@ public static class IdentitySetup
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<AppDbContext>()
             .AddSignInManager()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddTokenProvider<HandResetTokenProvider>(HandResetTokenOptions.ProviderName);
 
         services.Configure<DataProtectionTokenProviderOptions>(
             options => options.TokenLifespan = PasswordResetService.LinkLifetime);
@@ -62,6 +64,18 @@ public static class IdentitySetup
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return Task.CompletedTask;
             };
+        });
+
+        // The periodic check that a sign-in is still good rebuilds who the user is.
+        // Keep the note that they used a second factor.
+        services.Configure<SecurityStampValidatorOptions>(options => options.OnRefreshingPrincipal = context =>
+        {
+            if (context.CurrentPrincipal?.FindFirst("amr") is { } method && context.NewPrincipal?.Identity is ClaimsIdentity identity)
+            {
+                identity.AddClaim(method.Clone());
+            }
+
+            return Task.CompletedTask;
         });
 
         services.AddAuthorization();

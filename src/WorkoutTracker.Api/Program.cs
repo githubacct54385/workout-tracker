@@ -12,6 +12,7 @@ builder.Services.AddControllers()
     .AddJsonOptions(options => ApiJson.Configure(options.JsonSerializerOptions));
 builder.Services.AddAppDatabase();
 builder.Services.AddAppIdentity();
+builder.Services.AddSignInRateLimit();
 builder.Services.AddScoped<PasswordService>();
 builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
@@ -47,10 +48,16 @@ builder.Services.AddScoped<SetSyncService>();
 
 var app = builder.Build();
 
-// A maintenance command instead of the web server.
+// Maintenance commands instead of the web server.
 if (args is [ResetPasswordCommand.Name, ..])
 {
     return await ResetPasswordCommand.RunAsync(
+        app.Services, args, ResetPasswordCommand.ReadSecretFromConsole, Console.Out);
+}
+
+if (args is [CreateAdminCommand.Name, ..])
+{
+    return await CreateAdminCommand.RunAsync(
         app.Services, args, ResetPasswordCommand.ReadSecretFromConsole, Console.Out);
 }
 
@@ -64,6 +71,7 @@ app.MigrateDatabase();
 app.MapStaticAssets();
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();

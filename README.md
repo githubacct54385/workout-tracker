@@ -105,6 +105,20 @@ fly ssh console --app workout-tracker-staging --user app --pty -C "dotnet /app/W
 
 Anywhere else, run `dotnet WorkoutTracker.Api.dll reset-password you@example.com` with the same `ConnectionStrings__Default` the app uses.
 
+### The admin account and reset links
+
+When a friend forgets their password and no mail server is set up, an admin creates a one-time reset link on the **Admin** page and sends it to them. The admin is a separate account, not your workout account, and signing in to it needs a code from an authenticator app.
+
+Create it on the server (on the Fly.io staging site, open the site first so the machine is running):
+
+```bash
+fly ssh console --app workout-tracker-staging --user app --pty -C "dotnet /app/WorkoutTracker.Api.dll create-admin admin@example.com"
+```
+
+It asks for a password, shows a key to add to your authenticator app, checks one code and then shows recovery codes. Save the password and recovery codes somewhere safe, such as Apple Passwords. Run the same command again if you lose the password or the phone.
+
+To use it, log in with the admin email, enter a code, and the Admin page opens. A reset link works once and expires after 24 hours.
+
 ### Build and test without Docker
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).

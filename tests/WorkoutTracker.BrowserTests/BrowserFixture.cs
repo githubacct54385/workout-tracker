@@ -1,7 +1,10 @@
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
+using WorkoutTracker.Api.Commands;
 using WorkoutTracker.Api.Data;
+using WorkoutTracker.TestSupport;
 
 namespace WorkoutTracker.BrowserTests;
 
@@ -59,6 +62,21 @@ public sealed class BrowserFixture : IAsyncLifetime, IDisposable
         var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
         var user = await users.FindByEmailAsync(email);
         return await users.GeneratePasswordResetTokenAsync(user!);
+    }
+
+    /// <summary>Runs the server command that creates an admin, and returns one of its recovery codes.</summary>
+    public async Task<string> CreateAdminAsync(string email, string password)
+    {
+        using var output = new StringWriter();
+        var exit = await CreateAdminCommand.RunAsync(
+            _app.Services,
+            [CreateAdminCommand.Name, email],
+            prompt => prompt.Contains("code", StringComparison.Ordinal)
+                ? Authenticator.Code(Regex.Match(output.ToString(), "^  ([A-Z2-7]{16,})", RegexOptions.Multiline).Groups[1].Value)
+                : password,
+            output);
+        Assert.True(exit == 0, output.ToString());
+        return Regex.Match(output.ToString(), "[A-Z0-9]{5}-[A-Z0-9]{5}").Value;
     }
 
     public async Task DisposeAsync()

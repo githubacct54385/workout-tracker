@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using WorkoutTracker.Api.Email;
 using WorkoutTracker.Api.Services;
@@ -49,8 +50,12 @@ public sealed class AuthController(
         return new CurrentUserResponse(user.Id, user.Email);
     }
 
-    /// <summary>Signs in with email and password. Five failures lock the account for 15 minutes.</summary>
+    /// <summary>
+    /// Signs in with email and password. Five failures lock the account for 15 minutes.
+    /// Answers 202 when a code is needed too.
+    /// </summary>
     [HttpPost("login")]
+    [EnableRateLimiting(SignInRateLimit.Policy)]
     public async Task<ActionResult<CurrentUserResponse>> Login(LoginRequest request)
     {
         var user = await userManager.FindByEmailAsync(request.Email);
@@ -62,11 +67,46 @@ public sealed class AuthController(
         var result = await signInManager.PasswordSignInAsync(
             user, request.Password, isPersistent: true, lockoutOnFailure: true);
 
+        if (result.RequiresTwoFactor)
+        {
+            return Accepted();
+        }
+
         // The same answer for a wrong password, an unknown email and a locked
         // account, so responses don't reveal which accounts exist.
         return result.Succeeded
             ? new CurrentUserResponse(user.Id, user.Email!)
             : InvalidLogin();
+    }
+
+    /// <summary>The second step: a code from the authenticator app, or a recovery code.</summary>
+    [HttpPost("login/code")]
+    [EnableRateLimiting(SignInRateLimit.Policy)]
+    public async Task<ActionResult<CurrentUserResponse>> LoginCode(LoginCodeRequest request)
+    {
+        var user = await signInManager.GetTwoFactorAuthenticationUserAsync();
+        if (user is null || await userManager.IsLockedOutAsync(user))
+        {
+            return InvalidCode();
+        }
+
+        var code = request.Code.Replace(" ", string.Empty, StringComparison.Ordinal);
+        if (code.Length == 6 && code.All(char.IsAsciiDigit))
+        {
+            // Counts a wrong code toward the lockout itself.
+            var result = await signInManager.TwoFactorAuthenticatorSignInAsync(code, isPersistent: false, rememberClient: false);
+            return result.Succeeded ? new CurrentUserResponse(user.Id, user.Email!) : InvalidCode();
+        }
+
+        // Identity doesn't count wrong recovery codes, so do it here.
+        if (!(await signInManager.TwoFactorRecoveryCodeSignInAsync(code.ToUpperInvariant())).Succeeded)
+        {
+            await userManager.AccessFailedAsync(user);
+            return InvalidCode();
+        }
+
+        await userManager.ResetAccessFailedCountAsync(user);
+        return new CurrentUserResponse(user.Id, user.Email!);
     }
 
     [HttpPost("logout")]
@@ -83,7 +123,7 @@ public sealed class AuthController(
         var user = await userManager.FindByIdAsync(currentUser.Id.ToString());
         return user is null
             ? Unauthorized()
-            : new CurrentUserResponse(user.Id, user.Email!);
+            : new CurrentUserResponse(user.Id, user.Email!, AdminAccess.IsAdmin(User));
     }
 
     /// <summary>Changes the signed-in user's own password.</summary>
@@ -151,6 +191,13 @@ public sealed class AuthController(
 
         return ValidationProblem(ModelState);
     }
+
+    private UnauthorizedObjectResult InvalidCode() =>
+        Unauthorized(new ProblemDetails
+        {
+            Status = StatusCodes.Status401Unauthorized,
+            Title = "That code didn't work.",
+        });
 
     private UnauthorizedObjectResult InvalidLogin() =>
         Unauthorized(new ProblemDetails

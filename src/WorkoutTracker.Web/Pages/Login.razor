@@ -8,41 +8,66 @@
     <h1>Log in</h1>
 </header>
 
-<EditForm Model="request" OnValidSubmit="SubmitAsync" FormName="login" class="form-stack">
-    <DataAnnotationsValidator />
+@if (needsCode)
+{
+    <EditForm Model="codeRequest" OnValidSubmit="SubmitCodeAsync" FormName="login-code" class="form-stack">
+        <DataAnnotationsValidator />
 
-    <div class="field">
-        <label for="email">Email</label>
-        <InputText id="email" type="email" autocomplete="email" @bind-Value="request.Email" />
-        <ValidationMessage For="() => request.Email" />
-    </div>
+        <div class="field">
+            <label for="code">Code</label>
+            <InputText id="code" autocomplete="one-time-code" @bind-Value="codeRequest.Code" />
+            <small class="hint">From your authenticator app, or a recovery code.</small>
+            <ValidationMessage For="() => codeRequest.Code" />
+        </div>
 
-    <div class="field">
-        <label for="password">Password</label>
-        <InputText id="password" type="password" autocomplete="current-password" @bind-Value="request.Password" />
-        <ValidationMessage For="() => request.Password" />
-    </div>
+        @foreach (var error in errors)
+        {
+            <p class="validation-message" role="alert">@error</p>
+        }
 
-    @foreach (var error in errors)
+        <BusyButton Type="submit" Class="button big" Busy="busy">Continue</BusyButton>
+    </EditForm>
+}
+else
+{
+    <EditForm Model="request" OnValidSubmit="SubmitAsync" FormName="login" class="form-stack">
+        <DataAnnotationsValidator />
+
+        <div class="field">
+            <label for="email">Email</label>
+            <InputText id="email" type="email" autocomplete="email" @bind-Value="request.Email" />
+            <ValidationMessage For="() => request.Email" />
+        </div>
+
+        <div class="field">
+            <label for="password">Password</label>
+            <InputText id="password" type="password" autocomplete="current-password" @bind-Value="request.Password" />
+            <ValidationMessage For="() => request.Password" />
+        </div>
+
+        @foreach (var error in errors)
+        {
+            <p class="validation-message" role="alert">@error</p>
+        }
+
+        <BusyButton Type="submit" Class="button big" Busy="busy">Log in</BusyButton>
+    </EditForm>
+
+    @if (canReset)
     {
-        <p class="validation-message" role="alert">@error</p>
+        <p class="meta"><a href="forgot-password">Forgot your password?</a></p>
     }
 
-    <BusyButton Type="submit" Class="button big" Busy="busy">Log in</BusyButton>
-</EditForm>
-
-@if (canReset)
-{
-    <p class="meta"><a href="forgot-password">Forgot your password?</a></p>
+    <p class="meta">New here? <a href="register">Sign up</a></p>
 }
-
-<p class="meta">New here? <a href="register">Sign up</a></p>
 
 @code {
     private readonly LoginRequest request = new();
     private IReadOnlyList<string> errors = [];
     private bool busy;
     private bool canReset;
+    private bool needsCode;
+    private readonly LoginCodeRequest codeRequest = new();
 
     protected override async Task OnInitializedAsync() => canReset = await Auth.IsForgotPasswordAvailableAsync();
 
@@ -62,6 +87,29 @@
         if (result.Succeeded)
         {
             Navigation.NavigateTo("");
+            return;
+        }
+
+        needsCode = result.NeedsCode;
+        errors = result.Errors;
+    }
+
+    private async Task SubmitCodeAsync()
+    {
+        AuthResult result;
+        busy = true;
+        try
+        {
+            result = await Auth.LoginCodeAsync(codeRequest);
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo("admin");
             return;
         }
 

@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding a page that shows every exercise drawing._
+_Last updated: 2026-12-08, after adding the admin account and reset links._
 
 ## How the tests run
 
@@ -70,6 +70,11 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 - **Changing your password** (in Settings): you need your current one. Afterwards only the new one works, and you stay signed in on that device. A wrong current password or a too-short new one changes nothing, and 5 wrong tries lock the account. In the browser, two new passwords that don't match are caught.
 - **Forgot password by email:** the emailed link sets a new password once, unlocks the account and signs out other devices. A used, expired, altered or someone else's link changes nothing. Asking about an unknown email gets the same answer and sends nothing, and one account gets at most one email every 2 minutes. Without a mail server set up, the feature is off. The tests use a stand-in for the mail server, so real delivery is not tested.
 - **Resetting a forgotten password:** whoever runs the server can set a new one with a command. It unlocks the account, signs out every device (within 30 minutes), never prints the password and leaves other accounts alone. A mismatch, a too-short password or an unknown email changes nothing.
+- **The admin account** is created on the server with a command, which sets up a code from an authenticator app and one-time recovery codes. It never turns an ordinary account into an admin, a wrong code during setup creates nothing, and running it again for the admin replaces the key and recovery codes.
+- **Signing in as the admin** takes the password and then a code. A recovery code works once. 5 wrong codes lock the account.
+- **The admin page** lists account emails and nothing else about anyone. Everyone who is not an admin who signed in with a code gets "not found". Admin accounts aren't listed and can't be given a link.
+- **Reset links from the admin page** work once, for 24 hours (emailed ones last 1 hour). Creating one is logged with the time, the admin and the account, never the link itself. In the browser, a friend sets a new password with one.
+- **Too many sign-in attempts from one visitor** (more than 10 a minute) are refused for a while, for passwords and codes alike. On the staging site the visitor is told apart by the address its host passes along; elsewhere that can't be faked to get around the limit.
 - The sign-in cookie can't be read by page scripts, is only sent over secure connections, isn't sent from other websites, and keeps you signed in for 30 days.
 
 ## Fitting the plan to your time

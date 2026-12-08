@@ -1,0 +1,112 @@
+@page "/admin"
+@using System.Net
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>Admin · Workout Tracker</PageTitle>
+
+@if (notFound)
+{
+    <NotFound />
+}
+else
+{
+    <header class="page-header">
+        <h1>Admin</h1>
+    </header>
+
+    @if (accounts is null)
+    {
+        <p>@(error ?? "Loading…")</p>
+    }
+    else
+    {
+        <p class="meta">A reset link works once, for 24 hours. Send it only through a contact you already know is theirs.</p>
+
+        @if (link is not null)
+        {
+            <section class="card form-stack" aria-label="New reset link">
+                <p role="status">Link for @linkFor. It's shown only here, so copy it now.</p>
+                <div class="field">
+                    <label for="reset-link">Reset link</label>
+                    <input id="reset-link" readonly value="@link" />
+                </div>
+            </section>
+        }
+
+        @if (error is not null)
+        {
+            <p class="validation-message" role="alert">@error</p>
+        }
+
+        @foreach (var account in accounts)
+        {
+            <section class="card account" aria-label="@account.Email">
+                <p class="account-email">@account.Email</p>
+                <BusyButton Class="button secondary" Busy="@(busy == account.Id)" Disabled="@(busy is not null)"
+                            OnClick="() => CreateLinkAsync(account)">Create reset link</BusyButton>
+            </section>
+        }
+    }
+}
+
+@code {
+    private IReadOnlyList<AccountResponse>? accounts;
+    private bool notFound;
+    private string? link;
+    private string? linkFor;
+    private string? error;
+    private Guid? busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            using var response = await Http.GetAsync("api/admin/accounts");
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                notFound = true;
+            }
+            else if (response.IsSuccessStatusCode)
+            {
+                accounts = await response.Content.ReadFromJsonAsync<List<AccountResponse>>();
+            }
+            else
+            {
+                error = "Couldn't load the accounts. Please try again.";
+            }
+        }
+        catch (HttpRequestException)
+        {
+            error = "You're offline. Connect and try again.";
+        }
+    }
+
+    private async Task CreateLinkAsync(AccountResponse account)
+    {
+        busy = account.Id;
+        link = error = null;
+        try
+        {
+            using var response = await Http.PostAsync($"api/admin/accounts/{account.Id}/reset-link", content: null);
+            if (response.IsSuccessStatusCode
+                && await response.Content.ReadFromJsonAsync<ResetLinkResponse>() is { } created)
+            {
+                link = Navigation.BaseUri + created.Path;
+                linkFor = account.Email;
+            }
+            else
+            {
+                error = "Couldn't create the link. Please try again.";
+            }
+        }
+        catch (HttpRequestException)
+        {
+            error = "You're offline. Connect and try again.";
+        }
+        finally
+        {
+            busy = null;
+        }
+    }
+}
