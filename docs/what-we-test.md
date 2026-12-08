@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding the front and top view exercise drawings._
+_Last updated: 2026-12-08, after adding drawings for the holds and carry._
 
 ## How the tests run
 
@@ -134,7 +134,7 @@ The home page shows what to do today, for the user's own local date.
 - With no sets, nothing is colored. A full body exercise colors every other muscle lightly.
 - A rest day gets what **you** did in the three days before, without deleted sets or anything older.
 
-- **Exercise drawings:** picking Dumbbell bench press shows two drawings, "Start" and "Press", under the muscle map, each with a description for screen readers. Goblet squat, Dumbbell Romanian deadlift, Dumbbell bent-over row, Dumbbell floor press, Dumbbell shoulder press, Dumbbell lunge, Dumbbell biceps curl, Overhead dumbbell triceps extension, Dumbbell hip thrust, Push-up, Bodyweight squat, Glute bridge, Dumbbell pullover, Bodyweight single-leg Romanian deadlift, Dumbbell calf raise, Barbell back squat, Barbell bench press, Barbell hip thrust, Decline push-up, Inverted row, Pike push-up, Plank to downward dog, Single-leg calf raise, Incline dumbbell press, Barbell deadlift, Pull-up, Chin-up, Negative pull-up, Lat pulldown, Back extension, Superman hold, Band biceps curl, Towel biceps curl, Dumbbell wrist curl, Bench dip, Leg press, Lying leg curl, Kettlebell swing, Dumbbell thruster, Burpee Diamond push-up, Dumbbell lateral raise, Reverse snow angel, Cable chest fly, Band pull-apart, Dumbbell sumo squat, Towel wring, Cable Pallof press, Side-lying hip adduction, Prone Y-T-W raise and Prone lat pulldown each show their own "Start" and end drawing too. Picking an exercise that has no drawing shows none.
+- **Exercise drawings:** picking Dumbbell bench press shows two drawings, "Start" and "Press", under the muscle map, each with a description for screen readers. Goblet squat, Dumbbell Romanian deadlift, Dumbbell bent-over row, Dumbbell floor press, Dumbbell shoulder press, Dumbbell lunge, Dumbbell biceps curl, Overhead dumbbell triceps extension, Dumbbell hip thrust, Push-up, Bodyweight squat, Glute bridge, Dumbbell pullover, Bodyweight single-leg Romanian deadlift, Dumbbell calf raise, Barbell back squat, Barbell bench press, Barbell hip thrust, Decline push-up, Inverted row, Pike push-up, Plank to downward dog, Single-leg calf raise, Incline dumbbell press, Barbell deadlift, Pull-up, Chin-up, Negative pull-up, Lat pulldown, Back extension, Superman hold, Band biceps curl, Towel biceps curl, Dumbbell wrist curl, Bench dip, Leg press, Lying leg curl, Kettlebell swing, Dumbbell thruster, Burpee Diamond push-up, Dumbbell lateral raise, Reverse snow angel, Cable chest fly, Band pull-apart, Dumbbell sumo squat, Towel wring, Cable Pallof press, Side-lying hip adduction, Prone Y-T-W raise and Prone lat pulldown each show their own "Start" and end drawing too. Plank, Dead hang and Farmer's carry are holds or carries, so each shows a single drawing. Picking an exercise that has no drawing shows none.
 - **Slow buttons:** when logging a set takes a while, the button shows a spinner, tells screen readers it is working and cannot be tapped again, so the set is logged once. The spinner goes away when the set appears.
 
 ## Swapping an exercise for today

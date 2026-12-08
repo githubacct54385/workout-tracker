@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Playwright;
+using WorkoutTracker.Shared.Models;
 using static Microsoft.Playwright.Assertions;
 
 namespace WorkoutTracker.BrowserTests;
@@ -29,9 +30,23 @@ public class ExerciseDrawingBrowserTests(BrowserFixture browser) : IClassFixture
         await Expect(page.GetByRole(AriaRole.Status)).ToContainTextAsync("Your new plan starts today");
 
         // Which exercises the rules pick isn't the point here, so put the bench press first
-        // and an exercise with no drawing second.
+        // and an exercise with no drawing second. Every library exercise a plan can use for strength
+        // has a drawing, so add one that doesn't.
+        const string undrawn = "Exercise with no drawing";
+        await browser.WithDatabaseAsync(async db =>
+        {
+            db.Exercises.Add(new Exercise
+            {
+                Id = Guid.NewGuid(),
+                Name = undrawn,
+                Kind = ExerciseKind.Strength,
+                MuscleGroup = MuscleGroup.Core,
+                Status = ExerciseStatus.Approved,
+            });
+            await db.SaveChangesAsync();
+        });
         await PutAsync(email, "Dumbbell bench press", 0);
-        await PutAsync(email, "Plank", 1);
+        await PutAsync(email, undrawn, 1);
         await page.GotoAsync("");
 
         var cards = page.Locator(".exercise-card");
@@ -106,6 +121,18 @@ public class ExerciseDrawingBrowserTests(BrowserFixture browser) : IClassFixture
             await cards.Nth(0).ClickAsync(new() { Position = new() { X = 30, Y = 20 } });
             await Expect(drawings).ToContainTextAsync(name);
             await Expect(drawings.Locator("figcaption")).ToHaveTextAsync(["Start", end]);
+        }
+
+        // Holds and carries don't move from one position to another, so they get a single drawing.
+        (string Name, string Label)[] holds = [("Plank", "Hold"), ("Dead hang", "Hold"), ("Farmer's carry", "Walk")];
+        foreach (var (name, label) in holds)
+        {
+            await PutAsync(email, name, 0);
+            await page.GotoAsync("");
+            await cards.Nth(0).ClickAsync(new() { Position = new() { X = 30, Y = 20 } });
+            await Expect(drawings).ToContainTextAsync(name);
+            await Expect(drawings.Locator("figcaption")).ToHaveTextAsync([label]);
+            await Expect(drawings.GetByRole(AriaRole.Img)).ToHaveCountAsync(1);
         }
     }
 
