@@ -23,9 +23,12 @@ public sealed class AuthController(
 
     /// <summary>Creates an account and signs the new user in.</summary>
     [HttpPost("register")]
-    public async Task<ActionResult<CurrentUserResponse>> Register(RegisterRequest request)
+    [EnableRateLimiting(SignInRateLimit.Policy)]
+    public async Task<ActionResult<CurrentUserResponse>> Register(
+        RegisterRequest request, [FromServices] InviteService invites, CancellationToken cancellationToken)
     {
-        if (!registration.Value.Open)
+        var open = registration.Value.Open;
+        if (!open && string.IsNullOrWhiteSpace(request.InviteCode))
         {
             return Problem(
                 statusCode: StatusCodes.Status403Forbidden,
@@ -35,7 +38,16 @@ public sealed class AuthController(
         var user = new IdentityUser<Guid> { UserName = request.Email, Email = request.Email };
 
         // Identity hashes the password; the plain text is never stored or logged.
-        var result = await userManager.CreateAsync(user, request.Password);
+        var result = open
+            ? await userManager.CreateAsync(user, request.Password)
+            : await invites.RegisterAsync(user, request.Password, request.InviteCode!, cancellationToken);
+        if (result is null)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status403Forbidden,
+                title: RegistrationStatusResponse.BadCodeMessage);
+        }
+
         if (!result.Succeeded)
         {
             foreach (var error in result.Errors)

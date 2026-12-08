@@ -44,4 +44,28 @@ public class AdminBrowserTests(BrowserFixture browser) : IClassFixture<BrowserFi
         await resetPage.GetByRole(AriaRole.Button, new() { Name = "Save new password" }).ClickAsync();
         await Expect(resetPage.GetByRole(AriaRole.Status)).ToContainTextAsync("Password changed");
     }
+
+    [Fact]
+    public async Task Admin_CreatesAnInviteCode_AndSeesItInTheList()
+    {
+        var admin = $"admin-{Guid.NewGuid():N}@example.test";
+        var recoveryCode = await browser.CreateAdminAsync(admin, "admin lantern river");
+        var page = await browser.NewPageAsync();
+        await page.SetViewportSizeAsync(390, 844);
+        await page.GotoAsync("login");
+        await page.GetByLabel("Email").FillAsync(admin);
+        await page.GetByLabel("Password").FillAsync("admin lantern river");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Log in" }).ClickAsync();
+        await page.GetByLabel("Code").FillAsync(recoveryCode);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Continue" }).ClickAsync();
+
+        await page.GetByLabel("Who it's for (optional)").FillAsync("Sam");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Create invite code" }).ClickAsync();
+
+        await Expect(page.GetByLabel("New invite code")).ToHaveValueAsync(new Regex("^[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$"));
+        var invite = page.GetByRole(AriaRole.Region, new() { Name = "Invite for Sam" });
+        await Expect(invite).ToContainTextAsync("Unused");
+        await invite.GetByRole(AriaRole.Button, new() { Name = "Delete" }).ClickAsync();
+        await Expect(invite).ToHaveCountAsync(0);
+    }
 }

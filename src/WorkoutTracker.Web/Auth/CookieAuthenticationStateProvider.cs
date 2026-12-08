@@ -85,6 +85,11 @@ public sealed class CookieAuthenticationStateProvider(HttpClient http, DeviceSto
             return AuthResult.Success;
         }
 
+        if (response.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            return AuthResult.Failed("Too many attempts. Wait a minute and try again.");
+        }
+
         var problem = await ReadProblemAsync(response);
         if (response.StatusCode == HttpStatusCode.Forbidden)
         {

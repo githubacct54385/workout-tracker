@@ -1,0 +1,88 @@
+@* The invite codes on the admin page. *@
+@inject HttpClient Http
+
+<h2>Invite codes</h2>
+<p class="meta">Each code lets one friend sign up, within 7 days.</p>
+
+<form class="card form-stack" @onsubmit="CreateAsync" @onsubmit:preventDefault>
+    <div class="field">
+        <label for="invite-note">Who it's for (optional)</label>
+        <input id="invite-note" maxlength="@CreateInviteRequest.NoteLength" @bind="note" />
+    </div>
+    <BusyButton Type="submit" Busy="busy">Create invite code</BusyButton>
+
+    @if (newCode is not null)
+    {
+        <p role="status">Copy it now: it's shown only here.</p>
+        <div class="field">
+            <label for="new-code">New invite code</label>
+            <input id="new-code" readonly value="@newCode" />
+        </div>
+    }
+
+    @if (error is not null)
+    {
+        <p class="validation-message" role="alert">@error</p>
+    }
+</form>
+
+@foreach (var invite in invites)
+{
+    var name = invite.Note ?? "No name";
+    <section class="card account" aria-label="Invite for @name">
+        <div>
+            <p>@name</p>
+            <p class="meta">@invite.Status · made @invite.CreatedAt.ToLocalTime().ToString("MMM d")</p>
+        </div>
+        @if (invite.Status != InviteStatus.Used)
+        {
+            <BusyButton Class="button secondary" Disabled="busy" OnClick="() => DeleteAsync(invite.Id)">Delete</BusyButton>
+        }
+    </section>
+}
+
+@code {
+    private IReadOnlyList<InviteResponse> invites = [];
+    private string? note;
+    private string? newCode;
+    private string? error;
+    private bool busy;
+
+    protected override Task OnInitializedAsync() => RunAsync(() => Task.CompletedTask);
+
+    private Task CreateAsync() => RunAsync(async () =>
+    {
+        newCode = null;
+        using var response = await Http.PostAsJsonAsync("api/admin/invites", new CreateInviteRequest { Note = note });
+        response.EnsureSuccessStatusCode();
+        newCode = (await response.Content.ReadFromJsonAsync<CreatedInviteResponse>())?.Code;
+        note = null;
+    });
+
+    private Task DeleteAsync(Guid id) => RunAsync(async () =>
+    {
+        newCode = null;
+        using var response = await Http.DeleteAsync($"api/admin/invites/{id}");
+        response.EnsureSuccessStatusCode();
+    });
+
+    // Does the change, then reads the list again.
+    private async Task RunAsync(Func<Task> change)
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await change();
+            invites = await Http.GetFromJsonAsync<List<InviteResponse>>("api/admin/invites", ApiJson.Options) ?? [];
+        }
+        catch (HttpRequestException)
+        {
+            error = "That didn't work. Check your connection and try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

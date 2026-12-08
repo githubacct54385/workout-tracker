@@ -20,6 +20,8 @@ builder.Services.AddSingleton<EmailOutbox>();
 builder.Services.AddHostedService(services => services.GetRequiredService<EmailOutbox>());
 builder.Services.AddSingleton<ResetEmailCooldown>();
 builder.Services.AddScoped<PasswordResetService>();
+builder.Services.AddScoped<IInviteCodeRepository, InviteCodeRepository>();
+builder.Services.AddScoped<InviteService>();
 builder.Services.Configure<RegistrationOptions>(builder.Configuration.GetSection(RegistrationOptions.SectionName));
 
 // Everything that needs "now" asks TimeProvider, so tests can move the clock.

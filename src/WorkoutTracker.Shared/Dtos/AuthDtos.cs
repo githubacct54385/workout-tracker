@@ -21,6 +21,10 @@ public sealed class RegisterRequest
     [StringLength(PasswordRules.MaximumLength, MinimumLength = PasswordRules.MinimumLength,
         ErrorMessage = "The password must be between {2} and {1} characters.")]
     public string Password { get; set; } = string.Empty;
+
+    /// <summary>Only needed while sign-ups are closed.</summary>
+    [MaxLength(32)]
+    public string? InviteCode { get; set; }
 }
 
 public sealed class LoginRequest
@@ -89,4 +93,6 @@ public sealed record CurrentUserResponse(Guid Id, string Email, bool IsAdmin = f
 public sealed record RegistrationStatusResponse(bool Open)
 {
     public const string ClosedMessage = "Sign-ups are closed on this site.";
+
+    public const string BadCodeMessage = "That invite code didn't work. Ask for a new one.";
 }

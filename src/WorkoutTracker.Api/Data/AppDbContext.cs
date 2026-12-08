@@ -33,6 +33,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<UserSettings> UserSettings => Set<UserSettings>();
 
+    public DbSet<InviteCode> InviteCodes => Set<InviteCode>();
+
     /// <summary>Keys that sign the sign-in cookie, kept so sign-ins survive restarts.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
