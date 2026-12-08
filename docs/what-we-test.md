@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding the loading screen, tapping a whole exercise card, and plans sized to the workout length._
+_Last updated: 2026-12-08, after adding the first exercise drawings (dumbbell bench press)._
 
 ## How the tests run
 
@@ -133,6 +133,8 @@ The home page shows what to do today, for the user's own local date.
 - Each set counts 1 for an exercise's main muscle and half for each helper muscle. A muscle with two thirds of the top score or more is "main focus", from one third "moderate", and anything lower "light".
 - With no sets, nothing is colored. A full body exercise colors every other muscle lightly.
 - A rest day gets what **you** did in the three days before, without deleted sets or anything older.
+
+- **Exercise drawings:** picking Dumbbell bench press shows two drawings, "Start" and "Press", under the muscle map, each with a description for screen readers. Picking an exercise that has no drawing shows none.
 
 ## Logging sets
 

@@ -1703,6 +1703,35 @@ g.muscle:focus-visible {
     stroke-width: 4;
 }
 
+/* Start and end positions of the picked exercise (#62). */
+.exercise-drawings > div {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.exercise-drawings figure {
+    align-self: center;
+    color: var(--muted);
+    font-size: 12px;
+    margin: 0;
+    max-width: 280px;
+    text-align: center;
+    width: 100%;
+}
+
+.exercise-drawings svg {
+    display: block;
+    stroke: var(--bg);
+    stroke-linejoin: round;
+    stroke-width: 1.5;
+    width: 100%;
+}
+
+.drawing-bench { fill: var(--border); }
+.drawing-iron { fill: var(--faint); }
+
 .name-button {
     background: none;
     border: 0;
