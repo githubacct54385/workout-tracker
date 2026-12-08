@@ -28,7 +28,7 @@
                    @bind="reps" @bind:event="oninput" />
         </label>
     </div>
-    <button type="submit" class="button big log-set" disabled="@(busy || !CanLog)">@ButtonText</button>
+    <BusyButton Type="submit" Class="button big log-set" Busy="busy" Disabled="@(!CanLog)">@ButtonText</BusyButton>
 </form>
 
 @if (error is not null)
@@ -120,12 +120,18 @@
             ? null
             : WeightInput.ToPounds(shown, unit, offeredPounds);
 
-        error = await TodayApi.LogSetAsync(new LogSetRequest(pendingId, Exercise.PlannedExerciseId, reps!.Value, pounds, Exercise.ExerciseId));
-        busy = false;
-        if (error is null)
+        try
         {
-            pendingId = Guid.NewGuid();
-            await OnLogged.InvokeAsync();
+            error = await TodayApi.LogSetAsync(new LogSetRequest(pendingId, Exercise.PlannedExerciseId, reps!.Value, pounds, Exercise.ExerciseId));
+            if (error is null)
+            {
+                pendingId = Guid.NewGuid();
+                await OnLogged.InvokeAsync();
+            }
+        }
+        finally
+        {
+            busy = false;
         }
     }
 }

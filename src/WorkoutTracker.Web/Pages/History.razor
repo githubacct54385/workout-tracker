@@ -49,10 +49,10 @@ else
         }
 
         <div class="view-switch" role="group" aria-label="Show">
-            <button type="button" class="chip-button" aria-pressed="@(showExercises ? "false" : "true")"
-                    @onclick="() => showExercises = false">Workouts</button>
-            <button type="button" class="chip-button" aria-pressed="@(showExercises ? "true" : "false")"
-                    @onclick="ShowExercisesAsync">Exercises</button>
+            <BusyButton Class="chip-button" aria-pressed="@(showExercises ? "false" : "true")"
+                    OnClick="() => showExercises = false">Workouts</BusyButton>
+            <BusyButton Class="chip-button" aria-pressed="@(showExercises ? "true" : "false")"
+                    OnClick="ShowExercisesAsync">Exercises</BusyButton>
         </div>
 
         @if (!showExercises)
@@ -61,7 +61,7 @@ else
                 @foreach (var workout in workouts)
                 {
                     <li>
-                        <button type="button" class="history-item" @onclick="() => OpenAsync(workout.Date)">
+                        <BusyButton Class="history-item" OnClick="() => OpenAsync(workout.Date)">
                             <span class="eyebrow">@workout.Date.ToString("dddd, MMM d, yyyy", English)</span>
                             <span class="exercise-name">@workout.Name</span>
                             @if (workout.Sets > 0)
@@ -75,14 +75,14 @@ else
                             {
                                 <span class="meta">@CardioText.Describe(entry, CurrentUnits.DistanceUnit)</span>
                             }
-                        </button>
+                        </BusyButton>
                     </li>
                 }
             </ol>
 
             @if (hasMore)
             {
-                <button type="button" class="button secondary" disabled="@busy" @onclick="LoadMoreAsync">Show older workouts</button>
+                <BusyButton Class="button secondary" Disabled="busy" OnClick="LoadMoreAsync">Show older workouts</BusyButton>
             }
         }
         else if (exercises is not null)
