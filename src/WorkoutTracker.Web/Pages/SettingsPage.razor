@@ -39,7 +39,7 @@
                     Your workouts are kept in full, so you can switch units at any time without losing precision.
                 </p>
 
-                <button type="submit" disabled="@busy">Save</button>
+                <BusyButton Type="submit" Busy="busy">Save</BusyButton>
 
                 @if (message is not null)
                 {
@@ -53,7 +53,7 @@
                 <p class="meta">Signed in as</p>
                 <p class="account-email">@context.User.Identity?.Name</p>
             </div>
-            <button type="button" class="button secondary" @onclick="LogoutAsync">Log out</button>
+            <BusyButton Class="button secondary" OnClick="LogoutAsync">Log out</BusyButton>
         </section>
 
         <ChangePasswordForm Email="@context.User.Identity?.Name" />
@@ -82,10 +82,17 @@
 
     private async Task SaveAsync()
     {
+        bool saved;
         busy = true;
-        message = null;
-        var saved = await Units.SaveAsync(new UserSettingsDto(form!.WeightUnit, form.DistanceUnit));
-        busy = false;
+        try
+        {
+            message = null;
+            saved = await Units.SaveAsync(new UserSettingsDto(form!.WeightUnit, form.DistanceUnit));
+        }
+        finally
+        {
+            busy = false;
+        }
         message = saved ? "Saved." : "Couldn't save your settings. Please try again.";
     }
 

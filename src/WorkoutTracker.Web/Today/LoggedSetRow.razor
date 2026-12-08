@@ -25,8 +25,8 @@
                 </label>
             </div>
             <div class="set-edit-buttons">
-                <button type="submit" disabled="@(busy || !CanSave)">Save</button>
-                <button type="button" class="link-button danger" aria-label="Delete set @Set.SetNumber" disabled="@busy" @onclick="DeleteAsync">Delete</button>
+                <BusyButton Type="submit" Busy="saving" Disabled="@(busy || !CanSave)">Save</BusyButton>
+                <BusyButton Class="link-button danger" aria-label="@($"Delete set {Set.SetNumber}")" Disabled="busy" OnClick="DeleteAsync">Delete</BusyButton>
                 <button type="button" class="link-button" @onclick="Cancel">Cancel</button>
             </div>
         </form>
@@ -58,6 +58,7 @@
 
     private bool editing;
     private bool busy;
+    private bool saving;
     private decimal? weight;
     private int? reps;
     private string? error;
@@ -96,24 +97,36 @@
             ? null
             : WeightInput.ToPounds(shown, unit, Set.WeightLb);
 
-        busy = true;
-        error = await TodayApi.EditSetAsync(Set.Id, new EditSetRequest(reps!.Value, pounds));
-        busy = false;
-        if (error is null)
+        busy = saving = true;
+        try
         {
-            editing = false;
-            await OnChanged.InvokeAsync();
+            error = await TodayApi.EditSetAsync(Set.Id, new EditSetRequest(reps!.Value, pounds));
+            if (error is null)
+            {
+                await OnChanged.InvokeAsync();
+                editing = false;
+            }
+        }
+        finally
+        {
+            busy = saving = false;
         }
     }
 
     private async Task DeleteAsync()
     {
         busy = true;
-        error = await TodayApi.DeleteSetAsync(Set.Id);
-        busy = false;
-        if (error is null)
+        try
         {
-            await OnChanged.InvokeAsync();
+            error = await TodayApi.DeleteSetAsync(Set.Id);
+            if (error is null)
+            {
+                await OnChanged.InvokeAsync();
+            }
+        }
+        finally
+        {
+            busy = false;
         }
     }
 }

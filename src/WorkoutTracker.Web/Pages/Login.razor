@@ -28,7 +28,7 @@
         <p class="validation-message" role="alert">@error</p>
     }
 
-    <button type="submit" class="button big" disabled="@busy">Log in</button>
+    <BusyButton Type="submit" Class="button big" Busy="busy">Log in</BusyButton>
 </EditForm>
 
 @if (canReset)
@@ -48,9 +48,16 @@
 
     private async Task SubmitAsync()
     {
+        AuthResult result;
         busy = true;
-        var result = await Auth.LoginAsync(request);
-        busy = false;
+        try
+        {
+            result = await Auth.LoginAsync(request);
+        }
+        finally
+        {
+            busy = false;
+        }
 
         if (result.Succeeded)
         {

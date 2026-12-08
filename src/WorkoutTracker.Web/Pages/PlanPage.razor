@@ -132,9 +132,9 @@
                 }
                 else
                 {
-                    <button type="button" class="button big" disabled="@busy" @onclick="RequestSaveAsync">
+                    <BusyButton Class="button big" Busy="busy" OnClick="RequestSaveAsync">
                         @(HasPlan ? "Regenerate plan" : "Create plan")
-                    </button>
+                    </BusyButton>
                 }
 
                 @if (errors.Count > 0)
@@ -223,24 +223,29 @@
     private async Task SaveAsync()
     {
         busy = true;
-        confirming = false;
-        editMessage = null;
-        message = null;
-        errors = [];
-
-        var choices = new PlanChoicesRequest(form.Focus, [.. form.Days], [.. form.Equipment], form.Minutes);
-        var result = HasPlan ? await Plans.RegenerateAsync(choices) : await Plans.CreateAsync(choices);
-        if (result.Plan is null)
+        try
         {
-            errors = [.. result.Errors];
-        }
-        else
-        {
-            message = $"Your new plan starts {DescribeDate(result.Plan.StartsOn)}.";
-            await LoadAsync();
-        }
+            confirming = false;
+            editMessage = null;
+            message = null;
+            errors = [];
 
-        busy = false;
+            var choices = new PlanChoicesRequest(form.Focus, [.. form.Days], [.. form.Equipment], form.Minutes);
+            var result = HasPlan ? await Plans.RegenerateAsync(choices) : await Plans.CreateAsync(choices);
+            if (result.Plan is null)
+            {
+                errors = [.. result.Errors];
+            }
+            else
+            {
+                message = $"Your new plan starts {DescribeDate(result.Plan.StartsOn)}.";
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     private void PrefillFrom(PlanDto? plan)

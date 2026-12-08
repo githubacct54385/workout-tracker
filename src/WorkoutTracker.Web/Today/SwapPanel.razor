@@ -30,10 +30,10 @@
             @foreach (var option in Options)
             {
                 <li>
-                    <button type="button" disabled="@busy" @onclick="() => PickAsync(option)">
+                    <BusyButton Disabled="busy" OnClick="() => PickAsync(option)">
                         <span>@option.Name@(option.IsPlanned ? " (your plan)" : "")</span>
                         <span class="exercise-meta">@EquipmentNeeds.Label(option.Equipment)</span>
-                    </button>
+                    </BusyButton>
                 </li>
             }
         </ul>

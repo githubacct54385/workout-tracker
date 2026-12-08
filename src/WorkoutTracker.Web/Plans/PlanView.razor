@@ -15,9 +15,9 @@
                 <li @key="exercise.Id">
                     @if (Editable)
                     {
-                        <button type="button" class="link-button danger" disabled="@busy"
-                                aria-label="Remove @exercise.Name from @day.DayOfWeek"
-                                @onclick="() => SaveAsync(day.Id, () => Plans.RemoveExerciseAsync(exercise.Id))">Remove</button>
+                        <BusyButton Class="link-button danger" Disabled="busy"
+                                aria-label="@($"Remove {exercise.Name} from {day.DayOfWeek}")"
+                                OnClick="() => SaveAsync(day.Id, () => Plans.RemoveExerciseAsync(exercise.Id))">Remove</BusyButton>
                     }
                     <span class="exercise-name">@exercise.Name</span>
                     <span class="exercise-dose">@exercise.Sets × @Reps(exercise)</span>
@@ -27,9 +27,9 @@
 
         @if (Editable)
         {
-            <button type="button" class="link-button" disabled="@busy" aria-expanded="@(addingTo == day.Id ? "true" : "false")"
+            <BusyButton Class="link-button" Disabled="busy" aria-expanded="@(addingTo == day.Id ? "true" : "false")"
                     aria-label="@(addingTo == day.Id ? "Cancel adding" : "Add exercise to " + day.DayOfWeek)"
-                    @onclick="() => ToggleAddAsync(day.Id)">@(addingTo == day.Id ? "Cancel" : "+ Add exercise")</button>
+                    OnClick="() => ToggleAddAsync(day.Id)">@(addingTo == day.Id ? "Cancel" : "+ Add exercise")</BusyButton>
             @if (addingTo == day.Id)
             {
                 <div class="plan-add">
@@ -48,8 +48,8 @@
                             }
                         </select>
                     </label>
-                    <button type="button" class="button" disabled="@(busy || !Guid.TryParse(picked, out _))"
-                            @onclick="() => SaveAsync(day.Id, () => Plans.AddExerciseAsync(day.Id, Guid.Parse(picked)))">Add</button>
+                    <BusyButton Class="button" Disabled="@(busy || !Guid.TryParse(picked, out _))"
+                            OnClick="() => SaveAsync(day.Id, () => Plans.AddExerciseAsync(day.Id, Guid.Parse(picked)))">Add</BusyButton>
                 </div>
             }
         }
