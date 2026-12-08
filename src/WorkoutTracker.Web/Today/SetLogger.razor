@@ -120,7 +120,7 @@
             ? null
             : WeightInput.ToPounds(shown, unit, offeredPounds);
 
-        error = await TodayApi.LogSetAsync(new LogSetRequest(pendingId, Exercise.PlannedExerciseId, reps!.Value, pounds));
+        error = await TodayApi.LogSetAsync(new LogSetRequest(pendingId, Exercise.PlannedExerciseId, reps!.Value, pounds, Exercise.ExerciseId));
         busy = false;
         if (error is null)
         {

@@ -1806,6 +1806,36 @@ namespace WorkoutTracker.Api.Data.Migrations
                     b.ToTable("ExerciseSubmissions");
                 });
 
+            modelBuilder.Entity("WorkoutTracker.Shared.Models.ExerciseSwap", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ExerciseId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PlannedExerciseId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExerciseId");
+
+                    b.HasIndex("PlannedExerciseId");
+
+                    b.HasIndex("UserId", "Date", "PlannedExerciseId")
+                        .IsUnique();
+
+                    b.ToTable("ExerciseSwaps");
+                });
+
             modelBuilder.Entity("WorkoutTracker.Shared.Models.PlanDay", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2095,6 +2125,27 @@ namespace WorkoutTracker.Api.Data.Migrations
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<System.Guid>", null)
                         .WithMany()
                         .HasForeignKey("SubmittedByUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WorkoutTracker.Shared.Models.ExerciseSwap", b =>
+                {
+                    b.HasOne("WorkoutTracker.Shared.Models.Exercise", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WorkoutTracker.Shared.Models.PlannedExercise", null)
+                        .WithMany()
+                        .HasForeignKey("PlannedExerciseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<System.Guid>", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

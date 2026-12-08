@@ -22,6 +22,7 @@ public sealed class SetSyncService(
     IWorkoutPlanRepository plans,
     IExerciseRepository exercises,
     IWorkoutLogRepository workoutLog,
+    IExerciseSwapRepository swaps,
     ICurrentUser currentUser,
     IUserClock clock,
     TimeProvider timeProvider)
@@ -100,7 +101,13 @@ public sealed class SetSyncService(
         var planned = await plans.GetPlannedExerciseAsync(userId, save.PlannedExerciseId, cancellationToken);
         var exercise = planned is null
             ? null
-            : (await exercises.GetByIdsAsync([planned.Exercise.ExerciseId], cancellationToken)).SingleOrDefault();
+            : await SetLogService.DoneExerciseAsync(
+                exercises,
+                planned.Exercise,
+                save.ExerciseId
+                    ?? (await swaps.GetOnAsync(userId, save.Date, cancellationToken))
+                        .GetValueOrDefault(planned.Exercise.Id, planned.Exercise.ExerciseId),
+                cancellationToken);
         if (planned is null || exercise is null)
         {
             return Result(SyncStatus.Rejected, "That exercise isn't in your plan.");
@@ -127,7 +134,7 @@ public sealed class SetSyncService(
                 Reps = save.Reps,
                 WeightLb = save.WeightLb,
                 WasAdjusted = SetRules.IsAdjusted(
-                    save.Reps, save.WeightLb, SetRules.PrescribedReps(planned.Focus, planned.Exercise.Reps), planned.Exercise.WeightLb),
+                    save.Reps, save.WeightLb, SetRules.PrescribedReps(planned.Focus, planned.Exercise.Reps), exercise.Id == planned.Exercise.ExerciseId ? planned.Exercise.WeightLb : null),
                 CompletedAt = completedAt,
                 UpdatedAt = updatedAt,
                 DeletedAt = save.DeletedAt is null ? null : updatedAt,

@@ -159,12 +159,13 @@ else
                 <ol class="exercise-list">
                     @foreach (var exercise in today.Exercises)
                     {
-                        <ExerciseCard @key="exercise.PlannedExerciseId" Exercise="exercise"
+                        <ExerciseCard @key="(exercise.PlannedExerciseId, exercise.ExerciseId)" Exercise="exercise"
                                       Highlight="@selection.Css(exercise.Name, exercise.MainMuscle, exercise.HelperMuscles)"
                                       OnShowMuscles="() => selection = selection.Tap(exercise.Name)"
                                       IsActive="exercise.PlannedExerciseId == ActiveId"
                                       OnOpen="() => Open(exercise)"
-                                      OnChanged="ReloadAsync" />
+                                      OnChanged="ReloadAsync"
+                                      OnSwapped="() => SwappedAsync(exercise.PlannedExerciseId)" />
                     }
                 </ol>
             }
@@ -244,7 +245,7 @@ else
 
     /// <summary>The planned sets, or once a set is logged, what has been done.</summary>
     private IReadOnlyList<MuscleWork> TodayWork =>
-        [.. (today?.Exercises ?? []).Select(e => new MuscleWork(e.Name, e.MainMuscle, e.HelperMuscles, Started ? e.LoggedSets.Count : e.Sets))];
+        [.. (today?.Exercises ?? []).Select(e => new MuscleWork(e.Name, e.MainMuscle, e.HelperMuscles, Started ? e.LoggedSets.Count + e.EarlierSets : e.Sets + e.EarlierSets))];
 
     private IReadOnlyList<MuscleWork> RecentWork =>
         [.. (today?.RecentWork ?? []).Select(w => new MuscleWork(w.Name, w.MainMuscle, w.HelperMuscles, w.Sets))];
@@ -277,6 +278,16 @@ else
         }
 
         loading = false;
+    }
+
+    // Stays on the swapped card and outlines the new exercise's muscles.
+    private async Task SwappedAsync(Guid plannedExerciseId)
+    {
+        await ReloadAsync();
+        if (today?.Exercises.FirstOrDefault(e => e.PlannedExerciseId == plannedExerciseId) is { } swapped)
+        {
+            Open(swapped);
+        }
     }
 
     /// <summary>Loads today's workout again after a set changes, without the loading message.</summary>

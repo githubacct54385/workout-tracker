@@ -11,6 +11,7 @@ namespace WorkoutTracker.Shared.Dtos;
 /// <param name="CompletedAt">When the set was logged.</param>
 /// <param name="UpdatedAt">When it was last saved on the device; the newest save wins.</param>
 /// <param name="DeletedAt">When it was deleted; null while it counts.</param>
+/// <param name="ExerciseId">The exercise done, for a new set; it may be one swapped in that day.</param>
 public sealed record SyncSetDto(
     Guid Id,
     DateOnly Date,
@@ -19,7 +20,8 @@ public sealed record SyncSetDto(
     decimal? WeightLb,
     DateTimeOffset CompletedAt,
     DateTimeOffset UpdatedAt,
-    DateTimeOffset? DeletedAt);
+    DateTimeOffset? DeletedAt,
+    Guid? ExerciseId = null);
 
 /// <summary>A batch of sets to sync (POST /api/sync/sets).</summary>
 public sealed record SyncSetsRequest(IReadOnlyList<SyncSetDto> Sets)

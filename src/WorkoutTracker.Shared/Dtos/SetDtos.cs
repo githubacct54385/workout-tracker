@@ -8,7 +8,8 @@ namespace WorkoutTracker.Shared.Dtos;
 /// <param name="PlannedExerciseId">The exercise on today's workout the set is for.</param>
 /// <param name="Reps">Reps done.</param>
 /// <param name="WeightLb">Weight in pounds; null for a bodyweight exercise, required for the others.</param>
-public sealed record LogSetRequest(Guid Id, Guid PlannedExerciseId, int Reps, decimal? WeightLb);
+/// <param name="ExerciseId">The exercise done, when the device knows it; it may be one swapped in for today.</param>
+public sealed record LogSetRequest(Guid Id, Guid PlannedExerciseId, int Reps, decimal? WeightLb, Guid? ExerciseId = null);
 
 /// <summary>Changes the reps and weight of a logged set (PUT /api/sets/{id}).</summary>
 /// <param name="Reps">Reps done.</param>

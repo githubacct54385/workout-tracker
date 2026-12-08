@@ -77,6 +77,26 @@ public sealed class TodayClient(HttpClient http, DeviceStore store, PendingSets 
         await http.GetFromJsonAsync<PastDayDto>(
             string.Create(CultureInfo.InvariantCulture, $"api/today/past/{date:yyyy-MM-dd}"), ApiJson.Options);
 
+    /// <summary>What can take an exercise's place today. Needs a connection.</summary>
+    public async Task<IReadOnlyList<SwapOptionDto>> GetSwapOptionsAsync(Guid plannedExerciseId) =>
+        await http.GetFromJsonAsync<IReadOnlyList<SwapOptionDto>>(
+            $"api/today/exercises/{plannedExerciseId}/swaps", ApiJson.Options) ?? [];
+
+    /// <summary>Swaps an exercise for today. Needs a connection. Returns null when it worked, or a message to show.</summary>
+    public async Task<string?> SwapAsync(Guid plannedExerciseId, Guid exerciseId)
+    {
+        try
+        {
+            using var response = await http.PutAsJsonAsync(
+                $"api/today/exercises/{plannedExerciseId}/swap", new SwapExerciseRequest(exerciseId), ApiJson.Options);
+            return response.IsSuccessStatusCode ? null : "Couldn't swap the exercise. Reload and try again.";
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        {
+            return Offline;
+        }
+    }
+
     /// <summary>
     /// Logs a set. Sending the same request again (same set ID) is safe: the
     /// set is only logged once. Returns null when it worked (on the server or
@@ -86,7 +106,7 @@ public sealed class TodayClient(HttpClient http, DeviceStore store, PendingSets 
     {
         var now = DateTimeOffset.UtcNow;
         var save = new SyncSetDto(
-            request.Id, DateOnly.FromDateTime(DateTime.Now), request.PlannedExerciseId, request.Reps, request.WeightLb, now, now, null);
+            request.Id, DateOnly.FromDateTime(DateTime.Now), request.PlannedExerciseId, request.Reps, request.WeightLb, now, now, null, request.ExerciseId);
         return SendAsync(
             token => http.PostAsJsonAsync("api/sets", request, ApiJson.Options, token), save, "Couldn't log the set.");
     }

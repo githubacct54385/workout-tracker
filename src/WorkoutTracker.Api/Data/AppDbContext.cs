@@ -27,6 +27,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<SetLog> SetLogs => Set<SetLog>();
 
+    public DbSet<ExerciseSwap> ExerciseSwaps => Set<ExerciseSwap>();
+
     public DbSet<CardioEntry> CardioEntries => Set<CardioEntry>();
 
     public DbSet<UserSettings> UserSettings => Set<UserSettings>();

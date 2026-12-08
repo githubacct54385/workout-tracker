@@ -18,7 +18,7 @@ public static class OfflineSets
         }
 
         // A change to a set not yet sent keeps what only the first save knew.
-        var merged = save with { PlannedExerciseId = earlier.PlannedExerciseId, CompletedAt = earlier.CompletedAt, Date = earlier.Date };
+        var merged = save with { PlannedExerciseId = earlier.PlannedExerciseId, CompletedAt = earlier.CompletedAt, Date = earlier.Date, ExerciseId = earlier.ExerciseId };
         return [.. queue.Select(s => s.Id == save.Id ? merged : s)];
     }
 
@@ -67,7 +67,7 @@ public static class OfflineSets
         return today with
         {
             Exercises = exercises,
-            SetsDone = exercises.Sum(e => Math.Min(e.LoggedSets.Count, e.Sets)),
+            SetsDone = exercises.Sum(e => Math.Min(e.LoggedSets.Count, e.Sets) + e.EarlierSets),
             IsComplete = complete,
             Finish = complete ? today.Finish : null,
         };
