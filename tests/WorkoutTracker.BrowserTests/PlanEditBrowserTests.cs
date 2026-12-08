@@ -53,6 +53,13 @@ public class PlanEditBrowserTests(BrowserFixture browser) : IClassFixture<Browse
         await page.GotoAsync("");
         var active = page.Locator(".exercise-card.active");
         await active.GetByRole(AriaRole.Button, new() { Name = "Swap exercise" }).ClickAsync();
+        var why = active.GetByRole(AriaRole.Button, new() { Name = "I want something different" });
+        await Expect(why.Or(active.Locator(".swap-options button").First)).ToBeVisibleAsync();
+        if (await why.IsVisibleAsync())
+        {
+            await why.ClickAsync();
+        }
+
         await active.GetByLabel("Use this from now on").CheckAsync();
         await Shot(page, active.Locator(".swap"), "swap-from-now-on");
         var option = active.Locator(".swap-options button").First;

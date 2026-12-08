@@ -12,7 +12,7 @@ namespace WorkoutTracker.Web.Today;
 /// connection, today's workout comes from the copy on the device and set
 /// changes wait in <see cref="PendingSets"/>.
 /// </summary>
-public sealed class TodayClient(HttpClient http, DeviceStore store, PendingSets queue)
+public sealed class TodayClient(HttpClient http, DeviceStore store, PendingSets queue, PendingSwaps swaps)
 {
     private const string Offline = "Couldn't reach the server. Check your connection and try again.";
 
@@ -25,6 +25,7 @@ public sealed class TodayClient(HttpClient http, DeviceStore store, PendingSets 
     /// <summary>Today's workout (or rest day); null when the user has no plan.</summary>
     public async Task<TodayDto?> GetAsync()
     {
+        await swaps.SyncAsync();
         await queue.SyncAsync();
         try
         {
@@ -42,7 +43,7 @@ public sealed class TodayClient(HttpClient http, DeviceStore store, PendingSets 
             if (today is not null)
             {
                 await store.SetAsync(DeviceKeys.Today, today);
-                today = OfflineSets.Apply(today, await queue.GetAsync());
+                today = await WithPendingAsync(today);
             }
 
             return today;
@@ -52,7 +53,7 @@ public sealed class TodayClient(HttpClient http, DeviceStore store, PendingSets 
             if (await store.GetAsync<TodayDto>(DeviceKeys.Today) is { } saved && saved.Date == DateOnly.FromDateTime(DateTime.Now))
             {
                 IsOffline = true;
-                return OfflineSets.Apply(saved, await queue.GetAsync());
+                return await WithPendingAsync(saved);
             }
 
             throw new HttpRequestException("Today's workout isn't saved on this device.", exception);
@@ -77,18 +78,26 @@ public sealed class TodayClient(HttpClient http, DeviceStore store, PendingSets 
         await http.GetFromJsonAsync<PastDayDto>(
             string.Create(CultureInfo.InvariantCulture, $"api/today/past/{date:yyyy-MM-dd}"), ApiJson.Options);
 
-    /// <summary>What can take an exercise's place today. Needs a connection.</summary>
-    public async Task<IReadOnlyList<SwapOptionDto>> GetSwapOptionsAsync(Guid plannedExerciseId) =>
-        await http.GetFromJsonAsync<IReadOnlyList<SwapOptionDto>>(
-            $"api/today/exercises/{plannedExerciseId}/swaps", ApiJson.Options) ?? [];
-
-    /// <summary>Swaps an exercise for today, or from now on. Needs a connection. Returns null when it worked, or a message to show.</summary>
+    /// <summary>
+    /// Swaps an exercise for today, or from now on. Without a connection, a swap for today is
+    /// saved on the device; changing the plan needs one. Returns null when it worked, or a message to show.
+    /// </summary>
     public async Task<string?> SwapAsync(Guid plannedExerciseId, Guid exerciseId, bool fromNowOn)
     {
+        var save = new PendingSwap(DateOnly.FromDateTime(DateTime.Now), plannedExerciseId, exerciseId);
+        const string PlanNeedsConnection = "Changing your plan needs a connection. Swap it for today only for now.";
+
+        // Earlier swaps still waiting go first, so a new one joins the line behind them.
+        if (await swaps.SyncAsync() > 0)
+        {
+            return fromNowOn ? PlanNeedsConnection : await swaps.AddAsync(save) ? null : Offline;
+        }
+
         try
         {
+            using var timeout = new CancellationTokenSource(SaveTimeout);
             using var response = await http.PutAsJsonAsync(
-                $"api/today/exercises/{plannedExerciseId}/swap", new SwapExerciseRequest(exerciseId, fromNowOn), ApiJson.Options);
+                $"api/today/exercises/{plannedExerciseId}/swap", new SwapExerciseRequest(exerciseId, fromNowOn), ApiJson.Options, timeout.Token);
             if (response.IsSuccessStatusCode)
             {
                 return null;
@@ -99,9 +108,12 @@ public sealed class TodayClient(HttpClient http, DeviceStore store, PendingSets 
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {
-            return Offline;
+            return fromNowOn ? PlanNeedsConnection : await swaps.AddAsync(save) ? null : Offline;
         }
     }
+
+    private async Task<TodayDto> WithPendingAsync(TodayDto today) =>
+        OfflineSets.Apply(OfflineSwaps.Apply(today, await swaps.GetAsync()), await queue.GetAsync());
 
     /// <summary>
     /// Logs a set. Sending the same request again (same set ID) is safe: the

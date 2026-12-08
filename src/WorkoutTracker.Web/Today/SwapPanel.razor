@@ -1,24 +1,33 @@
 @inject TodayClient TodayApi
 
-@* Swaps the exercise for today, or from now on: a list of others for the same muscle. *@
+@* Swaps the exercise for today, or from now on. It asks why, then lists others
+   for the same muscle. The list comes with today's workout, so it works offline. *@
 
 <div class="swap">
-    <BusyButton Class="link-button" aria-expanded="@(options is null ? "false" : "true")"
-            Disabled="busy" OnClick="ToggleAsync">@(options is null ? "Swap exercise" : "Keep this one")</BusyButton>
+    <button type="button" class="link-button" aria-expanded="@(open ? "true" : "false")"
+            disabled="@busy" @onclick="Toggle">@(open ? "Keep this one" : "Swap exercise")</button>
 
-    @if (options is not null)
+    @if (open && reason is null)
+    {
+        <p class="meta">Why are you swapping?</p>
+        <div class="swap-reasons">
+            <button type="button" class="chip-button" @onclick="() => reason = Reason.Equipment">I don't have the equipment</button>
+            <button type="button" class="chip-button" @onclick="() => reason = Reason.Different">I want something different</button>
+        </div>
+    }
+    else if (open)
     {
         <label class="swap-from-now">
             <input type="checkbox" @bind="fromNowOn" />
             Use this from now on
         </label>
-        <p class="meta">@(fromNowOn ? "Changes your plan for this weekday." : "For today only.") Same main muscle:</p>
-        @if (options.Count == 0)
+        <p class="meta">@(fromNowOn ? "Changes your plan for this weekday." : "For today only.") Same main muscle@(reason == Reason.Equipment ? ", without that equipment" : ""):</p>
+        @if (Options.Count == 0)
         {
             <p class="meta">There's nothing else to swap in.</p>
         }
         <ul class="swap-options">
-            @foreach (var option in options)
+            @foreach (var option in Options)
             {
                 <li>
                     <BusyButton Disabled="busy" OnClick="() => PickAsync(option)">
@@ -37,49 +46,47 @@
 </div>
 
 @code {
-    private IReadOnlyList<SwapOptionDto>? options;
+    private enum Reason
+    {
+        Equipment,
+        Different,
+    }
+
+    private bool open;
+    private Reason? reason;
     private string? error;
     private bool busy;
     private bool fromNowOn;
 
     [Parameter, EditorRequired]
-    public required Guid PlannedExerciseId { get; set; }
+    public required TodayExerciseDto Exercise { get; set; }
 
     /// <summary>Raised after a swap is saved.</summary>
     [Parameter]
     public EventCallback<Guid> OnSwapped { get; set; }
 
-    private async Task ToggleAsync()
+    // Without the equipment, only choices that need none of this exercise's.
+    private IReadOnlyList<SwapOptionDto> Options =>
+        [.. (Exercise.Swaps ?? []).Where(o => reason != Reason.Equipment || !o.Equipment.Intersect(Exercise.Equipment).Any())];
+
+    private void Toggle()
     {
         error = null;
         fromNowOn = false;
-        if (options is not null)
-        {
-            options = null;
-            return;
-        }
+        open = !open;
 
-        busy = true;
-        try
-        {
-            options = await TodayApi.GetSwapOptionsAsync(PlannedExerciseId);
-        }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
-        {
-            error = "Swapping needs a connection. Try again when you're online.";
-        }
-
-        busy = false;
+        // A bodyweight exercise has no equipment to be missing, so it isn't asked.
+        reason = EquipmentNeeds.IsBodyweight(Exercise.Equipment) ? Reason.Different : null;
     }
 
     private async Task PickAsync(SwapOptionDto option)
     {
         busy = true;
-        error = await TodayApi.SwapAsync(PlannedExerciseId, option.ExerciseId, fromNowOn);
+        error = await TodayApi.SwapAsync(Exercise.PlannedExerciseId, option.ExerciseId, fromNowOn);
         if (error is null)
         {
             await OnSwapped.InvokeAsync(option.ExerciseId);
-            options = null;
+            open = false;
         }
 
         busy = false;

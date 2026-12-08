@@ -1,5 +1,6 @@
 @inject TodayClient TodayApi
 @inject PendingSets Queue
+@inject PendingSwaps Swaps
 @implements IDisposable
 @inject WorkoutTracker.Web.History.HistoryClient HistoryApi
 
@@ -130,6 +131,12 @@ else
                     @(TodayApi.IsOffline ? "You're offline. " : "")@TodayText.Plural(waiting, "set change") saved on this device, waiting to sync.
                 </p>
             }
+            else if (waitingSwaps > 0)
+            {
+                <p class="sync-note" role="status">
+                    @(TodayApi.IsOffline ? "You're offline. " : "")Your swap is saved on this device, waiting to sync.
+                </p>
+            }
             else if (TodayApi.IsOffline)
             {
                 <p class="sync-note" role="status">You're offline. Sets you log are saved on this device.</p>
@@ -202,6 +209,7 @@ else
 
     // Sets saved on this device and not yet sent; tried again every few seconds.
     private int waiting;
+    private int waitingSwaps;
     private readonly CancellationTokenSource disposed = new();
 
     protected override void OnAfterRender(bool firstRender)
@@ -219,7 +227,7 @@ else
         {
             while (await timer.WaitForNextTickAsync(disposed.Token))
             {
-                if ((waiting > 0 || TodayApi.IsOffline) && !loading)
+                if ((waiting > 0 || waitingSwaps > 0 || TodayApi.IsOffline) && !loading)
                 {
                     await InvokeAsync(async () =>
                     {
@@ -270,6 +278,7 @@ else
         {
             today = await TodayApi.GetAsync();
             waiting = (await Queue.GetAsync()).Count;
+            waitingSwaps = (await Swaps.GetAsync()).Count;
             await LoadStreakAsync();
         }
         catch (HttpRequestException)
@@ -298,6 +307,7 @@ else
             var wasComplete = today?.IsComplete == true;
             today = await TodayApi.GetAsync();
             waiting = (await Queue.GetAsync()).Count;
+            waitingSwaps = (await Swaps.GetAsync()).Count;
             error = null;
             await LoadStreakAsync();
 

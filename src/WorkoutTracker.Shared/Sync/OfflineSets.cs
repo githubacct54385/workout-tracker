@@ -33,6 +33,7 @@ public static class OfflineSets
         var exercises = today.Exercises.Select(exercise =>
         {
             var sets = exercise.LoggedSets.ToList();
+            var before = 0;
             foreach (var save in queue.Where(s => s.Date == today.Date))
             {
                 var index = sets.FindIndex(s => s.Id == save.Id);
@@ -47,6 +48,12 @@ public static class OfflineSets
                 {
                     sets[index] = sets[index] with { Reps = save.Reps, WeightLb = save.WeightLb };
                 }
+                else if (save.PlannedExerciseId == exercise.PlannedExerciseId
+                    && save.ExerciseId is { } done && done != exercise.ExerciseId)
+                {
+                    // Done before the exercise was swapped.
+                    before++;
+                }
                 else if (save.PlannedExerciseId == exercise.PlannedExerciseId)
                 {
                     var number = sets.Count == 0 ? 1 : sets.Max(s => s.SetNumber) + 1;
@@ -54,10 +61,13 @@ public static class OfflineSets
                 }
             }
 
+            before = Math.Min(before, exercise.Sets);
             return exercise with
             {
                 LoggedSets = sets,
-                IsDone = sets.Count >= exercise.Sets,
+                Sets = exercise.Sets - before,
+                EarlierSets = exercise.EarlierSets + before,
+                IsDone = sets.Count >= exercise.Sets - before,
                 Suggestion = sets.Count == 0 ? exercise.Suggestion : null,
                 MissedRepsLastTime = sets.Count == 0 && exercise.MissedRepsLastTime,
             };
