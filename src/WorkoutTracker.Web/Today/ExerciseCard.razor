@@ -151,7 +151,7 @@
 
     /// <summary>Raised after this exercise is swapped for another.</summary>
     [Parameter]
-    public EventCallback OnSwapped { get; set; }
+    public EventCallback<Guid> OnSwapped { get; set; }
 
     // What was picked on the weight suggestion or a quick pick; it lasts until the page is reloaded.
     private SuggestionChoice? choice;

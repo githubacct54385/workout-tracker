@@ -9,5 +9,7 @@ namespace WorkoutTracker.Shared.Dtos;
 /// <param name="Equipment">What it needs; empty for bodyweight.</param>
 public sealed record SwapOptionDto(Guid ExerciseId, string Name, IReadOnlyList<Equipment> Equipment, bool IsPlanned);
 
-/// <summary>Does another exercise in a planned exercise's place, today only.</summary>
-public sealed record SwapExerciseRequest(Guid ExerciseId);
+/// <summary>Does another exercise in a planned exercise's place.</summary>
+/// <param name="ExerciseId">The exercise to do instead.</param>
+/// <param name="FromNowOn">False changes today only; true also changes the plan for this weekday.</param>
+public sealed record SwapExerciseRequest(Guid ExerciseId, bool FromNowOn = false);

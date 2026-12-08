@@ -1820,3 +1820,35 @@ g.muscle:focus-visible {
 .personal-best svg {
     color: var(--accent);
 }
+
+/* Editing a plan (#64) */
+.plan-day li .link-button {
+    float: right;
+    margin: 0 0 0 0.5rem;
+}
+
+.plan-day li {
+    display: flow-root list-item;
+}
+
+.plan-add {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.plan-add select {
+    width: 100%;
+    min-height: 2.75rem;
+}
+
+.swap-from-now {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.regenerate-warning {
+    display: grid;
+    gap: 0.5rem;
+}

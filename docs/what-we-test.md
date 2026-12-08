@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding a second batch of exercise drawings._
+_Last updated: 2026-12-08, after adding plan editing and "use this from now on" when swapping._
 
 ## How the tests run
 
@@ -143,6 +143,16 @@ The home page shows what to do today, for the user's own local date.
 - Sets done before the swap are kept, leave fewer sets to do, and the day's total stays the same. Swapping back brings the original and its sets back.
 - A set logged offline keeps the exercise it was done with; an exercise for a different muscle is refused.
 - Nobody can see or change another user's swap choices, and only a listed choice is accepted.
+
+## Editing your plan
+
+- On the Plan page you can add an exercise to a training day or remove one, and the day's time estimate follows. Today's workout shows the change.
+- If you already logged a set today, today stays as it was and the change starts tomorrow. Removing an exercise never removes its logged sets.
+- Past workouts look the same after an edit.
+- A training day always keeps at least one exercise.
+- **Use this from now on** in the swap list also changes your plan for that weekday. It works before or after logging a set, you can change your mind, and other swaps made for today stay.
+- Regenerating asks first and warns that your changes will be lost. **Keep my plan** leaves everything as it was.
+- Nobody can see the choices for, or edit, another user's plan.
 
 ## Logging sets
 

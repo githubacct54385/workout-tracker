@@ -15,7 +15,7 @@ namespace WorkoutTracker.Api.Controllers;
 [Authorize]
 [RequireLocalDate]
 [Route("api/plans")]
-public sealed class PlansController(PlanService plans) : ControllerBase
+public sealed class PlansController(PlanService plans, PlanEditService edits) : ControllerBase
 {
     /// <summary>
     /// Creates the user's first plan, starting today. 201 with the plan; 400
@@ -55,6 +55,36 @@ public sealed class PlansController(PlanService plans) : ControllerBase
     [HttpGet("next")]
     public async Task<ActionResult<PlanDto>> GetNext(CancellationToken cancellationToken) =>
         await plans.GetNextAsync(cancellationToken) is { } plan ? plan : NotFound();
+
+    /// <summary>What can be added to a day of the user's plan; 404 when the day isn't on it.</summary>
+    [HttpGet("days/{planDayId:guid}/exercise-options")]
+    public async Task<ActionResult<IReadOnlyList<AddableExerciseDto>>> Addable(
+        Guid planDayId, CancellationToken cancellationToken) =>
+        await edits.GetAddableAsync(planDayId, cancellationToken) is { } options ? Ok(options) : NotFound();
+
+    /// <summary>
+    /// Adds an exercise to a day. 200 with the edited plan, whose StartsOn is
+    /// tomorrow when a set is logged today; 400 when the day is full; 404 when
+    /// the day or exercise isn't available.
+    /// </summary>
+    [HttpPost("days/{planDayId:guid}/exercises")]
+    public async Task<IActionResult> AddExercise(
+        Guid planDayId, AddExerciseRequest request, CancellationToken cancellationToken)
+    {
+        var result = await edits.AddAsync(planDayId, request.ExerciseId, cancellationToken);
+        return result.Outcome == PlanOutcome.Ok ? Ok(result.Plan) : Failure(result);
+    }
+
+    /// <summary>
+    /// Removes an exercise from its day. 200 with the edited plan; 400 for the
+    /// day's only exercise; 404 when it isn't on the plan.
+    /// </summary>
+    [HttpDelete("exercises/{plannedExerciseId:guid}")]
+    public async Task<IActionResult> RemoveExercise(Guid plannedExerciseId, CancellationToken cancellationToken)
+    {
+        var result = await edits.RemoveAsync(plannedExerciseId, cancellationToken);
+        return result.Outcome == PlanOutcome.Ok ? Ok(result.Plan) : Failure(result);
+    }
 
     private ObjectResult Failure(PlanResult result)
     {

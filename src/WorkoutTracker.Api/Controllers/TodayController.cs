@@ -63,9 +63,19 @@ public sealed class TodayController(TodayService today, SwapService swaps) : Con
         Guid plannedExerciseId, CancellationToken cancellationToken) =>
         await swaps.GetOptionsAsync(plannedExerciseId, cancellationToken) is { } options ? Ok(options) : NotFound();
 
-    /// <summary>Swaps an exercise for today only; 404 when that choice isn't available.</summary>
+    /// <summary>
+    /// Swaps an exercise for today, and from now on when asked. 204; 404 when
+    /// that choice isn't available; 409 when the plan can't take it.
+    /// </summary>
     [HttpPut("exercises/{plannedExerciseId:guid}/swap")]
     public async Task<IActionResult> Swap(
         Guid plannedExerciseId, SwapExerciseRequest request, CancellationToken cancellationToken) =>
-        await swaps.SwapAsync(plannedExerciseId, request.ExerciseId, cancellationToken) ? NoContent() : NotFound();
+        await swaps.SwapAsync(plannedExerciseId, request.ExerciseId, request.FromNowOn, cancellationToken) switch
+        {
+            SwapOutcome.Ok => NoContent(),
+            SwapOutcome.CannotChangePlan => Problem(
+                title: "Your new plan can't take this swap. Swap it for today only, or edit it on the Plan page.",
+                statusCode: StatusCodes.Status409Conflict),
+            _ => NotFound(),
+        };
 }
