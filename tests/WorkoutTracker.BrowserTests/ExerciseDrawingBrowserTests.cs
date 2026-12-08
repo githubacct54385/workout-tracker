@@ -7,7 +7,7 @@ namespace WorkoutTracker.BrowserTests;
 public class ExerciseDrawingBrowserTests(BrowserFixture browser) : IClassFixture<BrowserFixture>
 {
     [Fact]
-    public async Task PickingDumbbellBenchPress_ShowsStartAndPress_AndOtherExercisesShowNone()
+    public async Task PickingADrawnExercise_ShowsStartAndEnd_AndOtherExercisesShowNone()
     {
         var page = await browser.NewPageAsync();
         await page.SetViewportSizeAsync(390, 844);
@@ -28,20 +28,10 @@ public class ExerciseDrawingBrowserTests(BrowserFixture browser) : IClassFixture
         await page.GetByRole(AriaRole.Button, new() { Name = "Create plan" }).ClickAsync();
         await Expect(page.GetByRole(AriaRole.Status)).ToContainTextAsync("Your new plan starts today");
 
-        // Which exercises the rules pick isn't the point here, so put the bench press first.
-        await browser.WithDatabaseAsync(async db =>
-        {
-            var bench = await db.Exercises.SingleAsync(e => e.Name == "Dumbbell bench press");
-            var user = await db.Users.SingleAsync(u => u.Email == email);
-            var plan = await db.WorkoutPlans.Include(p => p.Days).ThenInclude(d => d.Exercises)
-                .SingleAsync(p => p.UserId == user.Id);
-            foreach (var planDay in plan.Days)
-            {
-                planDay.Exercises.OrderBy(e => e.Order).First().ExerciseId = bench.Id;
-            }
-
-            await db.SaveChangesAsync();
-        });
+        // Which exercises the rules pick isn't the point here, so put the bench press first
+        // and an exercise with no drawing second.
+        await PutAsync(email, "Dumbbell bench press", 0);
+        await PutAsync(email, "Plank", 1);
         await page.GotoAsync("");
 
         var cards = page.Locator(".exercise-card");
@@ -53,5 +43,38 @@ public class ExerciseDrawingBrowserTests(BrowserFixture browser) : IClassFixture
         await cards.Nth(0).ClickAsync(new() { Position = new() { X = 30, Y = 20 } });
         await Expect(drawings.Locator("figcaption")).ToHaveTextAsync(["Start", "Press"]);
         await Expect(drawings.GetByRole(AriaRole.Img)).ToHaveCountAsync(2);
+
+        // Drawings are matched by name, so a renamed or misspelled exercise would silently lose its own.
+        (string Name, string End)[] others =
+        [
+            ("Goblet squat", "Squat"),
+            ("Dumbbell Romanian deadlift", "Hinge"),
+            ("Dumbbell bent-over row", "Pull"),
+            ("Dumbbell floor press", "Press"),
+            ("Dumbbell shoulder press", "Press"),
+        ];
+        foreach (var (name, end) in others)
+        {
+            await PutAsync(email, name, 0);
+            await page.GotoAsync("");
+            await cards.Nth(0).ClickAsync(new() { Position = new() { X = 30, Y = 20 } });
+            await Expect(drawings).ToContainTextAsync(name);
+            await Expect(drawings.Locator("figcaption")).ToHaveTextAsync(["Start", end]);
+        }
     }
+
+    private Task PutAsync(string email, string exerciseName, int position) =>
+        browser.WithDatabaseAsync(async db =>
+        {
+            var exercise = await db.Exercises.SingleAsync(e => e.Name == exerciseName);
+            var user = await db.Users.SingleAsync(u => u.Email == email);
+            var plan = await db.WorkoutPlans.Include(p => p.Days).ThenInclude(d => d.Exercises)
+                .SingleAsync(p => p.UserId == user.Id);
+            foreach (var planDay in plan.Days)
+            {
+                planDay.Exercises.OrderBy(e => e.Order).ElementAt(position).ExerciseId = exercise.Id;
+            }
+
+            await db.SaveChangesAsync();
+        });
 }

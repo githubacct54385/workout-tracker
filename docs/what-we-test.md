@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after checking that logged weights convert when you switch units in the browser._
+_Last updated: 2026-12-08, after adding drawings for five more exercises._
 
 ## How the tests run
 
@@ -134,7 +134,7 @@ The home page shows what to do today, for the user's own local date.
 - With no sets, nothing is colored. A full body exercise colors every other muscle lightly.
 - A rest day gets what **you** did in the three days before, without deleted sets or anything older.
 
-- **Exercise drawings:** picking Dumbbell bench press shows two drawings, "Start" and "Press", under the muscle map, each with a description for screen readers. Picking an exercise that has no drawing shows none.
+- **Exercise drawings:** picking Dumbbell bench press shows two drawings, "Start" and "Press", under the muscle map, each with a description for screen readers. Goblet squat, Dumbbell Romanian deadlift, Dumbbell bent-over row, Dumbbell floor press and Dumbbell shoulder press each show their own "Start" and end drawing too. Picking an exercise that has no drawing shows none.
 
 ## Swapping an exercise for today
 
