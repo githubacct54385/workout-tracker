@@ -62,6 +62,11 @@ public class ExerciseDrawingBrowserTests(BrowserFixture browser) : IClassFixture
             ("Dumbbell pullover", "Reach back"),
             ("Bodyweight single-leg Romanian deadlift", "Hinge"),
             ("Dumbbell calf raise", "Raise"),
+            ("Barbell back squat", "Squat"),
+            ("Barbell bench press", "Press"),
+            ("Barbell hip thrust", "Thrust"),
+            ("Decline push-up", "Lower"),
+            ("Inverted row", "Pull"),
         ];
         foreach (var (name, end) in others)
         {
