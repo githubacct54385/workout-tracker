@@ -1,0 +1,59 @@
+@* The button for anything that takes a while (#73). While it works it is
+   disabled, shows a spinner and says "Working…" to screen readers.
+   A click button tracks its own OnClick. A submit button is told with Busy.
+   The spinner only appears after a moment (app.css), so quick actions don't flicker. *@
+
+<button @attributes="Attributes" type="@Type" class="@(IsBusy ? $"{Class} is-busy" : Class)"
+        disabled="@(Disabled || IsBusy)" aria-busy="@(IsBusy ? "true" : null)" @onclick="ClickAsync">
+    @ChildContent
+    @if (IsBusy)
+    {
+        <span class="spinner" aria-hidden="true"></span>
+    }
+</button>
+<span class="visually-hidden" aria-live="polite">@(IsBusy ? "Working…" : "")</span>
+
+@code {
+    private bool working;
+
+    [Parameter]
+    public string Type { get; set; } = "button";
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private bool IsBusy => Busy || working;
+
+    private async Task ClickAsync()
+    {
+        if (working || !OnClick.HasDelegate)
+        {
+            return;
+        }
+
+        working = true;
+        try
+        {
+            await OnClick.InvokeAsync();
+        }
+        finally
+        {
+            working = false;
+        }
+    }
+}

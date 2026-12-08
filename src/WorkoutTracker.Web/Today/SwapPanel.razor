@@ -3,8 +3,8 @@
 @* Swaps the exercise for today, or from now on: a list of others for the same muscle. *@
 
 <div class="swap">
-    <button type="button" class="link-button" aria-expanded="@(options is null ? "false" : "true")"
-            disabled="@busy" @onclick="ToggleAsync">@(options is null ? "Swap exercise" : "Keep this one")</button>
+    <BusyButton Class="link-button" aria-expanded="@(options is null ? "false" : "true")"
+            Disabled="busy" OnClick="ToggleAsync">@(options is null ? "Swap exercise" : "Keep this one")</BusyButton>
 
     @if (options is not null)
     {
@@ -21,10 +21,10 @@
             @foreach (var option in options)
             {
                 <li>
-                    <button type="button" disabled="@busy" @onclick="() => PickAsync(option)">
+                    <BusyButton Disabled="busy" OnClick="() => PickAsync(option)">
                         <span>@option.Name@(option.IsPlanned ? " (your plan)" : "")</span>
                         <span class="exercise-meta">@EquipmentNeeds.Label(option.Equipment)</span>
-                    </button>
+                    </BusyButton>
                 </li>
             }
         </ul>
@@ -76,11 +76,12 @@
     {
         busy = true;
         error = await TodayApi.SwapAsync(PlannedExerciseId, option.ExerciseId, fromNowOn);
-        busy = false;
         if (error is null)
         {
-            options = null;
             await OnSwapped.InvokeAsync(option.ExerciseId);
+            options = null;
         }
+
+        busy = false;
     }
 }

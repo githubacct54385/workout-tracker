@@ -23,7 +23,7 @@
                     <span>@text</span>
                     <span class="cardio-actions">
                         <button type="button" class="link-button" aria-label="Edit @text" @onclick="() => Open(entry)">Edit</button>
-                        <button type="button" class="link-button danger" aria-label="Delete @text" disabled="@busy" @onclick="() => DeleteAsync(entry)">Delete</button>
+                        <BusyButton Class="link-button danger" aria-label="@($"Delete {text}")" Disabled="busy" OnClick="() => DeleteAsync(entry)">Delete</BusyButton>
                     </span>
                 </li>
             }
@@ -54,7 +54,7 @@
                 Date
                 <input type="date" required max="@DateOnly.FromDateTime(DateTime.Now).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @bind="date" />
             </label>
-            <button type="submit" class="button big" disabled="@busy">Save cardio</button>
+            <BusyButton Type="submit" Class="button big" Busy="busy">Save cardio</BusyButton>
             <button type="button" class="button quiet" @onclick="() => open = false">Cancel</button>
         </form>
     }
@@ -126,14 +126,19 @@
                 : UnitConversion.ToStoredMiles(shown, CurrentUnits.DistanceUnit);
 
         busy = true;
-        error = await CardioApi.SaveAsync(new CardioRequest(editing?.Id ?? newId, date, type, duration, miles), editing is null);
-        if (error is null)
+        try
         {
-            open = false;
-            await ChangedAsync();
+            error = await CardioApi.SaveAsync(new CardioRequest(editing?.Id ?? newId, date, type, duration, miles), editing is null);
+            if (error is null)
+            {
+                open = false;
+                await ChangedAsync();
+            }
         }
-
-        busy = false;
+        finally
+        {
+            busy = false;
+        }
     }
 
     private async Task DeleteAsync(CardioEntryDto entry)
