@@ -173,7 +173,8 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
     /// weight and log a set with one click: it shows as logged, at 12 reps (the
     /// top of 8–12) and the typed weight, and the page counts "1 of 20 sets
     /// done". It is still logged after a reload and after logging out and back
-    /// in. Then the set is edited to 10 reps, and deleted.
+    /// in. Switching to kg and back converts what is shown without drift. Then
+    /// the set is edited to 10 reps, and deleted.
     /// </summary>
     [Fact]
     public async Task CreatePlan_LogASetWithOneClick_StillLoggedAfterReloadAndLogIn()
@@ -212,6 +213,14 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
         await Expect(TabBar(page)).ToBeVisibleAsync();
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
         await ExpectOneSetLoggedAsync(page, card, "12 × 20 lb");
+
+        // #31: switch to kg, and the logged set shows in kg; switch back, and it is exactly 20 lb again.
+        await SwitchWeightUnitAsync(page, "Kilograms (kg)");
+        await ExpectOneSetLoggedAsync(page, card, "12 × 9.1 kg");
+        await Expect(card.GetByLabel("Weight (kg)")).ToHaveValueAsync("9.1");
+        await SwitchWeightUnitAsync(page, "Pounds (lb)");
+        await ExpectOneSetLoggedAsync(page, card, "12 × 20 lb");
+        await Expect(card.GetByLabel("Weight (lb)")).ToHaveValueAsync("20");
 
         // Tap the set to edit it to 10 reps.
         await card.GetByRole(AriaRole.Button, new() { Name = "Edit set 1" }).ClickAsync();
@@ -726,6 +735,16 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
         await Expect(card.Locator(".logged-set")).ToHaveCountAsync(1);
         await Expect(card.Locator(".logged-set .set-value")).ToHaveTextAsync(set);
         await Expect(card.Locator(".card-progress")).ToHaveTextAsync("Set 2 of 4");
+    }
+
+    /// <summary>Picks a weight unit in Settings, saves, and goes back to Today.</summary>
+    private static async Task SwitchWeightUnitAsync(IPage page, string unit)
+    {
+        await TabBar(page).GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
+        await page.GetByLabel(unit).CheckAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Status)).ToHaveTextAsync("Saved.");
+        await TabBar(page).GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
     }
 
     private static ILocator TabBar(IPage page) => page.GetByRole(AriaRole.Navigation, new() { Name = "Main" });
