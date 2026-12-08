@@ -136,6 +136,23 @@ public class ExerciseDrawingBrowserTests(BrowserFixture browser) : IClassFixture
         }
     }
 
+    [Fact]
+    public async Task Settings_LinksToAPageWithEveryDrawing()
+    {
+        var page = await browser.NewPageAsync();
+        await page.SetViewportSizeAsync(390, 844);
+        await page.GotoAsync("register");
+        await page.GetByLabel("Email").FillAsync($"browser-{Guid.NewGuid():N}@example.test");
+        await page.GetByLabel("Password").FillAsync("correct horse battery");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Create account" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "See all exercise drawings" }).ClickAsync();
+
+        // One for every strength exercise in the library.
+        await Expect(page.Locator(".exercise-drawings")).ToHaveCountAsync(55);
+        await Expect(page.GetByRole(AriaRole.Group, new() { Name = "How to do Dumbbell pullover" })).ToBeVisibleAsync();
+    }
+
     private Task PutAsync(string email, string exerciseName, int position) =>
         browser.WithDatabaseAsync(async db =>
         {
