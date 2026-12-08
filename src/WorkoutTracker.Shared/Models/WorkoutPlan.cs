@@ -18,6 +18,9 @@ public class WorkoutPlan
 
     public int DaysPerWeek { get; set; }
 
+    /// <summary>How long each workout can be, as picked; null when none was picked.</summary>
+    public int? MinutesPerWorkout { get; set; }
+
     public DateOnly StartsOn { get; set; }
 
     /// <summary>Last day the plan applies; null while it is the current plan.</summary>

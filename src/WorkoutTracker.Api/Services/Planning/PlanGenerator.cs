@@ -14,11 +14,16 @@ namespace WorkoutTracker.Api.Services.Planning;
 /// Optional variety: a different seed starts each muscle's exercise list at a
 /// different place. The same seed and inputs always give the same plan.
 /// </param>
+/// <param name="Minutes">
+/// How long each workout can be, one of <see cref="WorkoutLengths.Minutes"/>;
+/// null for the focus's standard day.
+/// </param>
 public sealed record PlanRequest(
     PlanFocus Focus,
     IReadOnlyCollection<DayOfWeek> TrainingDays,
     IReadOnlyCollection<Equipment> Equipment,
-    int Seed = 0);
+    int Seed = 0,
+    int? Minutes = null);
 
 /// <summary>Either a generated plan or the reasons one could not be made.</summary>
 public sealed class PlanGenerationResult
@@ -58,6 +63,9 @@ public sealed class PlanGenerationResult
 /// (sorted by name, then id) that is not already in the day, until the day is full.
 /// Equipment and bodyweight exercises each keep their own place in that order.</item>
 /// <item>Days of the same type continue where the previous one stopped, so they vary when the library allows.</item>
+/// <item>With a workout length, the exercises and sets are chosen to fit it (see
+/// <see cref="PlanRules.ExercisesPerDayFor(PlanFocus, int)"/>). A short day also takes
+/// compound lifts first.</item>
 /// <item>A day that cannot be filled gets fewer exercises. A day with none at all is an error.</item>
 /// </list>
 /// </remarks>
@@ -83,17 +91,32 @@ public sealed class PlanGenerator
             .ThenBy(e => e.Id)
             .ToList();
         var tiers = PlanRules.PreferenceTiers(usable);
+        var minutes = request.Minutes;
+        if (minutes is { } length && PlanRules.IsShort(request.Focus, length))
+        {
+            // Within the user's equipment, then within bodyweight: compound lifts first.
+            tiers =
+            [
+                .. tiers.SelectMany(tier => new IReadOnlyList<Exercise>[]
+                {
+                    [.. tier.Where(PlanRules.IsCompound)],
+                    [.. tier.Where(e => !PlanRules.IsCompound(e))],
+                }),
+            ];
+        }
 
         var weekdays = request.TrainingDays.OrderBy(PlanRules.MondayFirstIndex).ToList();
         var split = PlanRules.SplitFor(weekdays.Count);
         var sets = PlanRules.SetsFor(request.Focus);
         var reps = PlanRules.RepRangeFor(request.Focus).Low;
-        var perDay = PlanRules.ExercisesPerDayFor(request.Focus);
+        var perDay = minutes is { } m
+            ? PlanRules.ExercisesPerDayFor(request.Focus, m)
+            : PlanRules.ExercisesPerDayFor(request.Focus);
 
         // One cursor per (day type, slot, tier), shared by every day of that
         // type, so the second "Push" day carries on from where the first one stopped.
         var cursors = new Dictionary<(SplitDayType, int, int), int>();
-        var plan = new WorkoutPlan { Focus = request.Focus, DaysPerWeek = weekdays.Count };
+        var plan = new WorkoutPlan { Focus = request.Focus, DaysPerWeek = weekdays.Count, MinutesPerWorkout = minutes };
 
         for (var i = 0; i < weekdays.Count; i++)
         {
@@ -107,6 +130,10 @@ public sealed class PlanGenerator
                 continue;
             }
 
+            var daySets = minutes is { } fit
+                ? PlanRules.SetsForDay(request.Focus, fit, picked)
+                : [.. picked.Select(_ => sets)];
+
             plan.Days.Add(new PlanDay
             {
                 DayOfWeek = weekdays[i],
@@ -117,7 +144,7 @@ public sealed class PlanGenerator
                     {
                         ExerciseId = exercise.Id,
                         Order = index + 1,
-                        Sets = sets,
+                        Sets = daySets[index],
                         Reps = reps,
                         WeightLb = null,
                     }),
@@ -167,6 +194,11 @@ public sealed class PlanGenerator
         else if (request.Equipment.Any(e => !Enum.IsDefined(e)))
         {
             errors.Add("One of the equipment choices is not recognized.");
+        }
+
+        if (request.Minutes is { } minutes && !WorkoutLengths.Minutes.Contains(minutes))
+        {
+            errors.Add($"Pick how long each workout can be: {string.Join(", ", WorkoutLengths.Minutes)} minutes.");
         }
 
         return errors;

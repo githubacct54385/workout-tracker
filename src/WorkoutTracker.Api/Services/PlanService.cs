@@ -108,7 +108,7 @@ public sealed class PlanService(
         var seed = await plans.CountAsync(userId, cancellationToken);
         var library = await exercises.GetApprovedAsync(cancellationToken);
         var generated = generator.Generate(
-            new PlanRequest(choices.Focus, choices.TrainingDays, choices.Equipment, seed),
+            new PlanRequest(choices.Focus, choices.TrainingDays, choices.Equipment, seed, choices.MinutesPerWorkout),
             library);
         if (!generated.Succeeded)
         {
@@ -170,6 +170,7 @@ public sealed class PlanService(
                                     e.WeightLb);
                             }),
                         ])),
-            ]);
+            ],
+            plan.MinutesPerWorkout);
     }
 }

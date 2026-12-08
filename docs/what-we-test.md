@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding the loading screen and making a tap anywhere on an exercise card highlight its muscles._
+_Last updated: 2026-12-08, after adding the loading screen, tapping a whole exercise card, and plans sized to the workout length._
 
 ## How the tests run
 
@@ -71,6 +71,15 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 - **Forgot password by email:** the emailed link sets a new password once, unlocks the account and signs out other devices. A used, expired, altered or someone else's link changes nothing. Asking about an unknown email gets the same answer and sends nothing, and one account gets at most one email every 2 minutes. Without a mail server set up, the feature is off. The tests use a stand-in for the mail server, so real delivery is not tested.
 - **Resetting a forgotten password:** whoever runs the server can set a new one with a command. It unlocks the account, signs out every device (within 30 minutes), never prints the password and leaves other accounts alone. A mismatch, a too-short password or an unknown email changes nothing.
 - The sign-in cookie can't be read by page scripts, is only sent over secure connections, isn't sent from other websites, and keeps you signed in for 30 days.
+
+## Fitting the plan to your time
+
+- You can pick 15, 30, 45, 60, 90 or 120 minutes per workout. Each day comes within 5 minutes of that, using the same estimate the app shows. Any other length is refused.
+- Very long choices stop at 10 exercises a day, so a long general or endurance day comes out shorter than asked (about 90 and 75 minutes at most).
+- When time is short, sets are cut before exercises, each exercise keeps at least 2, and a 15-minute day with a full gym is made of big lifts that work several muscles.
+- When there is more time, days get more sets and more exercises.
+- With no equipment, a day never runs over the time picked.
+- The plan remembers the length picked.
 
 ## Keeping each user's data private
 

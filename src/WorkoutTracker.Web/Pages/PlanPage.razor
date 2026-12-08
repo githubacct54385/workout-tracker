@@ -76,6 +76,21 @@
                 </fieldset>
 
                 <fieldset>
+                    <legend>Time per workout</legend>
+                    @foreach (var minutes in WorkoutLengths.Minutes)
+                    {
+                        <label>
+                            <input type="radio" name="minutes" value="@minutes" checked="@(form.Minutes == minutes)"
+                                   @onchange="() => form.Minutes = minutes" />
+                            @minutes minutes
+                        </label>
+                    }
+                    <p class="hint">
+                        Exercises and sets are chosen to fit. Very long choices stop at a sensible amount of work.
+                    </p>
+                </fieldset>
+
+                <fieldset>
                     <legend>Equipment you have</legend>
                     @foreach (var equipment in Enum.GetValues<Equipment>().Where(e => e != Equipment.None))
                     {
@@ -170,7 +185,7 @@
         message = null;
         errors = [];
 
-        var choices = new PlanChoicesRequest(form.Focus, [.. form.Days], [.. form.Equipment]);
+        var choices = new PlanChoicesRequest(form.Focus, [.. form.Days], [.. form.Equipment], form.Minutes);
         var result = HasPlan ? await Plans.RegenerateAsync(choices) : await Plans.CreateAsync(choices);
         if (result.Plan is null)
         {
@@ -195,6 +210,7 @@
         // The plan does not store the equipment picked, so the boxes are
         // checked for the equipment its exercises use.
         form.Focus = plan.Focus;
+        form.Minutes = plan.MinutesPerWorkout ?? WorkoutLengths.DefaultMinutes;
         form.Days = [.. plan.Days.Select(d => d.DayOfWeek)];
         form.Equipment =
         [
@@ -238,5 +254,7 @@
         public HashSet<DayOfWeek> Days { get; set; } = [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday];
 
         public HashSet<Equipment> Equipment { get; set; } = [];
+
+        public int Minutes { get; set; } = WorkoutLengths.DefaultMinutes;
     }
 }

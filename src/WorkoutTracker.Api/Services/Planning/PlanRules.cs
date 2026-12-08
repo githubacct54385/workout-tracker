@@ -129,6 +129,77 @@ public static class PlanRules
         _ => throw new ArgumentOutOfRangeException(nameof(focus), focus, "Unknown plan focus."),
     };
 
+    /// <summary>The fewest sets an exercise gets when time is short.</summary>
+    public const int MinSetsPerExercise = 2;
+
+    /// <summary>The most exercises a day gets, however long it can be.</summary>
+    public const int MaxExercisesPerDay = 10;
+
+    /// <summary>The most sets one exercise gets: Strength 6, otherwise 5.</summary>
+    public static int MaxSetsFor(PlanFocus focus) => focus == PlanFocus.Strength ? 6 : 5;
+
+    /// <summary>
+    /// How many sets fit in a workout of this many minutes, by the same
+    /// estimate the app shows (<see cref="WorkoutDuration"/>).
+    /// </summary>
+    public static int SetsThatFit(PlanFocus focus, int minutes) =>
+        minutes * 60 / (WorkoutDuration.RestSecondsFor(focus) + WorkoutDuration.WorkSecondsPerSet);
+
+    /// <summary>True when the focus's standard day does not fit in this many minutes.</summary>
+    public static bool IsShort(PlanFocus focus, int minutes) =>
+        SetsThatFit(focus, minutes) < ExercisesPerDayFor(focus) * SetsFor(focus);
+
+    /// <summary>
+    /// How many exercises a day of this length has. A short day keeps the
+    /// standard number, with fewer sets each, and drops exercises only when
+    /// they would fall under <see cref="MinSetsPerExercise"/>. A long day gets
+    /// one more set per exercise first, then more exercises.
+    /// </summary>
+    public static int ExercisesPerDayFor(PlanFocus focus, int minutes)
+    {
+        var fit = SetsThatFit(focus, minutes);
+        var standard = ExercisesPerDayFor(focus);
+        return IsShort(focus, minutes)
+            ? Math.Clamp(fit / MinSetsPerExercise, 1, standard)
+            : Math.Clamp(fit / (SetsFor(focus) + 1), standard, MaxExercisesPerDay);
+    }
+
+    /// <summary>
+    /// The sets for each of a day's exercises, shared as evenly as possible.
+    /// Compound lifts get the spare sets first, so smaller accessory work is
+    /// the first to lose a set. Returned in the order of <paramref name="exercises"/>.
+    /// </summary>
+    public static IReadOnlyList<int> SetsForDay(PlanFocus focus, int minutes, IReadOnlyList<Exercise> exercises)
+    {
+        ArgumentNullException.ThrowIfNull(exercises);
+
+        var count = exercises.Count;
+        var maxEach = IsShort(focus, minutes) ? SetsFor(focus) : MaxSetsFor(focus);
+        var total = Math.Min(SetsThatFit(focus, minutes), count * maxEach);
+
+        var sets = Enumerable.Repeat(total / count, count).ToArray();
+        foreach (var index in Enumerable.Range(0, count).OrderBy(i => IsCompound(exercises[i]) ? 0 : 1).Take(total % count))
+        {
+            sets[index]++;
+        }
+
+        return sets;
+    }
+
+    /// <summary>
+    /// A big lift that works several muscles: squats, deadlifts, presses, rows
+    /// and the like. It has at least two helper muscles and mainly works a
+    /// large muscle, so arm, calf and core work never counts.
+    /// </summary>
+    public static bool IsCompound(Exercise exercise)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+
+        return exercise.HelperMuscles.Count >= 2
+            && exercise.MuscleGroup is not (MuscleGroup.Biceps or MuscleGroup.Triceps or MuscleGroup.Forearms
+                or MuscleGroup.Calves or MuscleGroup.Core);
+    }
+
     /// <summary>
     /// The day types for a week with this many training days:
     /// 2–3 days full body, 4 days upper/lower alternating, 5–6 days push/pull/legs repeating.
