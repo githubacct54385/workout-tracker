@@ -1,0 +1,80 @@
+@inject TodayClient TodayApi
+
+@* Swaps the exercise for today only: a list of others for the same muscle. *@
+
+<div class="swap">
+    <button type="button" class="link-button" aria-expanded="@(options is null ? "false" : "true")"
+            disabled="@busy" @onclick="ToggleAsync">@(options is null ? "Swap exercise" : "Keep this one")</button>
+
+    @if (options is not null)
+    {
+        <p class="meta">For today only. Same main muscle:</p>
+        @if (options.Count == 0)
+        {
+            <p class="meta">There's nothing else to swap in.</p>
+        }
+        <ul class="swap-options">
+            @foreach (var option in options)
+            {
+                <li>
+                    <button type="button" disabled="@busy" @onclick="() => PickAsync(option)">
+                        <span>@option.Name@(option.IsPlanned ? " (your plan)" : "")</span>
+                        <span class="exercise-meta">@EquipmentNeeds.Label(option.Equipment)</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (error is not null)
+    {
+        <p role="alert">@error</p>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<SwapOptionDto>? options;
+    private string? error;
+    private bool busy;
+
+    [Parameter, EditorRequired]
+    public required Guid PlannedExerciseId { get; set; }
+
+    /// <summary>Raised after a swap is saved.</summary>
+    [Parameter]
+    public EventCallback OnSwapped { get; set; }
+
+    private async Task ToggleAsync()
+    {
+        error = null;
+        if (options is not null)
+        {
+            options = null;
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            options = await TodayApi.GetSwapOptionsAsync(PlannedExerciseId);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        {
+            error = "Swapping needs a connection. Try again when you're online.";
+        }
+
+        busy = false;
+    }
+
+    private async Task PickAsync(SwapOptionDto option)
+    {
+        busy = true;
+        error = await TodayApi.SwapAsync(PlannedExerciseId, option.ExerciseId);
+        busy = false;
+        if (error is null)
+        {
+            options = null;
+            await OnSwapped.InvokeAsync();
+        }
+    }
+}

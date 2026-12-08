@@ -51,6 +51,10 @@
             <span class="equipment">@EquipmentNeeds.Label(Exercise.Equipment)</span> · <Target Exercise="Exercise" IsBodyweight="IsBodyweight" />
         </p>
         <p class="muscles">@Muscles</p>
+        @if (Exercise.EarlierSets > 0)
+        {
+            <p class="last-time">Already done today: @TodayText.Plural(Exercise.EarlierSets, "set") of @Exercise.EarlierName</p>
+        }
 
         @if (Exercise.LastTime is { } last && Exercise.LoggedSets.Count > 0)
         {
@@ -98,6 +102,8 @@
             }
 
             <SetLogger Exercise="Exercise" ChosenWeightLb="choice?.WeightLb" ChosenReps="choice?.Reps" OnLogged="OnChanged" />
+
+            <SwapPanel PlannedExerciseId="Exercise.PlannedExerciseId" OnSwapped="OnSwapped" />
         </div>
     }
     else
@@ -142,6 +148,10 @@
     /// <summary>Raised after a set of this exercise is logged, edited or deleted.</summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }
+
+    /// <summary>Raised after this exercise is swapped for another.</summary>
+    [Parameter]
+    public EventCallback OnSwapped { get; set; }
 
     // What was picked on the weight suggestion or a quick pick; it lasts until the page is reloaded.
     private SuggestionChoice? choice;

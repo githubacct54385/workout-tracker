@@ -14,7 +14,7 @@ namespace WorkoutTracker.Api.Controllers;
 [Authorize]
 [RequireLocalDate]
 [Route("api/today")]
-public sealed class TodayController(TodayService today) : ControllerBase
+public sealed class TodayController(TodayService today, SwapService swaps) : ControllerBase
 {
     /// <summary>
     /// 200 with today's workout, or with a rest day and the next training day;
@@ -56,4 +56,16 @@ public sealed class TodayController(TodayService today) : ControllerBase
             ? day
             : Problem(title: "Only earlier days can be looked back at.", statusCode: StatusCodes.Status400BadRequest);
     }
+
+    /// <summary>What can take an exercise's place today; 404 when it isn't on today's workout.</summary>
+    [HttpGet("exercises/{plannedExerciseId:guid}/swaps")]
+    public async Task<ActionResult<IReadOnlyList<SwapOptionDto>>> SwapOptions(
+        Guid plannedExerciseId, CancellationToken cancellationToken) =>
+        await swaps.GetOptionsAsync(plannedExerciseId, cancellationToken) is { } options ? Ok(options) : NotFound();
+
+    /// <summary>Swaps an exercise for today only; 404 when that choice isn't available.</summary>
+    [HttpPut("exercises/{plannedExerciseId:guid}/swap")]
+    public async Task<IActionResult> Swap(
+        Guid plannedExerciseId, SwapExerciseRequest request, CancellationToken cancellationToken) =>
+        await swaps.SwapAsync(plannedExerciseId, request.ExerciseId, cancellationToken) ? NoContent() : NotFound();
 }

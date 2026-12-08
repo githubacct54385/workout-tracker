@@ -46,6 +46,7 @@ public sealed class TodayService(
     IExerciseRepository exercises,
     IWorkoutLogRepository workoutLog,
     ICardioRepository cardio,
+    IExerciseSwapRepository swaps,
     IUserSettingsRepository settings,
     ICurrentUser currentUser,
     IUserClock clock)
@@ -268,10 +269,23 @@ public sealed class TodayService(
         CancellationToken cancellationToken)
     {
         var planned = day.Exercises.OrderBy(e => e.Order).ToList();
-        var exerciseIds = planned.Select(e => e.ExerciseId).Distinct().ToList();
 
-        var library = (await exercises.GetByIdsAsync(exerciseIds, cancellationToken)).ToDictionary(e => e.Id);
+        // An exercise swapped for today stands in for the planned one, without its weight.
+        var swapped = await swaps.GetOnAsync(userId, today, cancellationToken);
+        foreach (var e in planned)
+        {
+            if (swapped.TryGetValue(e.Id, out var replacement))
+            {
+                e.ExerciseId = replacement;
+                e.WeightLb = null;
+            }
+        }
+
+        var exerciseIds = planned.Select(e => e.ExerciseId).Distinct().ToList();
         var loggedToday = await workoutLog.GetSetsOnAsync(userId, today, cancellationToken);
+        var library = (await exercises.GetByIdsAsync(
+                [.. exerciseIds.Union(loggedToday.Select(s => s.ExerciseId))], cancellationToken))
+            .ToDictionary(e => e.Id);
         var history = (await workoutLog.GetRecentAsync(
                 userId, exerciseIds, today, WeightSuggestionRules.SessionsNeeded, cancellationToken))
             .GroupBy(p => p.ExerciseId)
@@ -288,11 +302,16 @@ public sealed class TodayService(
             var equipment = (exercise?.Equipment ?? []).Select(x => x.Equipment).Order().ToList();
             var mainMuscle = exercise?.MuscleGroup ?? default;
             var targetReps = SetRules.PrescribedReps(plan.Focus, e.Reps);
-            var loggedSets = setsByPlannedExercise[e.Id];
+            var loggedSets = setsByPlannedExercise[e.Id].Where(s => s.ExerciseId == e.ExerciseId).ToList();
+
+            // Sets done before a swap count toward the target, so fewer are left.
+            var earlier = setsByPlannedExercise[e.Id].Where(s => s.ExerciseId != e.ExerciseId).ToList();
+            var earlierSets = Math.Min(earlier.Count, e.Sets);
+            var setsLeft = e.Sets - earlierSets;
             var before = loggedSets.Count == 0 && past is not null;
             var suggestion = before
                 ? WeightSuggestionRules.Suggest(
-                    [.. sessions.Select(p => (IReadOnlyCollection<SetLog>)p.Sets)], e.Sets, targetReps, equipment, mainMuscle, unit)
+                    [.. sessions.Select(p => (IReadOnlyCollection<SetLog>)p.Sets)], setsLeft, targetReps, equipment, mainMuscle, unit)
                 : null;
             var weightLb = e.WeightLb
                 ?? (past is null || !EquipmentNeeds.UsesWeight(equipment) ? null : WeightSuggestionRules.WorkingWeightLb([.. past.Sets]));
@@ -304,7 +323,7 @@ public sealed class TodayService(
                 mainMuscle,
                 Helpers(exercise),
                 e.Order,
-                e.Sets,
+                setsLeft,
                 e.Reps,
                 targetReps,
                 weightLb,
@@ -312,11 +331,15 @@ public sealed class TodayService(
                 [.. loggedSets.Select(ToDto)],
                 suggestion,
                 before && !WeightSuggestionRules.HitEveryRep([.. past!.Sets], e.Sets, targetReps),
-                WorkoutProgressRules.IsExerciseDone(loggedSets.Count, e.Sets));
+                WorkoutProgressRules.IsExerciseDone(loggedSets.Count, setsLeft),
+                earlierSets,
+                earlier.Count == 0
+                    ? null
+                    : string.Join(", ", earlier.Select(s => library.GetValueOrDefault(s.ExerciseId)?.Name).Distinct()));
         }).ToList();
 
-        var setsTotal = dtos.Sum(e => e.Sets);
-        var setsDone = dtos.Sum(e => Math.Min(e.LoggedSets.Count, e.Sets));
+        var setsTotal = dtos.Sum(e => e.Sets + e.EarlierSets);
+        var setsDone = dtos.Sum(e => Math.Min(e.LoggedSets.Count, e.Sets) + e.EarlierSets);
         var isComplete = WorkoutProgressRules.IsDayComplete([.. dtos.Select(e => (e.LoggedSets.Count, e.Sets))]);
         var finish = isComplete
             ? await FinishAsync(userId, today, [.. setsByPlannedExercise.Values.SelectMany(s => s)], library, cancellationToken)

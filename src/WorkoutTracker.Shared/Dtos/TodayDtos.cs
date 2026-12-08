@@ -80,6 +80,8 @@ public sealed record NextTrainingDayDto(DateOnly Date, string Name);
 /// says "Same weight today" instead of suggesting more.
 /// </param>
 /// <param name="IsDone">True when the sets logged today reach the planned number of sets.</param>
+/// <param name="EarlierSets">Sets done in this place before a swap; <c>Sets</c> is what is left after them.</param>
+/// <param name="EarlierName">What those sets were done with.</param>
 public sealed record TodayExerciseDto(
     Guid PlannedExerciseId,
     Guid ExerciseId,
@@ -96,7 +98,9 @@ public sealed record TodayExerciseDto(
     IReadOnlyList<LoggedSetDto> LoggedSets,
     WeightSuggestionDto? Suggestion,
     bool MissedRepsLastTime,
-    bool IsDone);
+    bool IsDone,
+    int EarlierSets = 0,
+    string? EarlierName = null);
 
 /// <summary>
 /// The suggestion to go up on an exercise (#27): last time every rep was hit.

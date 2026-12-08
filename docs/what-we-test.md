@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding the first exercise drawings (dumbbell bench press)._
+_Last updated: 2026-12-08, after adding the swap for today's exercises._
 
 ## How the tests run
 
@@ -135,6 +135,14 @@ The home page shows what to do today, for the user's own local date.
 - A rest day gets what **you** did in the three days before, without deleted sets or anything older.
 
 - **Exercise drawings:** picking Dumbbell bench press shows two drawings, "Start" and "Press", under the muscle map, each with a description for screen readers. Picking an exercise that has no drawing shows none.
+
+## Swapping an exercise for today
+
+- **Swap exercise** on the open card lists other exercises for the same main muscle that aren't already on today's workout. Picking one shows it in that spot, and it is still there after a reload.
+- The plan itself doesn't change. Sets logged after the swap are recorded as the new exercise.
+- Sets done before the swap are kept, leave fewer sets to do, and the day's total stays the same. Swapping back brings the original and its sets back.
+- A set logged offline keeps the exercise it was done with; an exercise for a different muscle is refused.
+- Nobody can see or change another user's swap choices, and only a listed choice is accepted.
 
 ## Logging sets
 

@@ -50,6 +50,7 @@ public sealed class SetLogService(
     IWorkoutPlanRepository plans,
     IExerciseRepository exercises,
     IWorkoutLogRepository workoutLog,
+    IExerciseSwapRepository swaps,
     ICurrentUser currentUser,
     IUserClock clock,
     TimeProvider timeProvider)
@@ -76,7 +77,12 @@ public sealed class SetLogService(
         var planned = day?.Exercises.FirstOrDefault(e => e.Id == request.PlannedExerciseId);
         var exercise = planned is null
             ? null
-            : (await exercises.GetByIdsAsync([planned.ExerciseId], cancellationToken)).SingleOrDefault();
+            : await DoneExerciseAsync(
+                exercises,
+                planned,
+                request.ExerciseId
+                    ?? (await swaps.GetOnAsync(userId, today, cancellationToken)).GetValueOrDefault(planned.Id, planned.ExerciseId),
+                cancellationToken);
         if (plan is null || day is null || planned is null || exercise is null)
         {
             return SetResult.Fail(
@@ -96,13 +102,14 @@ public sealed class SetLogService(
             Id = request.Id,
             UserId = userId,
             WorkoutSessionId = sessionId,
-            ExerciseId = planned.ExerciseId,
+            ExerciseId = exercise.Id,
             PlannedExerciseId = planned.Id,
-            SetNumber = await workoutLog.NextSetNumberAsync(userId, sessionId, planned.ExerciseId, cancellationToken),
+            SetNumber = await workoutLog.NextSetNumberAsync(userId, sessionId, exercise.Id, cancellationToken),
             Reps = request.Reps,
             WeightLb = request.WeightLb,
             WasAdjusted = SetRules.IsAdjusted(
-                request.Reps, request.WeightLb, SetRules.PrescribedReps(plan.Focus, planned.Reps), planned.WeightLb),
+                request.Reps, request.WeightLb, SetRules.PrescribedReps(plan.Focus, planned.Reps),
+                exercise.Id == planned.ExerciseId ? planned.WeightLb : null),
             CompletedAt = now,
             UpdatedAt = now,
         };
@@ -115,6 +122,19 @@ public sealed class SetLogService(
         }
 
         return SetResult.With(SetOutcome.Created, ToDto(set, today));
+    }
+
+    /// <summary>
+    /// The exercise a set was done with: the planned one, or one that may
+    /// replace it (<see cref="SwapService.CanReplace"/>); null otherwise.
+    /// </summary>
+    internal static async Task<Exercise?> DoneExerciseAsync(
+        IExerciseRepository exercises, PlannedExercise planned, Guid exerciseId, CancellationToken cancellationToken)
+    {
+        var found = await exercises.GetByIdsAsync([planned.ExerciseId, exerciseId], cancellationToken);
+        var original = found.SingleOrDefault(e => e.Id == planned.ExerciseId);
+        var done = found.SingleOrDefault(e => e.Id == exerciseId);
+        return original is not null && done is not null && SwapService.CanReplace(original, done) ? done : null;
     }
 
     /// <summary>Changes a set's reps and weight. A deleted set can't be edited.</summary>
@@ -143,7 +163,7 @@ public sealed class SetLogService(
                 request.Reps,
                 request.WeightLb,
                 SetRules.PrescribedReps(planned.Focus, planned.Exercise.Reps),
-                planned.Exercise.WeightLb);
+                set.ExerciseId == planned.Exercise.ExerciseId ? planned.Exercise.WeightLb : null);
         set.Reps = request.Reps;
         set.WeightLb = request.WeightLb;
         set.UpdatedAt = timeProvider.GetUtcNow();
