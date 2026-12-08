@@ -35,6 +35,7 @@ builder.Services.AddScoped<IWorkoutPlanRepository, WorkoutPlanRepository>();
 builder.Services.AddScoped<IWorkoutLogRepository, WorkoutLogRepository>();
 builder.Services.AddSingleton<PlanGenerator>();
 builder.Services.AddScoped<PlanService>();
+builder.Services.AddScoped<PlanEditService>();
 builder.Services.AddScoped<TodayService>();
 builder.Services.AddScoped<IExerciseSwapRepository, ExerciseSwapRepository>();
 builder.Services.AddScoped<SwapService>();

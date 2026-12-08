@@ -82,14 +82,20 @@ public sealed class TodayClient(HttpClient http, DeviceStore store, PendingSets 
         await http.GetFromJsonAsync<IReadOnlyList<SwapOptionDto>>(
             $"api/today/exercises/{plannedExerciseId}/swaps", ApiJson.Options) ?? [];
 
-    /// <summary>Swaps an exercise for today. Needs a connection. Returns null when it worked, or a message to show.</summary>
-    public async Task<string?> SwapAsync(Guid plannedExerciseId, Guid exerciseId)
+    /// <summary>Swaps an exercise for today, or from now on. Needs a connection. Returns null when it worked, or a message to show.</summary>
+    public async Task<string?> SwapAsync(Guid plannedExerciseId, Guid exerciseId, bool fromNowOn)
     {
         try
         {
             using var response = await http.PutAsJsonAsync(
-                $"api/today/exercises/{plannedExerciseId}/swap", new SwapExerciseRequest(exerciseId), ApiJson.Options);
-            return response.IsSuccessStatusCode ? null : "Couldn't swap the exercise. Reload and try again.";
+                $"api/today/exercises/{plannedExerciseId}/swap", new SwapExerciseRequest(exerciseId, fromNowOn), ApiJson.Options);
+            if (response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            var conflict = response.StatusCode == HttpStatusCode.Conflict ? await ReadProblemAsync(response) : null;
+            return conflict?.Title ?? "Couldn't swap the exercise. Reload and try again.";
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {

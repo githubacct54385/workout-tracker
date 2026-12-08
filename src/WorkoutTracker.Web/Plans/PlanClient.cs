@@ -20,6 +20,18 @@ public sealed class PlanClient(HttpClient http)
 
     public Task<PlanSaveResult> RegenerateAsync(PlanChoicesRequest choices) => PostAsync("api/plans/regenerate", choices);
 
+    /// <summary>What can be added to a plan day.</summary>
+    public async Task<IReadOnlyList<AddableExerciseDto>> GetAddableAsync(Guid planDayId) =>
+        await http.GetFromJsonAsync<IReadOnlyList<AddableExerciseDto>>(
+            $"api/plans/days/{planDayId}/exercise-options", ApiJson.Options) ?? [];
+
+    public Task<PlanSaveResult> AddExerciseAsync(Guid planDayId, Guid exerciseId) =>
+        SaveAsync(() => http.PostAsJsonAsync(
+            $"api/plans/days/{planDayId}/exercises", new AddExerciseRequest(exerciseId), ApiJson.Options));
+
+    public Task<PlanSaveResult> RemoveExerciseAsync(Guid plannedExerciseId) =>
+        SaveAsync(() => http.DeleteAsync($"api/plans/exercises/{plannedExerciseId}"));
+
     private async Task<PlanDto?> GetAsync(string url)
     {
         using var response = await http.GetAsync(url);
@@ -32,11 +44,14 @@ public sealed class PlanClient(HttpClient http)
         return await response.Content.ReadFromJsonAsync<PlanDto>(ApiJson.Options);
     }
 
-    private async Task<PlanSaveResult> PostAsync(string url, PlanChoicesRequest choices)
+    private Task<PlanSaveResult> PostAsync(string url, PlanChoicesRequest choices) =>
+        SaveAsync(() => http.PostAsJsonAsync(url, choices, ApiJson.Options));
+
+    private static async Task<PlanSaveResult> SaveAsync(Func<Task<HttpResponseMessage>> send)
     {
         try
         {
-            using var response = await http.PostAsJsonAsync(url, choices, ApiJson.Options);
+            using var response = await send();
             if (response.IsSuccessStatusCode)
             {
                 return new PlanSaveResult(await response.Content.ReadFromJsonAsync<PlanDto>(ApiJson.Options), []);

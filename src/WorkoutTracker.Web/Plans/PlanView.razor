@@ -1,28 +1,129 @@
-@* Shows a plan's training days and exercises. Weights are not shown yet; when
-   they are, show them with the <Weight> component so the user's units apply. *@
+@inject PlanClient Plans
+
+@* Shows a plan's training days and exercises, and edits them when Editable.
+   Weights are not shown yet; when they are, show them with the <Weight>
+   component so the user's units apply. *@
 
 @foreach (var day in Plan.Days)
 {
     <article class="plan-day">
         <h3>@day.DayOfWeek · @day.Name</h3>
+        <p class="meta">About @day.EstimatedMinutes min</p>
         <ol>
             @foreach (var exercise in day.Exercises)
             {
-                <li>
+                <li @key="exercise.Id">
+                    @if (Editable)
+                    {
+                        <button type="button" class="link-button danger" disabled="@busy"
+                                aria-label="Remove @exercise.Name from @day.DayOfWeek"
+                                @onclick="() => SaveAsync(day.Id, () => Plans.RemoveExerciseAsync(exercise.Id))">Remove</button>
+                    }
                     <span class="exercise-name">@exercise.Name</span>
                     <span class="exercise-dose">@exercise.Sets × @Reps(exercise)</span>
                 </li>
             }
         </ol>
+
+        @if (Editable)
+        {
+            <button type="button" class="link-button" disabled="@busy" aria-expanded="@(addingTo == day.Id ? "true" : "false")"
+                    aria-label="@(addingTo == day.Id ? "Cancel adding" : "Add exercise to " + day.DayOfWeek)"
+                    @onclick="() => ToggleAddAsync(day.Id)">@(addingTo == day.Id ? "Cancel" : "+ Add exercise")</button>
+            @if (addingTo == day.Id)
+            {
+                <div class="plan-add">
+                    <label>
+                        Exercise
+                        <select @bind="picked">
+                            <option value="">Pick one…</option>
+                            @foreach (var muscle in addable.GroupBy(e => e.MuscleGroup))
+                            {
+                                <optgroup label="@DisplayNames.Muscle(muscle.Key)">
+                                    @foreach (var option in muscle)
+                                    {
+                                        <option value="@option.ExerciseId">@option.Name (@EquipmentNeeds.Label(option.Equipment))</option>
+                                    }
+                                </optgroup>
+                            }
+                        </select>
+                    </label>
+                    <button type="button" class="button" disabled="@(busy || !Guid.TryParse(picked, out _))"
+                            @onclick="() => SaveAsync(day.Id, () => Plans.AddExerciseAsync(day.Id, Guid.Parse(picked)))">Add</button>
+                </div>
+            }
+        }
+
+        @if (error is not null && errorDay == day.Id)
+        {
+            <p role="alert">@error</p>
+        }
     </article>
 }
 
 @code {
+    private IReadOnlyList<AddableExerciseDto> addable = [];
+    private Guid? addingTo;
+    private Guid? errorDay;
+    private string picked = "";
+    private string? error;
+    private bool busy;
+
     [Parameter, EditorRequired]
     public required PlanDto Plan { get; set; }
+
+    [Parameter]
+    public bool Editable { get; set; }
+
+    /// <summary>Raised with the saved plan after an edit.</summary>
+    [Parameter]
+    public EventCallback<PlanDto> OnEdited { get; set; }
 
     private static string Reps(PlannedExerciseDto exercise) =>
         exercise.RepsLow == exercise.RepsHigh
             ? $"{exercise.RepsLow}"
             : $"{exercise.RepsLow}–{exercise.RepsHigh}";
+
+    private async Task ToggleAddAsync(Guid dayId)
+    {
+        error = null;
+        picked = "";
+        if (addingTo == dayId)
+        {
+            addingTo = null;
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            addable = await Plans.GetAddableAsync(dayId);
+            addingTo = dayId;
+        }
+        catch (HttpRequestException)
+        {
+            errorDay = dayId;
+            error = "Editing needs a connection, and an up-to-date plan. Reload and try again.";
+        }
+
+        busy = false;
+    }
+
+    private async Task SaveAsync(Guid dayId, Func<Task<PlanSaveResult>> save)
+    {
+        busy = true;
+        error = null;
+        var result = await save();
+        busy = false;
+        if (result.Plan is null)
+        {
+            errorDay = dayId;
+            error = string.Join(" ", result.Errors);
+            return;
+        }
+
+        addingTo = null;
+        picked = "";
+        await OnEdited.InvokeAsync(result.Plan);
+    }
 }
