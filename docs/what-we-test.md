@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding the loading screen._
+_Last updated: 2026-12-08, after adding the loading screen and making a tap anywhere on an exercise card highlight its muscles._
 
 ## How the tests run
 
@@ -52,6 +52,7 @@ The user trains Monday, Wednesday and Friday with dumbbells, aiming to build mus
 - **Looking back at an earlier day from the week strip:** with 4 sets logged yesterday, tapping yesterday shows them, read-only, marked "Partly done", with no log buttons; "Back to today" returns. On a Monday the browser's clock moves to Tuesday for this test, so yesterday is in the same week.
 - **The streak and History:** a new account's History says there are no workouts yet. With 4 sets logged today, Today shows a "1-day streak"; tapping it opens History, which lists the workout and, under Exercises, the best weight and total lifted.
 - **Muscle map:** a training day shows the map marked "Planned". Choosing a main-focus muscle with the keyboard names it and highlights the exercises that work it, and "Clear" undoes that.
+- **Tapping an exercise card:** on Today, tapping a card away from its name highlights it and outlines its muscles on the map; tapping again clears it. Opening a coming-up card highlights it, as before. Picking a weight, tapping the reps box or logging a set on the open card doesn't change what is highlighted. The name still works from the keyboard. The same tap works when previewing a coming-up day and when looking back at an earlier one.
 - **Reset link:** open one in a signed-out browser, choose a new password and log in with it.
 - **Offline:** with the server cut off, log a set; it shows as waiting to sync and is still there after a reload. Reconnect and it syncs.
 - **Cardio:** add a 30-minute run on Today, see the streak start, change it to 35 minutes, find it in History, then delete it and see the streak go away.

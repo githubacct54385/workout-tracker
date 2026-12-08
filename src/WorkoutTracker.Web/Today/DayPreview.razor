@@ -1,7 +1,8 @@
 @using System.Globalization
 
 @* A coming-up training day, read-only: its name, size and exercises, with a
-   button back to today. *@
+   button back to today. A tap anywhere on an exercise outlines its muscles; the
+   name's button has no handler of its own, its click reaches the card's. *@
 
 <section class="today fade-in" aria-labelledby="preview-title">
     <header class="page-header">
@@ -17,9 +18,10 @@
         @foreach (var exercise in Day.Exercises)
         {
             var lifts = EquipmentNeeds.UsesWeight(exercise.Equipment);
-            <li class="preview-item@(selection.Css(exercise.Name, exercise.MainMuscle, exercise.HelperMuscles))">
+            <li class="preview-item@(selection.Css(exercise.Name, exercise.MainMuscle, exercise.HelperMuscles))"
+                @onclick="() => selection = selection.Tap(exercise.Name)">
                 <span class="exercise-title">
-                    <button type="button" class="name-button exercise-name" @onclick="() => selection = selection.Tap(exercise.Name)">@exercise.Name</button>
+                    <button type="button" class="name-button exercise-name">@exercise.Name</button>
                     <span class="exercise-meta">@EquipmentNeeds.Label(exercise.Equipment)</span>
                 </span>
                 <span class="preview-dose">

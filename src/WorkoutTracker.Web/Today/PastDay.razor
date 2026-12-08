@@ -45,9 +45,10 @@
                 @foreach (var exercise in Day.Exercises)
                 {
                     var lifts = EquipmentNeeds.UsesWeight(exercise.Equipment);
-                    <li class="past-exercise@(selection.Css(exercise.Name, exercise.MainMuscle, exercise.HelperMuscles))">
+                    <li class="past-exercise@(selection.Css(exercise.Name, exercise.MainMuscle, exercise.HelperMuscles))"
+                        @onclick="() => selection = selection.Tap(exercise.Name)">
                         <div class="exercise-head">
-                            <h2 class="exercise-name"><button type="button" class="name-button" @onclick="() => selection = selection.Tap(exercise.Name)">@exercise.Name</button></h2>
+                            <h2 class="exercise-name"><button type="button" class="name-button">@exercise.Name</button></h2>
                             @if (exercise.IsPersonalBest)
                             {
                                 <span class="best-tag">Heaviest yet</span>
