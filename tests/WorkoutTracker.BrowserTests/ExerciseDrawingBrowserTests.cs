@@ -88,6 +88,16 @@ public class ExerciseDrawingBrowserTests(BrowserFixture browser) : IClassFixture
             ("Dumbbell thruster", "Press"),
             ("Burpee", "Jump back"),
             ("Diamond push-up", "Lower"),
+            ("Dumbbell lateral raise", "Raise"),
+            ("Reverse snow angel", "Sweep"),
+            ("Cable chest fly", "Squeeze"),
+            ("Band pull-apart", "Pull apart"),
+            ("Dumbbell sumo squat", "Squat"),
+            ("Towel wring", "Twist"),
+            ("Cable Pallof press", "Press"),
+            ("Side-lying hip adduction", "Lift"),
+            ("Prone Y-T-W raise", "W"),
+            ("Prone lat pulldown", "Pull"),
         ];
         foreach (var (name, end) in others)
         {
