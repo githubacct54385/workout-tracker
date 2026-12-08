@@ -21,25 +21,9 @@
         <li><span class="swatch heat-main"></span>Main focus</li>
     </ul>
 
-    @if (ExerciseDrawings.For(Selection.Exercise) is { Count: > 0 } poses)
+    @if (Selection.Exercise is { } drawn && ExerciseDrawings.For(drawn).Count > 0)
     {
-        <div class="exercise-drawings" role="group" aria-label="How to do @Selection.Exercise">
-            <p class="meta">How to do it: @Selection.Exercise</p>
-            <div>
-                @foreach (var pose in poses)
-                {
-                    <figure>
-                        <svg viewBox="32 36 240 180" role="img" aria-label="@pose.Description">
-                            @foreach (var (css, path) in pose.Shapes)
-                            {
-                                <path class="@css" d="@path" />
-                            }
-                        </svg>
-                        <figcaption>@pose.Label</figcaption>
-                    </figure>
-                }
-            </div>
-        </div>
+        <DrawingSet Exercise="@drawn" Caption="@($"How to do it: {drawn}")" />
     }
 
     @if (Selection.Muscle is { } muscle)

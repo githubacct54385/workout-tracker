@@ -58,6 +58,8 @@
 
         <ChangePasswordForm Email="@context.User.Identity?.Name" />
 
+        <p><a href="drawings">See all exercise drawings</a></p>
+
         @if (context.User.IsInRole("Admin"))
         {
             <p><a href="admin">Admin: invites and reset links</a></p>
