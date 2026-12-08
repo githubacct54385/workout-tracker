@@ -34,11 +34,17 @@ public sealed record PlanDto(
     int? MinutesPerWorkout = null);
 
 /// <summary>One training day of a plan.</summary>
+/// <param name="Id">The plan day's ID.</param>
+/// <param name="DayOfWeek">The weekday it is trained on.</param>
+/// <param name="Name">For example "Upper body".</param>
+/// <param name="Exercises">Its exercises in order.</param>
+/// <param name="EstimatedMinutes">A rough duration in minutes.</param>
 public sealed record PlanDayDto(
     Guid Id,
     DayOfWeek DayOfWeek,
     string Name,
-    IReadOnlyList<PlannedExerciseDto> Exercises);
+    IReadOnlyList<PlannedExerciseDto> Exercises,
+    int EstimatedMinutes = 0);
 
 /// <summary>An exercise on a plan day.</summary>
 /// <param name="Id">The planned exercise's ID (what a logged set points to).</param>
@@ -62,3 +68,10 @@ public sealed record PlannedExerciseDto(
     int RepsLow,
     int RepsHigh,
     decimal? WeightLb);
+
+/// <summary>An exercise that can be added to a plan day.</summary>
+public sealed record AddableExerciseDto(
+    Guid ExerciseId, string Name, MuscleGroup MuscleGroup, IReadOnlyList<Equipment> Equipment);
+
+/// <summary>Adds an exercise to a plan day.</summary>
+public sealed record AddExerciseRequest(Guid ExerciseId);

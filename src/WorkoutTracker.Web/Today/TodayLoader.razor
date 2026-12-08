@@ -165,7 +165,7 @@ else
                                       IsActive="exercise.PlannedExerciseId == ActiveId"
                                       OnOpen="() => Open(exercise)"
                                       OnChanged="ReloadAsync"
-                                      OnSwapped="() => SwappedAsync(exercise.PlannedExerciseId)" />
+                                      OnSwapped="SwappedAsync" />
                     }
                 </ol>
             }
@@ -281,10 +281,10 @@ else
     }
 
     // Stays on the swapped card and outlines the new exercise's muscles.
-    private async Task SwappedAsync(Guid plannedExerciseId)
+    private async Task SwappedAsync(Guid exerciseId)
     {
         await ReloadAsync();
-        if (today?.Exercises.FirstOrDefault(e => e.PlannedExerciseId == plannedExerciseId) is { } swapped)
+        if (today?.Exercises.FirstOrDefault(e => e.ExerciseId == exerciseId) is { } swapped)
         {
             Open(swapped);
         }

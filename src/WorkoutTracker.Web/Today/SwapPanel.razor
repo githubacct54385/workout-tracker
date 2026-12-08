@@ -1,6 +1,6 @@
 @inject TodayClient TodayApi
 
-@* Swaps the exercise for today only: a list of others for the same muscle. *@
+@* Swaps the exercise for today, or from now on: a list of others for the same muscle. *@
 
 <div class="swap">
     <button type="button" class="link-button" aria-expanded="@(options is null ? "false" : "true")"
@@ -8,7 +8,11 @@
 
     @if (options is not null)
     {
-        <p class="meta">For today only. Same main muscle:</p>
+        <label class="swap-from-now">
+            <input type="checkbox" @bind="fromNowOn" />
+            Use this from now on
+        </label>
+        <p class="meta">@(fromNowOn ? "Changes your plan for this weekday." : "For today only.") Same main muscle:</p>
         @if (options.Count == 0)
         {
             <p class="meta">There's nothing else to swap in.</p>
@@ -36,17 +40,19 @@
     private IReadOnlyList<SwapOptionDto>? options;
     private string? error;
     private bool busy;
+    private bool fromNowOn;
 
     [Parameter, EditorRequired]
     public required Guid PlannedExerciseId { get; set; }
 
     /// <summary>Raised after a swap is saved.</summary>
     [Parameter]
-    public EventCallback OnSwapped { get; set; }
+    public EventCallback<Guid> OnSwapped { get; set; }
 
     private async Task ToggleAsync()
     {
         error = null;
+        fromNowOn = false;
         if (options is not null)
         {
             options = null;
@@ -69,12 +75,12 @@
     private async Task PickAsync(SwapOptionDto option)
     {
         busy = true;
-        error = await TodayApi.SwapAsync(PlannedExerciseId, option.ExerciseId);
+        error = await TodayApi.SwapAsync(PlannedExerciseId, option.ExerciseId, fromNowOn);
         busy = false;
         if (error is null)
         {
             options = null;
-            await OnSwapped.InvokeAsync();
+            await OnSwapped.InvokeAsync(option.ExerciseId);
         }
     }
 }

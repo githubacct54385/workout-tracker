@@ -28,7 +28,7 @@
                     <p class="hint">
                         You already logged a set today, so today stays on your current plan.
                     </p>
-                    <PlanView Plan="next" />
+                    <PlanView Plan="next" Editable="true" OnEdited="EditedAsync" />
                 </section>
             }
 
@@ -43,9 +43,14 @@
                     </p>
                     @if (next is null)
                     {
-                        <PlanView Plan="current" />
+                        <PlanView Plan="current" Editable="true" OnEdited="EditedAsync" />
                     }
                 </section>
+            }
+
+            @if (editMessage is not null)
+            {
+                <p role="status">@editMessage</p>
             }
 
             <section class="plan-section" aria-labelledby="choices">
@@ -114,9 +119,23 @@
                     }
                 </p>
 
-                <button type="button" class="button big" disabled="@busy" @onclick="SaveAsync">
-                    @(HasPlan ? "Regenerate plan" : "Create plan")
-                </button>
+                @if (confirming)
+                {
+                    <div role="alertdialog" aria-labelledby="regenerate-warning" class="regenerate-warning">
+                        <p id="regenerate-warning">
+                            <strong>Your changes to this plan will be lost.</strong>
+                            Exercises you added, removed or swapped are not carried over to the new plan.
+                        </p>
+                        <button type="button" class="button big" disabled="@busy" @onclick="SaveAsync">Yes, regenerate</button>
+                        <button type="button" class="button quiet" @onclick="() => confirming = false">Keep my plan</button>
+                    </div>
+                }
+                else
+                {
+                    <button type="button" class="button big" disabled="@busy" @onclick="RequestSaveAsync">
+                        @(HasPlan ? "Regenerate plan" : "Create plan")
+                    </button>
+                }
 
                 @if (errors.Count > 0)
                 {
@@ -152,6 +171,8 @@
     private PlanDto? next;
     private bool loading = true;
     private bool busy;
+    private bool confirming;
+    private string? editMessage;
     private string? loadError;
     private string? message;
     private List<string> errors = [];
@@ -179,9 +200,31 @@
         }
     }
 
+    // Regenerating drops any edits, so it asks first.
+    private async Task RequestSaveAsync()
+    {
+        if (HasPlan)
+        {
+            confirming = true;
+            return;
+        }
+
+        await SaveAsync();
+    }
+
+    private async Task EditedAsync(PlanDto edited)
+    {
+        message = null;
+        confirming = false;
+        editMessage = $"Plan saved. The change starts {DescribeDate(edited.StartsOn)}.";
+        await LoadAsync();
+    }
+
     private async Task SaveAsync()
     {
         busy = true;
+        confirming = false;
+        editMessage = null;
         message = null;
         errors = [];
 

@@ -4,15 +4,28 @@ using WorkoutTracker.Shared.Models;
 
 namespace WorkoutTracker.Api.Services;
 
+/// <summary>How a swap request ended.</summary>
+public enum SwapOutcome
+{
+    Ok,
+
+    /// <summary>Not on today's workout, or not one of the choices.</summary>
+    NotAvailable,
+
+    /// <summary>The plan used from now on has no place to put it; nothing was changed.</summary>
+    CannotChangePlan,
+}
+
 /// <summary>
-/// Swaps an exercise on the signed-in user's workout for today, without
-/// changing their plan. Rules only: the choices are the approved strength
+/// Swaps an exercise on the signed-in user's workout for today, and from now on
+/// when asked (see <see cref="PlanEditService"/>). Rules only: the choices are the approved strength
 /// exercises with the same main muscle that aren't already on today's workout.
 /// </summary>
 public sealed class SwapService(
     IWorkoutPlanRepository plans,
     IExerciseRepository exercises,
     IExerciseSwapRepository swaps,
+    PlanEditService edits,
     ICurrentUser currentUser,
     IUserClock clock)
 {
@@ -50,18 +63,49 @@ public sealed class SwapService(
         ];
     }
 
-    /// <summary>Swaps the exercise for today. False when it isn't one of the choices.</summary>
-    public async Task<bool> SwapAsync(Guid plannedExerciseId, Guid exerciseId, CancellationToken cancellationToken)
+    /// <summary>Swaps the exercise for today, and with <paramref name="fromNowOn"/> on the plan too.</summary>
+    public async Task<SwapOutcome> SwapAsync(
+        Guid plannedExerciseId, Guid exerciseId, bool fromNowOn, CancellationToken cancellationToken)
     {
         var options = await GetOptionsAsync(plannedExerciseId, cancellationToken);
         if (options?.FirstOrDefault(o => o.ExerciseId == exerciseId) is not { } option)
         {
-            return false;
+            return SwapOutcome.NotAvailable;
+        }
+
+        var userId = currentUser.Id;
+        var today = clock.Today;
+        if (fromNowOn)
+        {
+            var current = (await plans.GetForDateAsync(userId, today, cancellationToken))!
+                .Days.SelectMany(d => d.Exercises).Single(e => e.Id == plannedExerciseId);
+            var swapped = (await swaps.GetOnAsync(userId, today, cancellationToken))
+                .GetValueOrDefault(plannedExerciseId, current.ExerciseId);
+
+            // The plan used from now on can be a newer copy than today's, so the
+            // place is found by what it holds: the planned exercise, or today's swap.
+            var open = await plans.GetOpenAsync(userId, cancellationToken);
+            var day = open?.Days.FirstOrDefault(d => d.DayOfWeek == today.DayOfWeek);
+            var slot = day?.Exercises.FirstOrDefault(e => e.Id == plannedExerciseId)
+                ?? day?.Exercises.FirstOrDefault(e => e.ExerciseId == current.ExerciseId)
+                ?? day?.Exercises.FirstOrDefault(e => e.ExerciseId == swapped);
+            if (open is null || day is null || slot is null
+                || day.Exercises.Any(e => e.Id != slot.Id && e.ExerciseId == exerciseId))
+            {
+                return SwapOutcome.CannotChangePlan;
+            }
+
+            if (slot.ExerciseId != exerciseId
+                && (await edits.ReplaceAsync(open, slot.Id, exerciseId, cancellationToken)).Plan!.StartsOn <= today)
+            {
+                // The edited plan applies today, so no swap is needed.
+                return SwapOutcome.Ok;
+            }
         }
 
         // Going back to the planned exercise just removes the swap.
         await swaps.SetAsync(
-            currentUser.Id, clock.Today, plannedExerciseId, option.IsPlanned ? null : exerciseId, cancellationToken);
-        return true;
+            userId, today, plannedExerciseId, option.IsPlanned ? null : exerciseId, cancellationToken);
+        return SwapOutcome.Ok;
     }
 }

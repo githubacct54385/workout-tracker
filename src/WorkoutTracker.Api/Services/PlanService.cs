@@ -40,7 +40,8 @@ public sealed record PlanResult(PlanOutcome Outcome, PlanDto? Plan, IReadOnlyLis
 /// </list>
 /// Any plan that would still apply on or after the new start date ends the day
 /// before it, so exactly one plan applies on each day. Plans, sessions and set
-/// logs are never deleted.
+/// logs are never deleted. Edits to a plan (<see cref="PlanEditService"/>) are
+/// not carried over to a regenerated one.
 /// </remarks>
 public sealed class PlanService(
     IWorkoutPlanRepository plans,
@@ -136,7 +137,7 @@ public sealed class PlanService(
         return ToDto(plan, await exercises.GetByIdsAsync(ids, cancellationToken));
     }
 
-    private static PlanDto ToDto(WorkoutPlan plan, IEnumerable<Exercise> library)
+    internal static PlanDto ToDto(WorkoutPlan plan, IEnumerable<Exercise> library)
     {
         var byId = library.ToDictionary(e => e.Id);
         var range = PlanRules.RepRangeFor(plan.Focus);
@@ -169,7 +170,8 @@ public sealed class PlanService(
                                     Math.Max(e.Reps, range.High),
                                     e.WeightLb);
                             }),
-                        ])),
+                        ],
+                        WorkoutDuration.EstimateMinutes(plan.Focus, d.Exercises.Sum(e => e.Sets)))),
             ],
             plan.MinutesPerWorkout);
     }
