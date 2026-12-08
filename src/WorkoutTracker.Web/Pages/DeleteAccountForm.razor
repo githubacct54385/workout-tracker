@@ -1,0 +1,86 @@
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Forms
+@inject CookieAuthenticationStateProvider Auth
+@inject NavigationManager Navigation
+
+<section class="card" aria-label="Delete account">
+    @if (form is null)
+    {
+        <button type="button" class="link-button danger" @onclick="Open">Delete my account</button>
+    }
+    else
+    {
+        <EditForm Model="form" OnValidSubmit="SubmitAsync" FormName="delete-account" class="form-stack">
+            <DataAnnotationsValidator />
+
+            <p>
+                This permanently deletes your account, plans, logged workouts and cardio.
+                It can't be undone.
+            </p>
+
+            <div class="field">
+                <label for="delete-password">Your password</label>
+                <InputText id="delete-password" type="password" autocomplete="current-password" @bind-Value="form.Password" />
+                <ValidationMessage For="() => form.Password" />
+            </div>
+
+            <label><InputCheckbox @bind-Value="form.Confirmed" /> I understand this can't be undone</label>
+
+            @foreach (var error in errors)
+            {
+                <p class="validation-message" role="alert">@error</p>
+            }
+
+            <BusyButton Type="submit" Class="button" Busy="busy" Disabled="!form.Confirmed">Delete account</BusyButton>
+            <button type="button" class="button secondary" @onclick="Close">Cancel</button>
+        </EditForm>
+    }
+</section>
+
+@code {
+    private Form? form;
+    private IReadOnlyList<string> errors = [];
+    private bool busy;
+
+    private void Open()
+    {
+        form = new Form();
+        errors = [];
+    }
+
+    private void Close() => form = null;
+
+    private async Task SubmitAsync()
+    {
+        if (!form!.Confirmed)
+        {
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            errors = [];
+            var result = await Auth.DeleteAccountAsync(new DeleteAccountRequest { Password = form.Password });
+            if (result.Succeeded)
+            {
+                Navigation.NavigateTo("login");
+                return;
+            }
+
+            errors = result.Errors;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private sealed class Form
+    {
+        [Required(ErrorMessage = "Enter your password.")]
+        public string Password { get; set; } = string.Empty;
+
+        public bool Confirmed { get; set; }
+    }
+}

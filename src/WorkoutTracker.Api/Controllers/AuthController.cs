@@ -163,6 +163,34 @@ public sealed class AuthController(
         return ValidationProblem(ModelState);
     }
 
+    /// <summary>Deletes the signed-in user's account and everything in it (#88).</summary>
+    [Authorize]
+    [HttpPost("delete-account")]
+    [EnableRateLimiting(SignInRateLimit.Policy)]
+    public async Task<IActionResult> DeleteAccount(
+        DeleteAccountRequest request, [FromServices] AccountService accounts, CancellationToken cancellationToken)
+    {
+        var user = await userManager.FindByIdAsync(currentUser.Id.ToString());
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await accounts.DeleteAsync(user, request.Password, cancellationToken);
+        if (result.Succeeded)
+        {
+            await signInManager.SignOutAsync();
+            return NoContent();
+        }
+
+        foreach (var error in result.Errors)
+        {
+            ModelState.AddModelError(error.Code, error.Description);
+        }
+
+        return ValidationProblem(ModelState);
+    }
+
     /// <summary>Whether "forgot password" works here (it needs a mail server).</summary>
     [HttpGet("forgot-password")]
     public ForgotPasswordStatusResponse ForgotPasswordStatus([FromServices] IOptions<EmailOptions> email) =>

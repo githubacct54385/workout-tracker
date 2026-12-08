@@ -65,6 +65,11 @@
         {
             <p><a href="admin">Admin: suggestions, invites and reset links</a></p>
         }
+
+        @if (!context.User.IsInRole("Admin"))
+        {
+            <DeleteAccountForm />
+        }
     </Authorized>
     <NotAuthorized>
         <p><a href="login">Log in</a> to change your settings.</p>
