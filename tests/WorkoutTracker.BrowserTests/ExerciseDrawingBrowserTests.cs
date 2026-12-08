@@ -52,6 +52,11 @@ public class ExerciseDrawingBrowserTests(BrowserFixture browser) : IClassFixture
             ("Dumbbell bent-over row", "Pull"),
             ("Dumbbell floor press", "Press"),
             ("Dumbbell shoulder press", "Press"),
+            ("Dumbbell lunge", "Lunge"),
+            ("Dumbbell biceps curl", "Curl"),
+            ("Overhead dumbbell triceps extension", "Lower"),
+            ("Dumbbell hip thrust", "Thrust"),
+            ("Push-up", "Lower"),
         ];
         foreach (var (name, end) in others)
         {
