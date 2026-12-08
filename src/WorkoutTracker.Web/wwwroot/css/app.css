@@ -1713,6 +1713,19 @@ g.muscle:focus-visible {
     text-align: left;
 }
 
+.exercise-card, .past-exercise, .preview-item {
+    cursor: pointer;
+}
+
+.card-controls {
+    cursor: auto;
+    display: contents;
+}
+
+.extra-set-panel {
+    cursor: auto;
+}
+
 .exercise-card.picked, .past-exercise.picked, .preview-item.picked {
     box-shadow: inset 0 0 0 2px var(--text);
 }

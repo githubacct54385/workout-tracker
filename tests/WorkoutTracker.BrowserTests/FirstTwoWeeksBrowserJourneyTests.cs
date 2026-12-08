@@ -402,6 +402,14 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
         await Expect(page.Locator(".preview-item .exercise-dose")).ToHaveTextAsync(Enumerable.Repeat("4 × 8–12", 5).ToArray());
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Log set" })).ToHaveCountAsync(0);
 
+        // #61: a tap away from the name outlines the exercise's muscles, and a second one clears them.
+        var dose = page.Locator(".preview-item .preview-dose").First;
+        await dose.ClickAsync();
+        await Expect(page.Locator(".preview-item.picked")).ToHaveCountAsync(1);
+        await Expect(page.Locator(".muscle-map g.muscle.outlined").First).ToBeVisibleAsync();
+        await dose.ClickAsync();
+        await Expect(page.Locator(".muscle-map g.muscle.outlined")).ToHaveCountAsync(0);
+
         await page.GetByRole(AriaRole.Button, new() { Name = "Back to today" }).ClickAsync();
         await Expect(page.Locator(".exercise-card")).ToHaveCountAsync(5);
         await Expect(page.Locator(".sets-progress")).ToContainTextAsync("0 of 20 sets done");
@@ -452,6 +460,9 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
         await Expect(page.Locator(".day-badge")).ToHaveTextAsync("Partly done");
         await Expect(page.Locator(".past-exercise")).ToHaveCountAsync(1);
         await Expect(page.Locator(".past-set")).ToHaveCountAsync(4);
+        await page.Locator(".past-set").First.ClickAsync();
+        await Expect(page.Locator(".past-exercise.picked")).ToHaveCountAsync(1);
+        await Expect(page.Locator(".muscle-map g.muscle.outlined").First).ToBeVisibleAsync();
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Log set" })).ToHaveCountAsync(0);
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Back to today" }).ClickAsync();
@@ -532,6 +543,59 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
         await Expect(page.Locator(".exercise-card.picked").First).ToBeVisibleAsync();
         await map.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
         await Expect(page.Locator(".exercise-card.picked, .exercise-card.dimmed")).ToHaveCountAsync(0);
+    }
+
+    /// <summary>
+    /// #61: tapping anywhere on a card, not just its name, outlines the
+    /// exercise's muscles on the map, and tapping again clears it. The
+    /// controls on a card keep their own job.
+    /// </summary>
+    [Fact]
+    public async Task TappingAnExerciseCard_OutlinesItsMuscles_ButItsControlsDont()
+    {
+        var page = await browser.NewPageAsync();
+        await SignUpAndCreateMusclePlanTrainingTodayAsync(page, $"tap-{Guid.NewGuid():N}@example.test");
+        await TabBar(page).GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        var outlined = page.Locator(".muscle-map g.muscle.outlined");
+        var picked = page.Locator(".exercise-card.picked");
+        await Expect(page.Locator(".exercise-card")).ToHaveCountAsync(5);
+
+        var weighted = page.Locator($".exercise-card[data-exercise-id='{await FirstWeightedExerciseIdAsync(page)}']");
+
+        // Picking a starting weight on a coming-up card opens it and leaves it highlighted.
+        var other = page.Locator(".exercise-card:not(.active)").Filter(new() { Has = page.Locator(".quick-picks") }).Last;
+        var otherCard = page.Locator($".exercise-card[data-exercise-id='{await other.GetAttributeAsync("data-exercise-id")}']");
+        await otherCard.GetByRole(AriaRole.Button, new() { Name = "20 lb", Exact = true }).ClickAsync();
+        await Expect(otherCard).ToHaveClassAsync(new Regex(@"\bactive\b.*\bpicked\b"));
+
+        // Opening another card moves the highlight to it, and a tap on it clears it.
+        await OpenAsync(weighted);
+        await Expect(weighted).ToHaveClassAsync(new Regex(@"\bpicked\b"));
+        await weighted.Locator(".exercise-meta").ClickAsync();
+        await Expect(picked).ToHaveCountAsync(0);
+
+        // The card's controls don't highlight it.
+        await weighted.GetByRole(AriaRole.Button, new() { Name = "20 lb", Exact = true }).ClickAsync();
+        await weighted.GetByRole(AriaRole.Spinbutton).First.ClickAsync();
+        await Expect(picked).ToHaveCountAsync(0);
+
+        await weighted.Locator(".exercise-meta").ClickAsync();
+        await Expect(picked).ToHaveCountAsync(1);
+        await Expect(outlined.First).ToBeVisibleAsync();
+
+        // Logging a set leaves the card selected.
+        await weighted.GetByRole(AriaRole.Button, new() { Name = "Log set 1" }).ClickAsync();
+        await Expect(weighted.Locator(".logged-set")).ToHaveCountAsync(1);
+        await Expect(picked).ToHaveCountAsync(1);
+
+        await weighted.Locator(".exercise-meta").ClickAsync();
+        await Expect(picked).ToHaveCountAsync(0);
+        await Expect(outlined).ToHaveCountAsync(0);
+
+        // The name is still a button for the keyboard, and one press selects once.
+        await weighted.Locator(".name-button").FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(picked).ToHaveCountAsync(1);
     }
 
     [Fact]

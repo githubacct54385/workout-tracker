@@ -9,9 +9,14 @@
      first-time quick picks, and the set logger (#20).
    - Coming up: a compact card ("0 of 4"); tapping it makes it the active one.
    Exercises that lift no weight (bodyweight, or only a bench, rack or pull-up
-   bar) never show or take a weight, only sets and reps. *@
+   bar) never show or take a weight, only sets and reps.
+   A tap anywhere on a done or active card outlines its muscles on the map
+   (#61). The name's button has no handler of its own: its click reaches the
+   card's. Controls with a job of their own stop the click before the card. A
+   tap on a coming-up card opens it, which selects it too; its button has no
+   handler either, so one handler sees the card as it was when tapped. *@
 
-<li class="@("exercise-card" + (Exercise.IsDone ? " done" : IsActive ? " active" : "") + Highlight)" data-exercise-id="@Exercise.ExerciseId">
+<li class="@("exercise-card" + (Exercise.IsDone ? " done" : IsActive ? " active" : "") + Highlight)" data-exercise-id="@Exercise.ExerciseId" @onclick="TapCardAsync">
     @if (Exercise.IsDone)
     {
         <div class="done-row">
@@ -20,17 +25,17 @@
                      stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
             </span>
             <div class="exercise-title">
-                <h3 class="exercise-name"><button type="button" class="name-button" @onclick="() => OnShowMuscles.InvokeAsync()">@Exercise.Name</button></h3>
+                <h3 class="exercise-name"><button type="button" class="name-button">@Exercise.Name</button></h3>
                 <p class="done-summary"><SetList Sets="Exercise.LoggedSets" ShowWeights="!IsBodyweight" /> · done</p>
             </div>
             <button type="button" class="link-button" aria-expanded="@(extraOpen ? "true" : "false")"
                     aria-label="@(extraOpen ? $"Hide sets of {Exercise.Name}" : $"Extra set of {Exercise.Name}")"
-                    @onclick="() => extraOpen = !extraOpen">@(extraOpen ? "Hide" : "+ Extra set")</button>
+                    @onclick="() => extraOpen = !extraOpen" @onclick:stopPropagation="true">@(extraOpen ? "Hide" : "+ Extra set")</button>
         </div>
 
         @if (extraOpen)
         {
-            <div class="extra-set-panel fade-in">
+            <div class="extra-set-panel fade-in" @onclick:stopPropagation="true">
                 <LoggedSets Sets="Exercise.LoggedSets" IsBodyweight="IsBodyweight" OnChanged="OnChanged" />
                 <SetLogger Exercise="Exercise" OnLogged="OnChanged" />
             </div>
@@ -39,7 +44,7 @@
     else if (IsActive)
     {
         <div class="exercise-head">
-            <h3><button type="button" class="name-button" @onclick="() => OnShowMuscles.InvokeAsync()">@Exercise.Name</button></h3>
+            <h3><button type="button" class="name-button">@Exercise.Name</button></h3>
             <span class="card-progress">Set @(Exercise.LoggedSets.Count + 1) of @Exercise.Sets</span>
         </div>
         <p class="exercise-meta">
@@ -52,49 +57,52 @@
             <p class="last-time">Last time: <SetList Sets="last.Sets" ShowWeights="!IsBodyweight" /></p>
         }
 
-        @if (Exercise.LoggedSets.Count > 0)
-        {
-            <LoggedSets Sets="Exercise.LoggedSets" IsBodyweight="IsBodyweight" OnChanged="OnChanged" />
-        }
-        else if (Exercise.LastTime is { } previous)
-        {
-            if (choice is { } chosen)
+        @* No box of its own (display: contents), so the gaps between the controls still select the card. *@
+        <div class="card-controls" @onclick:stopPropagation="true">
+            @if (Exercise.LoggedSets.Count > 0)
             {
-                <p class="suggestion-chosen" role="status">
-                    Today:
-                    @if (chosen.WeightLb is { } chosenPounds)
-                    {
-                        <Weight Pounds="chosenPounds" />
-                    }
-                    else
-                    {
-                        @($"{chosen.Reps} reps per set")
-                    }
-                </p>
+                <LoggedSets Sets="Exercise.LoggedSets" IsBodyweight="IsBodyweight" OnChanged="OnChanged" />
             }
-            else if (Exercise.Suggestion is { } suggestion)
+            else if (Exercise.LastTime is { } previous)
             {
-                <WeightSuggestionCard Suggestion="suggestion" LastSets="previous.Sets" IsBodyweight="IsBodyweight" OnChosen="Choose" />
+                if (choice is { } chosen)
+                {
+                    <p class="suggestion-chosen" role="status">
+                        Today:
+                        @if (chosen.WeightLb is { } chosenPounds)
+                        {
+                            <Weight Pounds="chosenPounds" />
+                        }
+                        else
+                        {
+                            @($"{chosen.Reps} reps per set")
+                        }
+                    </p>
+                }
+                else if (Exercise.Suggestion is { } suggestion)
+                {
+                    <WeightSuggestionCard Suggestion="suggestion" LastSets="previous.Sets" IsBodyweight="IsBodyweight" OnChosen="Choose" />
+                }
+                else if (Exercise.MissedRepsLastTime)
+                {
+                    <p class="suggestion-note">
+                        Last time: <SetList Sets="previous.Sets" ShowWeights="!IsBodyweight" />.
+                        @(IsBodyweight ? "Same reps today." : "Same weight today.")
+                    </p>
+                }
             }
-            else if (Exercise.MissedRepsLastTime)
-            {
-                <p class="suggestion-note">
-                    Last time: <SetList Sets="previous.Sets" ShowWeights="!IsBodyweight" />.
-                    @(IsBodyweight ? "Same reps today." : "Same weight today.")
-                </p>
-            }
-        }
 
-        @if (IsFirstTime)
-        {
-            @FirstTimeHint()
-        }
+            @if (IsFirstTime)
+            {
+                @FirstTimeHint()
+            }
 
-        <SetLogger Exercise="Exercise" ChosenWeightLb="choice?.WeightLb" ChosenReps="choice?.Reps" OnLogged="OnChanged" />
+            <SetLogger Exercise="Exercise" ChosenWeightLb="choice?.WeightLb" ChosenReps="choice?.Reps" OnLogged="OnChanged" />
+        </div>
     }
     else
     {
-        <button type="button" class="exercise-open" aria-label="Open @Exercise.Name" @onclick="() => OnOpen.InvokeAsync()">
+        <button type="button" class="exercise-open" aria-label="Open @Exercise.Name">
             <span class="exercise-title">
                 <span class="exercise-name">@Exercise.Name</span>
                 <span class="exercise-meta">
@@ -119,7 +127,7 @@
     [Parameter]
     public bool IsActive { get; set; }
 
-    /// <summary>Raised when a coming-up card is tapped (or a quick pick chosen on it), to make it the active one.</summary>
+    /// <summary>Raised when a coming-up card is tapped anywhere (or a quick pick chosen on it), to make it the active one.</summary>
     [Parameter]
     public EventCallback OnOpen { get; set; }
 
@@ -127,7 +135,7 @@
     [Parameter]
     public string Highlight { get; set; } = "";
 
-    /// <summary>Raised when the name is tapped, to outline its muscles on the map.</summary>
+    /// <summary>Raised when a done or active card is tapped, to outline its muscles on the map.</summary>
     [Parameter]
     public EventCallback OnShowMuscles { get; set; }
 
@@ -156,6 +164,9 @@
         }
     }
 
+    private Task TapCardAsync() =>
+        Exercise.IsDone || IsActive ? OnShowMuscles.InvokeAsync() : OnOpen.InvokeAsync();
+
     private void Choose(SuggestionChoice picked) => choice = picked;
 
     private async Task PickAsync(decimal shown)
@@ -176,7 +187,7 @@
     private RenderFragment FirstTimeHint() => __builder =>
     {
         <p class="set-hint">First time. Pick a weight you could lift @Exercise.MaxReps times with good form.</p>
-        <div class="quick-picks" role="group" aria-label="Starting weight for @Exercise.Name">
+        <div class="quick-picks" role="group" aria-label="Starting weight for @Exercise.Name" @onclick:stopPropagation="true">
             @foreach (var shown in StartingWeights.QuickPicks(Exercise.Equipment, CurrentUnits.WeightUnit))
             {
                 <button type="button" class="chip-button" aria-pressed="@(IsPicked(shown) ? "true" : "false")"
