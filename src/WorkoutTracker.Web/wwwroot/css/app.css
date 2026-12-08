@@ -284,12 +284,12 @@ button:disabled {
     text-decoration: none;
 }
 
-.button:hover, button[type="submit"]:not(.link-button):not(.chip-button):hover, .button-link:hover {
+.button:hover:not(:disabled), button[type="submit"]:not(.link-button):not(.chip-button):hover:not(:disabled), .button-link:hover {
     background: var(--accent-hover);
     color: var(--on-accent);
 }
 
-.button:disabled, button[type="submit"]:disabled {
+.button.button:disabled, button[type="submit"]:not(.link-button):not(.chip-button):disabled {
     background: var(--track);
     color: var(--muted);
 }
@@ -305,7 +305,7 @@ button:disabled {
     color: var(--text);
 }
 
-.button.secondary:hover {
+.button.secondary:hover:not(:disabled) {
     background: var(--border);
     color: var(--text);
 }
@@ -319,7 +319,7 @@ button:disabled {
     min-height: 48px;
 }
 
-.button.quiet:hover {
+.button.quiet:hover:not(:disabled) {
     background: none;
     color: var(--text);
 }
@@ -1851,4 +1851,55 @@ g.muscle:focus-visible {
 .regenerate-warning {
     display: grid;
     gap: 0.5rem;
+}
+
+/* A button that is working (#73). The label gives way to the spinner after a moment. */
+button.is-busy {
+    position: relative;
+}
+
+button.is-busy, button.is-busy * {
+    animation: busy-hide 0s 0.3s forwards;
+}
+
+button.is-busy > .spinner {
+    animation: busy-show 0s 0.3s forwards, busy-spin 0.8s linear infinite;
+    border: 3px solid var(--text);
+    border-radius: 50%;
+    border-right-color: transparent;
+    height: 20px;
+    left: calc(50% - 10px);
+    opacity: 0;
+    position: absolute;
+    top: calc(50% - 10px);
+    width: 20px;
+}
+
+@keyframes busy-hide {
+    to {
+        color: transparent;
+    }
+}
+
+@keyframes busy-show {
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes busy-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* With reduced motion the ring still appears; it just doesn't turn. */
+@media (prefers-reduced-motion: reduce) {
+    button.is-busy, button.is-busy * {
+        animation: busy-hide 0s 0.3s forwards !important;
+    }
+
+    button.is-busy > .spinner {
+        animation: busy-show 0s 0.3s forwards !important;
+    }
 }
