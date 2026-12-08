@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding exercise suggestions._
+_Last updated: 2026-12-08, after adding security headers._
 
 ## How the tests run
 
@@ -297,3 +297,9 @@ These features aren't built yet, so they have no tests. Each one will add its te
 - Submitting your own exercises for review (#24) and logging offline (#25)
 - The body heat map for each workout
 - The staging site deployment
+
+## Browser protections
+
+- Every page and API answer tells the browser to use a secure connection, not to guess file types, not to show the app inside another site, and not to pass the page address to other sites.
+- The browser may only run the app's own code. The app still loads, signs up and navigates without the browser blocking anything.
+- The real Docker image sends these protections too.
