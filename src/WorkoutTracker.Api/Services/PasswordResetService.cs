@@ -75,6 +75,15 @@ public sealed class PasswordResetService(
             ? IdentityResult.Failed(userManager.ErrorDescriber.InvalidToken())
             : await userManager.ResetPasswordAsync(user, token, newPassword);
 
+        // The link may be one an admin sent by hand. Those are checked separately,
+        // since they last longer.
+        if (!result.Succeeded && user is not null && await userManager.VerifyUserTokenAsync(
+                user, HandResetTokenOptions.ProviderName, UserManager<IdentityUser<Guid>>.ResetPasswordTokenPurpose, token))
+        {
+            result = await userManager.ResetPasswordAsync(
+                user, await userManager.GeneratePasswordResetTokenAsync(user), newPassword);
+        }
+
         if (result.Succeeded)
         {
             await userManager.SetLockoutEndDateAsync(user!, null);

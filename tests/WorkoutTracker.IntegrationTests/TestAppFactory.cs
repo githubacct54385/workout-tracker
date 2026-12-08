@@ -39,6 +39,9 @@ public class TestAppFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock)));
 
+        // Every test request comes from the same place, so don't let the per-visitor limit get in the way.
+        builder.UseSetting("RateLimits:SignInPerMinute", "10000");
+
         // Some tests make the database reject a write on purpose (for example the
         // one-session-per-day rule). EF Core logs those as errors before the test
         // catches the exception, which looks like a failure in the CI log. Failed

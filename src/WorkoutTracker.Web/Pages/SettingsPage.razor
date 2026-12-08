@@ -57,6 +57,11 @@
         </section>
 
         <ChangePasswordForm Email="@context.User.Identity?.Name" />
+
+        @if (context.User.IsInRole("Admin"))
+        {
+            <p><a href="admin">Admin: password reset links</a></p>
+        }
     </Authorized>
     <NotAuthorized>
         <p><a href="login">Log in</a> to change your settings.</p>

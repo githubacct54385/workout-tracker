@@ -37,6 +37,7 @@ public sealed class BrowserAppFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting($"ConnectionStrings:{DatabaseSetup.ConnectionStringName}", $"Data Source={_databasePath}");
+        builder.UseSetting("RateLimits:SignInPerMinute", "10000");
     }
 
     protected override void Dispose(bool disposing)

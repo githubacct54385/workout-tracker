@@ -34,6 +34,13 @@ public sealed class LoginRequest
     public string Password { get; set; } = string.Empty;
 }
 
+public sealed class LoginCodeRequest
+{
+    [Required(ErrorMessage = "Enter a code.")]
+    [MaxLength(32)]
+    public string Code { get; set; } = string.Empty;
+}
+
 public sealed class ChangePasswordRequest
 {
     [Required(ErrorMessage = "Enter your current password.")]
@@ -76,7 +83,7 @@ public sealed class ResetPasswordRequest
 public sealed record ForgotPasswordStatusResponse(bool Available);
 
 /// <summary>The signed-in user, returned by GET /api/auth/me.</summary>
-public sealed record CurrentUserResponse(Guid Id, string Email);
+public sealed record CurrentUserResponse(Guid Id, string Email, bool IsAdmin = false);
 
 /// <summary>Whether sign-ups are open, returned by GET /api/auth/registration.</summary>
 public sealed record RegistrationStatusResponse(bool Open)
