@@ -3,7 +3,8 @@
 # database and checks that the app works from the outside.
 # Run from the repository root:  deploy/smoke-test.sh
 # Exits non-zero, and prints the container logs, if any check fails.
-# Checks the API, the front end, and sign-up, sign-in state and sign-out.
+# Checks the API, the front end, and sign-up, sign-in state and sign-out,
+# and that a database backup restores onto an empty volume.
 set -euo pipefail
 
 IMAGE="workout-tracker:smoke-test"
@@ -15,7 +16,12 @@ failures=0
 pass() { printf '  ok    %s\n' "$1"; }
 fail() { printf '  FAIL  %s\n' "$1"; failures=$((failures + 1)); }
 
-cleanup() { docker rm -f "$CONTAINER" >/dev/null 2>&1 || true; }
+# Holds the stand-in backup storage used by the backup check.
+REPLICA_VOLUME="${CONTAINER}-replica"
+cleanup() {
+  docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+  docker volume rm -f "$REPLICA_VOLUME" >/dev/null 2>&1 || true
+}
 trap cleanup EXIT
 
 echo "Building image from deploy/Dockerfile..."
@@ -104,6 +110,56 @@ if grep -qE '^(fail|crit):|Unhandled exception' <<<"$logs"; then
 else
   pass "container logs have no errors"
 fi
+
+# Backup and restore: Litestream copies to a folder here instead of R2. Create an
+# account, stop the app, then start a new container with an empty /data.
+echo "Backup and restore:"
+cleanup
+config="$(mktemp)"
+cat >"$config" <<'YML'
+dbs:
+  - path: ${DATABASE_PATH}
+    replica:
+      type: file
+      path: /replica/database
+YML
+chmod 644 "$config"
+docker volume create "$REPLICA_VOLUME" >/dev/null
+docker run --rm --user 0 --volume "${REPLICA_VOLUME}:/replica" --entrypoint chmod "$IMAGE" 777 /replica
+
+start_with_backups() {
+  docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+  docker run --detach --name "$CONTAINER" --publish "${PORT}:8080" \
+    --env "ConnectionStrings__Default=Data Source=/data/workouttracker.db" \
+    --env LITESTREAM_BUCKET=smoke-test \
+    --volume "${REPLICA_VOLUME}:/replica" \
+    --volume "${config}:/etc/litestream.yml:ro" \
+    "$IMAGE" >/dev/null
+  for _ in $(seq 1 60); do
+    if curl --silent --output /dev/null "${BASE}/api/health"; then break; fi
+    sleep 1
+  done
+}
+
+# post <path>: sends the account's email and password, prints the status code.
+post() {
+  curl --silent --output /dev/null --write-out '%{http_code}' --header 'Content-Type: application/json' \
+    --data "{\"email\":\"${email}\",\"password\":\"${password}\"}" "${BASE}$1" || true
+}
+
+start_with_backups
+code="$(post /api/auth/register)"
+# Stopping makes Litestream copy the last changes before it exits.
+docker stop "$CONTAINER" >/dev/null
+start_with_backups
+restored="$(post /api/auth/login)"
+if [ "$code" = "200" ] && [ "$restored" = "200" ]; then
+  pass "an account survives losing the data volume"
+else
+  fail "an account survives losing the data volume (register $code, then login $restored)"
+  logs="$(docker logs "$CONTAINER" 2>&1)"
+fi
+rm -f "$config"
 
 if [ "$failures" -gt 0 ]; then
   echo

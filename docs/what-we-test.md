@@ -288,6 +288,7 @@ Every pull request also builds the real Docker image, starts it with an empty da
 - unknown API addresses give "not found"
 - you can sign up, see who's signed in, read your settings and log out
 - the app is still running afterwards and logged no errors
+- with backups on, an account is still there after the stored database is thrown away and the app starts again (a folder stands in for the real backup storage)
 
 ## Not tested yet
 
