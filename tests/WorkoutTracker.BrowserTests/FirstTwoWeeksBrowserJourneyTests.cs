@@ -632,6 +632,53 @@ public class FirstTwoWeeksBrowserJourneyTests(BrowserFixture browser) : IClassFi
         await Expect(page.GetByText("waiting to sync")).ToHaveCountAsync(0);
     }
 
+    /// <summary>
+    /// #106: the reps typed for a set are filled in for the next one, also when
+    /// logged offline, and the next time the exercise is done.
+    /// </summary>
+    [Fact]
+    public async Task ChangedReps_AreKeptForTheNextSet_AndTheNextTime()
+    {
+        var page = await browser.NewPageAsync();
+        var email = $"reps-{Guid.NewGuid():N}@example.test";
+        await SignUpAndCreateMusclePlanTrainingTodayAsync(page, email);
+        await TabBar(page).GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        var card = page.Locator($".exercise-card[data-exercise-id='{await FirstWeightedExerciseIdAsync(page)}']");
+        await OpenAsync(card);
+        var reps = card.Locator(".set-fields").GetByLabel("Reps");
+        await card.GetByLabel("Weight (lb)").FillAsync("20");
+        await reps.FillAsync("10");
+        await card.GetByRole(AriaRole.Button, new() { Name = "Log set 1" }).ClickAsync();
+        await Expect(card.GetByRole(AriaRole.Button, new() { Name = "Log set 2" })).ToBeVisibleAsync();
+        await Expect(reps).ToHaveValueAsync("10");
+
+        // Offline, the next set keeps the new number too.
+        await page.RouteAsync("**/api/**", route => route.AbortAsync());
+        await reps.FillAsync("9");
+        await card.GetByRole(AriaRole.Button, new() { Name = "Log set 2" }).ClickAsync();
+        await Expect(card.GetByRole(AriaRole.Button, new() { Name = "Log set 3" })).ToBeVisibleAsync();
+        await Expect(reps).ToHaveValueAsync("9");
+        await page.UnrouteAsync("**/api/**");
+        await page.ReloadAsync();
+        await Expect(page.GetByText("waiting to sync")).ToHaveCountAsync(0);
+        await Expect(reps).ToHaveValueAsync("9");
+
+        // Move today's workout to last week: the next time follows it set by set.
+        await browser.WithDatabaseAsync(async db =>
+        {
+            var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+            var session = await db.WorkoutSessions.SingleAsync(s => s.UserId == userId);
+            session.Date = session.Date.AddDays(-7);
+            await db.SaveChangesAsync();
+        });
+        await page.ReloadAsync();
+        await OpenAsync(card);
+        await Expect(reps).ToHaveValueAsync("10");
+        await card.GetByRole(AriaRole.Button, new() { Name = "Log set 1" }).ClickAsync();
+        await Expect(card.GetByRole(AriaRole.Button, new() { Name = "Log set 2" })).ToBeVisibleAsync();
+        await Expect(reps).ToHaveValueAsync("9");
+    }
+
     private static readonly System.Globalization.CultureInfo English = System.Globalization.CultureInfo.GetCultureInfo("en-US");
 
     private static string Long(DateTime date) => date.ToString("dddd, MMMM d", English);

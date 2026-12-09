@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding the privacy notice._
+_Last updated: 2026-12-09, after remembering the reps you last logged._
 
 ## How the tests run
 
@@ -176,7 +176,9 @@ The home page shows what to do today, for the user's own local date.
 
 On today's workout, each exercise has a button that logs the next set with one click.
 
-- **One click logs the set as planned:** the top of the rep range (12 for 8–12) and the weight shown. Each set is saved on its own.
+- **One click logs the set as shown:** the reps and weight filled in. Each set is saved on its own.
+- **Your reps are remembered.** The next set is filled with the number you just logged, higher or lower, also when you're offline. The next time you do the exercise, it follows last time set by set (12, 12, 9), until you log a different number. With no earlier set, it's the top of the rep range (12 for 8–12).
+- **Going up in weight goes back to the plan's reps:** accept a heavier suggestion and the first set is filled with the top of the range again. Staying at the same weight keeps your reps, and for bodyweight exercises the reps you pick on the suggestion are filled in.
 - **The weight and reps can be changed first.** A set is marked as "adjusted" when its reps aren't the planned reps, or when the plan has a weight and the set's weight is different. The very first weight you type for an exercise (when the plan has none yet) is a starting weight, not an adjustment.
 - **The weight offered** is the one you last logged today, otherwise the one picked on the weight suggestion, otherwise the plan's weight, otherwise last time's. With none, you type a starting weight in your own unit before you can log.
 - **Weights are typed in your unit** (pounds or kilograms) and stored in pounds. A weight you leave as shown keeps its exact stored value, so nothing drifts.
