@@ -17,6 +17,13 @@ Not covered: errors that happen only in the browser, and the site being unreacha
    ```
 
 4. In the project's **Alerts**, check that a new issue sends you an email.
+5. Once the app has deployed, send a test report:
+
+   ```bash
+   fly ssh console --app workout-tracker-staging --user app -C "dotnet /app/WorkoutTracker.Api.dll test-alert"
+   ```
+
+   It should appear in Sentry, with an email, within a few minutes. If the site is asleep, open it first.
 
 ## Turning alerts off
 

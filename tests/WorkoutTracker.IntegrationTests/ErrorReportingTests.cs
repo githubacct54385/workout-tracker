@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Sentry.AspNetCore;
 using Sentry.Extensibility;
 using Sentry.Protocol.Envelopes;
+using WorkoutTracker.Api.Commands;
 
 namespace WorkoutTracker.IntegrationTests;
 
@@ -52,6 +53,29 @@ public sealed class ErrorReportingTests : IClassFixture<ErrorReportingTests.Repo
 
         var report = await _factory.ReportContaining("Could not reach {Address}");
         Assert.DoesNotContain(Email, report, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheTestAlertCommandSendsAReport()
+    {
+        var output = new StringWriter();
+
+        var exitCode = await TestAlertCommand.RunAsync(_factory.Services, output);
+
+        Assert.Equal(0, exitCode);
+        await _factory.ReportContaining("Test alert from Workout Tracker");
+    }
+
+    [Fact]
+    public async Task TheTestAlertCommandSaysWhenAlertsAreOff()
+    {
+        using var factory = new TestAppFactory();
+        var output = new StringWriter();
+
+        var exitCode = await TestAlertCommand.RunAsync(factory.Services, output);
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains("Nothing was sent", output.ToString(), StringComparison.Ordinal);
     }
 
     public sealed class ReportingFactory : TestAppFactory

@@ -71,6 +71,11 @@ if (args is [CreateAdminCommand.Name, ..])
         app.Services, args, ResetPasswordCommand.ReadSecretFromConsole, Console.Out);
 }
 
+if (args is [TestAlertCommand.Name, ..])
+{
+    return await TestAlertCommand.RunAsync(app.Services, Console.Out);
+}
+
 app.MigrateDatabase();
 
 // HTTPS is terminated in front of the app (Fly.io's proxy in production),
