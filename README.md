@@ -2,19 +2,32 @@
 
 A daily workout tracker. Each user gets a custom plan built from an exercise library by rules, not AI. The app shows what to do each day, lets you log sets with one click, and tracks progress and streaks.
 
-> **Status:** In planning. Code is being built in stages. See the open issues and milestones.
+> **Status:** The features below are built and running on a staging site for the maintainer. There is no production site yet.
 
-## Features (planned)
+## Features
 
-- Daily workout view with prescribed sets, reps, and weight
-- One-click logging, with the option to adjust weight or reps
-- Plans built from a seeded exercise library, based on the focus you choose
-- Regenerate your plan at any time; the new plan starts the next day
-- Cardio logging for running, cycling, and walking
-- Progress history and a streak counter
-- Submit your own exercises, reviewed by the maintainer before they go live
+**Working out**
+- A daily workout view with sets, reps and weight
+- One-click logging, with the option to change weight or reps; your reps are remembered
+- Weight suggestions based on earlier sessions
+- A muscle map for each workout, and drawings showing how to do many of the exercises
+- Swap an exercise for today only
+- Cardio logging for running, cycling and walking
+
+**Plans**
+- Plans built by rules from an exercise library, based on your focus, training days, equipment and workout length
+- Edit your plan, or regenerate it; a new plan starts the next day
+- Suggest your own exercises, reviewed by the maintainer before they go live
+
+**Progress and account**
+- History and a streak counter
+- Pounds or kilograms, miles or kilometers
 - Installable as an app on your phone, with set logging that works offline
-- Account deletion from a settings page
+- Download your data or delete your account
+
+**Running it**
+- Invite codes while sign-ups are closed
+- [Database backups](docs/backups.md) and [server error alerts](docs/error-alerts.md), both off until their secrets are set
 
 ## Tech stack
 
