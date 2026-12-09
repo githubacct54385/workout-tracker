@@ -16,6 +16,7 @@ builder.Services.AddAppIdentity();
 builder.Services.AddSignInRateLimit();
 builder.Services.AddScoped<PasswordService>();
 builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<ExportService>();
 builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddSingleton<EmailOutbox>();
