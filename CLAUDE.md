@@ -18,6 +18,7 @@ Product names keep their own spelling (for example the .NET "code analysis" sett
 - Each user's data must stay isolated. A user can only read and change their own records.
 - Never commit secrets, keys or connection strings. Use environment variables or GitHub Actions secrets.
 - Ask the maintainer before changing the database schema or the deployment setup.
+- Record each new architectural decision in `docs/decisions/`, in the same pull request, and add it to the index there. Take the reasons from issues, pull requests and the maintainer; where none is recorded, ask, and mark it open.
 - Keep the full test run under 5 minutes. If it goes over, report it and suggest raising the budget by 30 or 60 seconds. The maintainer decides.
 
 ## Before opening a pull request

@@ -25,6 +25,8 @@ A daily workout tracker. Each user gets a custom plan built from an exercise lib
 - **Hosting:** Docker container on Fly.io
 - **CI/CD:** GitHub Actions
 
+Why each of these was chosen is written up in the [architecture decisions](docs/decisions/README.md).
+
 ## Project structure
 
 ```
