@@ -37,7 +37,7 @@ jobs:
           # Deploy exactly the commit CI tested.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      - uses: superfly/flyctl-actions/setup-flyctl@1.5
+      - uses: superfly/flyctl-actions/setup-flyctl@1.6
 
       # Builds the image on Fly.io's builder from deploy/Dockerfile.
       # --ha=false keeps it to one machine: SQLite can't be shared.
