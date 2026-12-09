@@ -14,6 +14,9 @@ primary_region = "lax"
   # Staging is just for the maintainer: no new accounts. Existing ones still
   # log in. Set to "true" and deploy to let someone else sign up.
   Registration__Open = "false"
+  # Names this site in error reports. Reports are sent only when the
+  # Sentry__Dsn secret is set (docs/error-alerts.md).
+  Sentry__Environment = "staging"
 
 [mounts]
   source = "data"

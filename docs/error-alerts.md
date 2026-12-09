@@ -1,0 +1,25 @@
+# Server error alerts
+
+When the server hits an error, it sends a report to [Sentry](https://sentry.io), which emails you. Alerts are **off** until the secret below is set.
+
+A report holds the kind of error, where in the code it happened, and the request's method and address. Error messages, logged values, query strings, cookies, headers, form contents and user details are removed first (`src/WorkoutTracker.Api/Monitoring/ErrorReporting.cs`). For the full message, look at `fly logs`.
+
+Not covered: errors that happen only in the browser, and the site being unreachable (see issue #94).
+
+## Set up (maintainer)
+
+1. Create a Sentry account on the free Developer plan, then a project for **ASP.NET Core**.
+2. Copy the project's DSN (**Project Settings** → **Client Keys**). Skip Sentry's code changes: the app already has them.
+3. Add it to Fly.io. This restarts the app. Type it in your own terminal; never commit it or paste it into a chat.
+
+   ```bash
+    fly secrets set --app workout-tracker-staging Sentry__Dsn=<dsn>
+   ```
+
+4. In the project's **Alerts**, check that a new issue sends you an email.
+
+## Turning alerts off
+
+```bash
+fly secrets unset Sentry__Dsn --app workout-tracker-staging
+```
