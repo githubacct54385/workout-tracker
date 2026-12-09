@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-09, after adding server error alerts._
+_Last updated: 2026-12-09, after adding the test alert command._
 
 ## How the tests run
 
@@ -328,6 +328,7 @@ These features aren't built yet, so they have no tests. Each one will add its te
 
 - When the server fails, the report sent to the error service says what kind of error it was and where, without email addresses, passwords, cookies, anything typed into a form, or the extra text after a "?" in an address.
 - The same is true when the app records an error itself rather than crashing.
+- The maintainer can send a test alert from the server, and is told if alerts are switched off.
 
 ## Privacy notice
 
