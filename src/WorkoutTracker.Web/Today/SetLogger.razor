@@ -1,3 +1,4 @@
+@using WorkoutTracker.Shared.Sets
 @inherits UnitsComponentBase
 @inject TodayClient TodayApi
 
@@ -5,9 +6,9 @@
    user's unit) and reps are filled in and can be changed first. The weight
    offered is the last weight logged today, else the weight picked on the
    weight suggestion, else the plan's weight, else the weight from last time;
-   with none, the user types a starting weight. The reps offered are the top
-   of the range; for a bodyweight exercise, the reps picked on the suggestion
-   (before the first set) or the first set's reps when higher.
+   with none, the user types a starting weight. The reps offered are the
+   user's own: those just logged, or last time's, set by set; the top of the
+   range with none, or after going up in weight (see OfferedReps).
    Exercises that lift no weight (bodyweight, or only a bench, rack or
    pull-up bar) have no weight field. The button says when the set finishes
    the exercise. *@
@@ -91,9 +92,8 @@
                 ?? ChosenWeightLb
                 ?? Exercise.WeightLb
                 ?? Exercise.LastTime?.Sets.LastOrDefault(s => s.WeightLb is not null)?.WeightLb;
-        var offeredReps = !IsBodyweight ? Exercise.MaxReps
-            : Exercise.LoggedSets.Count > 0 ? Math.Max(Exercise.MaxReps, Exercise.LoggedSets[0].Reps)
-            : ChosenReps ?? Exercise.MaxReps;
+        var offeredReps = OfferedReps.For(
+            Exercise.LoggedSets, Exercise.LastTime?.Sets ?? [], Exercise.MaxReps, pounds, ChosenWeightLb, ChosenReps);
         var key = $"{pounds}|{CurrentUnits.WeightUnit}|{offeredReps}|{Exercise.LoggedSets.Count}";
         if (key == offeredFor)
         {
