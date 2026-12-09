@@ -34,13 +34,21 @@
         setTimeout(function () { markSplash('is-slow'); }, 15000);
         // A file the app can't download shows up here rather than from Blazor.start().
         window.addEventListener('unhandledrejection', splashFailed);
+        // The security headers block onclick="..." and the like, so listen here instead.
+        document.addEventListener('click', function (event) {
+            if (event.target.closest('.splash-retry')) { location.reload(); }
+        });
+        document.addEventListener('error', function (event) {
+            if (event.target.src && event.target.src.indexOf('blazor.webassembly') >= 0) { splashFailed(); }
+        }, true);
     </script>
     <!-- Inter (body) and Space Grotesk (headings and numbers) from Google Fonts;
          app.css falls back to the system font when they can't load. They don't
          hold back the first paint: they apply once they arrive. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" media="print" id="fonts" />
+    <script>document.getElementById('fonts').addEventListener('load', function () { this.media = 'all'; });</script>
     <link rel="stylesheet" href="css/app.css" />
     <link href="manifest.webmanifest" rel="manifest" />
     <!-- The dumbbell logo: an SVG favicon for browsers, PNGs for home screens. -->
@@ -59,7 +67,7 @@
             </div>
             <p class="splash-slow" role="status">This is taking longer than usual. The server may still be waking up.</p>
             <p class="splash-failed" role="alert">The app couldn’t load. Check your connection and try again.</p>
-            <button type="button" class="splash-retry" onclick="location.reload()">Try again</button>
+            <button type="button" class="splash-retry">Try again</button>
         </div>
     </div>
 
@@ -68,7 +76,7 @@
         <a href="." class="reload">Reload</a>
         <span class="dismiss" role="button" aria-label="Dismiss">✕</span>
     </div>
-    <script src="_framework/blazor.webassembly.js" autostart="false" onerror="splashFailed()"></script>
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
     <script>
         window.Blazor?.start().catch(function (error) { console.error(error); splashFailed(); });
     </script>

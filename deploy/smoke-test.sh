@@ -62,6 +62,11 @@ for path in /_framework/blazor.webassembly.js /_framework/dotnet.js /manifest.we
   if [ "$code" = "200" ]; then pass "GET $path returns 200"; else fail "GET $path returns 200 (got $code)"; fi
 done
 
+headers="$(curl --silent --dump-header - --output /dev/null "${BASE}/" | tr '[:upper:]' '[:lower:]' || true)"
+for name in strict-transport-security content-security-policy x-content-type-options x-frame-options referrer-policy; do
+  if grep -q "^${name}:" <<<"$headers"; then pass "GET / sends ${name}"; else fail "GET / sends ${name}"; fi
+done
+
 code="$(status /api/does-not-exist)"
 if [ "$code" = "404" ]; then pass "GET /api/does-not-exist returns 404"; else fail "GET /api/does-not-exist returns 404 (got $code)"; fi
 

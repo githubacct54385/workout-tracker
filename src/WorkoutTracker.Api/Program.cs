@@ -2,6 +2,7 @@ using WorkoutTracker.Api.Commands;
 using WorkoutTracker.Api.Data;
 using WorkoutTracker.Api.Email;
 using WorkoutTracker.Api.Repositories;
+using WorkoutTracker.Api.Security;
 using WorkoutTracker.Api.Services;
 using WorkoutTracker.Api.Services.Planning;
 using WorkoutTracker.Shared.Dtos;
@@ -69,6 +70,8 @@ app.MigrateDatabase();
 
 // HTTPS is terminated in front of the app (Fly.io's proxy in production),
 // so the app itself only listens on HTTP and does not redirect.
+
+app.UseSecurityHeaders();
 
 // Serves the Blazor WebAssembly front end (including _framework files)
 // from the same host as the API.

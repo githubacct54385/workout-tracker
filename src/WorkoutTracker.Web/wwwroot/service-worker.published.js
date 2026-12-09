@@ -39,7 +39,9 @@ async function onActivate(event) {
 
 async function onFetch(event) {
     let cachedResponse = null;
-    if (event.request.method === 'GET') {
+    // The API is never answered from the cache, including when the browser opens it directly.
+    const isApi = new URL(event.request.url).pathname.startsWith('/api/');
+    if (event.request.method === 'GET' && !isApi) {
         // For all navigation requests, try to serve index.html from cache,
         // unless that request is for an offline resource.
         // If you need some URLs to be server-rendered, edit the following check to exclude those URLs
