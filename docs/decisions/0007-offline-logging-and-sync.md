@@ -1,6 +1,6 @@
 # 0007. Offline logging and sync
 
-**Status:** Accepted. The need and the conflict rule are **open**.
+**Status:** Accepted.
 
 ## Context
 
@@ -22,8 +22,8 @@ None recorded.
 
 ## Why
 
-- **Offline logging:** it is a planned feature in the [README](../../README.md). **Open:** the situation that makes it necessary.
-- **Latest save wins:** **Open:** the rule is recorded, but not the reason for it.
+- **Offline logging:** people use the app on their phones in gyms with poor reception.
+- **Latest save wins:** a simple rule for when one account is used on two devices. The maintainer doesn't think someone using two devices would mind the later save winning.
 
 ## Downsides
 

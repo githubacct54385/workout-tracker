@@ -1,6 +1,6 @@
 # 0004. Rules-based plan generation, with no AI
 
-**Status:** Accepted. The reason is **open**.
+**Status:** Accepted.
 
 ## Context
 
@@ -21,7 +21,7 @@ None recorded.
 
 ## Why
 
-**Open:** the rule is recorded, but not the reason for it.
+Cost. AI APIs charge per use, and the app is free for the maintainer and their friends, so costs should stay as close to zero as possible. The maintainer would be more comfortable using AI if the site had paid subscriptions.
 
 ## Downsides
 

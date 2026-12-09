@@ -1,6 +1,6 @@
 # 0002. SQLite with Entity Framework Core on one machine
 
-**Status:** Accepted. The reason for SQLite is **open**.
+**Status:** Accepted.
 
 ## Context
 
@@ -24,7 +24,8 @@ None recorded.
 
 - **Entity Framework Core:** it is the standard .NET convention, which the maintainer asked for.
 - **One machine:** this follows from SQLite, which only one machine can use here.
-- **Open:** why SQLite rather than a database server.
+- **SQLite:** the maintainer wanted a simple database that ships alongside the application, which isn't a large one.
+- **Docker:** they also wanted to practice running the application and its database together with Docker.
 
 ## Downsides
 

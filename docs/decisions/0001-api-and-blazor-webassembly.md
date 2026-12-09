@@ -1,6 +1,6 @@
 # 0001. ASP.NET Core API serving an installable Blazor WebAssembly app
 
-**Status:** Accepted. The reason is **open**.
+**Status:** Accepted.
 
 ## Context
 
@@ -21,7 +21,10 @@ None recorded.
 
 ## Why
 
-**Open:** no reason for choosing Blazor WebAssembly was recorded.
+In the maintainer's words, put briefly:
+
+- Most of their experience is in C#, and they find it easier to read and understand than JavaScript or TypeScript, which they also know.
+- They want to work as, and present themselves as, a C# and Blazor developer.
 
 ## Downsides
 

@@ -1,6 +1,6 @@
 # 0006. Fly.io staging that sleeps when idle, deployed by GitHub Actions
 
-**Status:** Accepted. The choice of Fly.io is **open**.
+**Status:** Accepted.
 
 ## Context
 
@@ -25,7 +25,7 @@ No other hosting service is recorded as considered.
 ## Why
 
 - **Sleeping when idle:** it keeps the cost down for a staging site.
-- **Open:** why Fly.io.
+- **Fly.io:** the maintainer knows Azure and had recently used Supabase and Cloudflare, and wanted to try something new. They asked for hosting that runs .NET 10 in Docker containers, and Fly.io was recommended.
 
 ## Downsides
 

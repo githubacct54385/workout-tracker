@@ -1,6 +1,6 @@
 # 0005. Cookie sign-in with ASP.NET Core Identity, and per-user data
 
-**Status:** Accepted. The choice of email and password is **open**.
+**Status:** Accepted.
 
 ## Context
 
@@ -27,7 +27,7 @@ Signing in with a social account was left out ([#6](https://github.com/githubacc
 - **`HttpOnly` cookie:** page scripts can't read it.
 - **Length rather than character mix:** it follows NIST guidance ([#13](https://github.com/githubacct54385/workout-tracker/pull/13)).
 - **Keys in the database:** sign-ins survive restarts and redeploys.
-- **Open:** why email and password rather than another sign-in service.
+- **Email and password:** this is a simple app, and ASP.NET Core Identity is safe enough when the usual standards are followed. The maintainer doesn't expect anyone to need Google or Apple sign-in here, though they might use it for another application.
 
 ## Downsides
 
