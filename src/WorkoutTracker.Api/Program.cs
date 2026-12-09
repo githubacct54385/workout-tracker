@@ -1,6 +1,7 @@
 using WorkoutTracker.Api.Commands;
 using WorkoutTracker.Api.Data;
 using WorkoutTracker.Api.Email;
+using WorkoutTracker.Api.Monitoring;
 using WorkoutTracker.Api.Repositories;
 using WorkoutTracker.Api.Security;
 using WorkoutTracker.Api.Services;
@@ -8,6 +9,8 @@ using WorkoutTracker.Api.Services.Planning;
 using WorkoutTracker.Shared.Dtos;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddErrorReporting();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options => ApiJson.Configure(options.JsonSerializerOptions));
