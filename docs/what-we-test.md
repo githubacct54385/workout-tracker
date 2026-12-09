@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding security headers._
+_Last updated: 2026-12-08, after adding account deletion._
 
 ## How the tests run
 
@@ -303,3 +303,13 @@ These features aren't built yet, so they have no tests. Each one will add its te
 - Every page and API answer tells the browser to use a secure connection, not to guess file types, not to show the app inside another site, and not to pass the page address to other sites.
 - The browser may only run the app's own code. The app still loads, signs up and navigates without the browser blocking anything.
 - The real Docker image sends these protections too.
+
+## Deleting an account
+
+- It takes the right password. A wrong one deletes nothing.
+- It removes the account and everything in it: units, plans, logged sets, swaps, cardio and exercise suggestions still waiting or turned down. The invite code stays used, without its note.
+- An exercise of theirs that was already approved stays in the shared library.
+- Nobody else's data changes.
+- Afterwards they are signed out and cannot log in again.
+- The admin account cannot be deleted this way.
+- In a real browser, Settings asks for the password and a tick box before deleting.

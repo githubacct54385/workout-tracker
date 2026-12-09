@@ -159,6 +159,26 @@ public sealed class CookieAuthenticationStateProvider(HttpClient http, DeviceSto
     public Task<AuthResult> ResetPasswordAsync(ResetPasswordRequest request) =>
         SendPasswordAsync("api/auth/reset-password", request, "Couldn't change your password. Please try again.");
 
+    /// <summary>Deletes the account, then drops everything this device keeps about it.</summary>
+    public async Task<AuthResult> DeleteAccountAsync(DeleteAccountRequest request)
+    {
+        var user = await store.GetAsync<CurrentUserResponse>(DeviceKeys.User);
+        var result = await SendPasswordAsync("api/auth/delete-account", request, "Couldn't delete your account. Please try again.");
+        if (result.Succeeded)
+        {
+            if (user is not null)
+            {
+                await store.RemoveAsync(DeviceKeys.Queue(user.Id));
+                await store.RemoveAsync(DeviceKeys.Swaps(user.Id));
+            }
+
+            await ForgetAsync();
+            NotifyAuthenticationStateChanged(Task.FromResult(SignedOut));
+        }
+
+        return result;
+    }
+
     public async Task<bool> IsForgotPasswordAvailableAsync()
     {
         try

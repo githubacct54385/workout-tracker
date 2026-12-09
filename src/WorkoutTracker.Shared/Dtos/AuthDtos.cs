@@ -96,3 +96,11 @@ public sealed record RegistrationStatusResponse(bool Open)
 
     public const string BadCodeMessage = "That invite code didn't work. Ask for a new one.";
 }
+
+/// <summary>The password again, to delete your own account.</summary>
+public sealed class DeleteAccountRequest
+{
+    [Required(ErrorMessage = "Enter your password.")]
+    [MaxLength(PasswordRules.MaximumLength)]
+    public string Password { get; set; } = string.Empty;
+}
