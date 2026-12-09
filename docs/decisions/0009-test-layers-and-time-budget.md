@@ -1,6 +1,6 @@
 # 0009. Three test layers and a 5-minute budget
 
-**Status:** Accepted. The reason for the 5-minute limit is **open**.
+**Status:** Accepted.
 
 ## Context
 
@@ -25,7 +25,8 @@ None recorded.
 
 - **Smoke test:** tests passed while the app loaded blank in the container, so the image itself has to be checked ([#14](https://github.com/githubacct54385/workout-tracker/pull/14)).
 - **Real SQLite files:** each test class also runs the startup migrations on an empty database ([#11](https://github.com/githubacct54385/workout-tracker/pull/11)).
-- **Open:** why 5 minutes.
+- **A test budget:** every change to the application should be tested, and a failure should keep the code off staging until the developer fixes it.
+- **5 minutes:** it is a guide rather than a strict rule. When a run takes longer, the coding agent says so, and the maintainer decides whether to raise it, only for a real need such as more tests. No reason was given for the number itself.
 
 ## Downsides
 
