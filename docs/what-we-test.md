@@ -4,7 +4,7 @@ A plain-English list of what the automated tests check, written for product mana
 
 **Keep this page current.** Every pull request that adds, changes or removes a test updates this page in the same pull request.
 
-_Last updated: 2026-12-08, after adding the privacy notice._
+_Last updated: 2026-12-09, after adding database backups._
 
 ## How the tests run
 
@@ -286,6 +286,7 @@ Every pull request also builds the real Docker image, starts it with an empty da
 - unknown API addresses give "not found"
 - you can sign up, see who's signed in, read your settings and log out
 - the app is still running afterwards and logged no errors
+- with backups on, an account is still there after the stored database is thrown away and the app starts again (a folder stands in for the real backup storage)
 
 ## Not tested yet
 

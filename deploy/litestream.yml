@@ -1,0 +1,20 @@
+# Copies the SQLite database to S3-compatible storage (Cloudflare R2 on staging)
+# while the app runs. Used by deploy/entrypoint.sh only when LITESTREAM_BUCKET is
+# set. The bucket, endpoint and keys are Fly.io secrets, never written here; the
+# keys are read from LITESTREAM_ACCESS_KEY_ID and LITESTREAM_SECRET_ACCESS_KEY.
+# Setup and restore steps: docs/backups.md
+
+snapshot:
+  interval: 24h
+  # Copies older than 30 days are deleted. The privacy notice says the same.
+  retention: 720h
+
+dbs:
+  - path: ${DATABASE_PATH}
+    replica:
+      type: s3
+      bucket: ${LITESTREAM_BUCKET}
+      path: database
+      endpoint: ${LITESTREAM_ENDPOINT}
+      region: auto
+      sync-interval: 10s

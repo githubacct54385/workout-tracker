@@ -28,8 +28,16 @@ VOLUME /data
 
 COPY --from=build /app .
 
+# Litestream backs the database up while the app runs (see deploy/entrypoint.sh).
+COPY --from=litestream/litestream:0.5.19-scratch /usr/local/bin/litestream /usr/local/bin/litestream
+COPY deploy/litestream.yml /etc/litestream.yml
+COPY --chmod=755 deploy/entrypoint.sh /usr/local/bin/entrypoint.sh
+# DATABASE_PATH must name the same file as ConnectionStrings__Default.
+ENV DATABASE_PATH=/data/workouttracker.db
+ENV LITESTREAM_CONFIG=/etc/litestream.yml
+
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 
 USER $APP_UID
-ENTRYPOINT ["dotnet", "WorkoutTracker.Api.dll"]
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
