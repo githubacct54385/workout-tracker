@@ -231,7 +231,7 @@ All changes go through a pull request. Checks run on every new commit: a secrets
 
 ## Privacy
 
-This app stores your account details and workout data. You can delete your account and all your data from the settings page.
+This app stores your account details and workout data. From the settings page you can download your data or delete your account and your data (the admin account is managed on the server). Exercises you suggested that were approved stay in the shared library, without your name. The app has a fuller notice at `/privacy`.
 
 ## License
 

@@ -12,6 +12,9 @@ public class DeleteAccountBrowserTests(BrowserFixture browser) : IClassFixture<B
         await page.SetViewportSizeAsync(390, 844);
         var email = $"browser-{Guid.NewGuid():N}@example.test";
         await page.GotoAsync("register");
+        await page.GetByRole(AriaRole.Link, new() { Name = "What we store about you" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Privacy" })).ToBeVisibleAsync();
+        await page.GotoAsync("register");
         await page.GetByLabel("Email").FillAsync(email);
         await page.GetByLabel("Password").FillAsync("correct horse battery");
         await page.GetByRole(AriaRole.Button, new() { Name = "Create account" }).ClickAsync();
