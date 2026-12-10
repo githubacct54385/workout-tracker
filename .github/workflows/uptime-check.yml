@@ -1,0 +1,37 @@
+name: Uptime check
+
+# Checks once an hour that the production site answers on /api/health, and
+# fails if it doesn't, which makes GitHub email the maintainer. Once an hour,
+# not more often: each check wakes the machine, which then stops again after a
+# few idle minutes. Setup and alerts: docs/error-alerts.md
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: Check production is up
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Allows up to 2 minutes, because a sleeping machine needs a few seconds
+      # to start.
+      - name: Check /api/health
+        run: |
+          if [ -z "$APP" ]; then
+            echo "The repository variable FLY_PRODUCTION_APP is not set." >&2
+            exit 1
+          fi
+          for i in $(seq 1 20); do
+            if curl --silent --fail --max-time 10 "https://$APP.fly.dev/api/health" | grep -q '"status":"Healthy"'; then
+              echo "Production is up."; exit 0
+            fi
+            sleep 6
+          done
+          echo "Production did not report healthy within 2 minutes: https://$APP.fly.dev/api/health" >&2
+          exit 1
+        env:
+          APP: ${{ vars.FLY_PRODUCTION_APP }}
