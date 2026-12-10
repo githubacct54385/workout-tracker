@@ -85,22 +85,54 @@ On GitHub, open **Actions** → **Deploy to production** → **Run workflow** on
 
 ## 8. Copy the staging data
 
-The staging accounts and workouts come across once, after the first deploy. Log nothing on production until this is done: the copy replaces its database.
+The staging accounts and workouts come across once, after the first deploy. This copies the database straight from the staging machine, so it needs no Cloudflare keys. Log nothing on staging or production until it is done: the copy replaces production's database.
 
-1. On your computer, download the latest staging copy, with the **staging** bucket's four values set as environment variables ([backups.md](backups.md), "Try a restore on your computer"):
-
-   ```bash
-   DATABASE_PATH=staging.db litestream restore -config deploy/litestream.yml staging.db
-   ```
-
-2. Upload it to production:
+1. Open https://workout-tracker-staging.fly.dev so the staging machine is awake.
+2. In a new, empty folder on your computer, download the database and its recent-changes file:
 
    ```bash
-   fly ssh sftp put staging.db /data/restored.db --app <app>
+   fly ssh sftp get /data/workouttracker.db staging.db --app workout-tracker-staging
+   fly ssh sftp get /data/workouttracker.db-wal staging.db-wal --app workout-tracker-staging
    ```
 
-3. Swap the files and restart, as in [backups.md](backups.md), "The data is wrong", steps 3 and 4, with `--app <app>`.
-4. Check the site, then delete `staging.db` from your computer and `/data/old` from the machine.
+   If the second command says the file doesn't exist, that's fine.
+
+3. Combine them into one clean file and check it. The second command should print `ok`.
+
+   ```bash
+   sqlite3 staging.db "VACUUM INTO 'export.db'"
+   sqlite3 export.db "PRAGMA integrity_check"
+   ```
+
+4. Open `https://<app>.fly.dev` so the production machine is awake, then upload the file:
+
+   ```bash
+   fly ssh sftp put export.db /data/restored.db --app <app>
+   ```
+
+5. Open a shell on production, swap the files, keeping the old ones, and leave:
+
+   ```bash
+   fly ssh console --app <app>
+   cd /data
+   mkdir old
+   mv workouttracker.db* old/
+   mv restored.db workouttracker.db
+   chown --reference=old/workouttracker.db workouttracker.db
+   exit
+   ```
+
+6. Restart straight away:
+
+   ```bash
+   fly apps restart <app>
+   ```
+
+7. Open the site, sign in and check your workouts are there. Then delete the files in the folder on your computer (they hold account data), and the old copy on the machine:
+
+   ```bash
+   fly ssh console --app <app> -C "rm -rf /data/old"
+   ```
 
 This also copies the staging admin account and any unused invite codes. Workouts logged on staging after the copy stay on staging.
 
@@ -114,7 +146,7 @@ This also copies the staging admin account and any unused invite codes. Workouts
    fly ssh console --app <app> --user app -C "dotnet /app/WorkoutTracker.Api.dll test-alert"
    ```
 
-4. Try one restore on your computer from the **production** bucket, as in step 8.1, then delete the file.
+4. Try one restore on your computer from the **production** bucket, as in [backups.md](backups.md), "Try a restore on your computer", then delete the file.
 5. Sign in with your staging admin account, which came across in step 8. Only if it didn't, create one:
 
    ```bash
