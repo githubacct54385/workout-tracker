@@ -1,6 +1,6 @@
 # 0012. An hourly uptime check from GitHub Actions
 
-**Status:** Proposed. The maintainer has to choose the service and the cost ([#94](https://github.com/githubacct54385/workout-tracker/issues/94)).
+**Status:** Accepted.
 
 ## Context
 
@@ -12,11 +12,12 @@ The maintainer wants to hear when the production site is unreachable ([#94](http
 - It allows 2 minutes, for the machine to start. If the site isn't healthy by then, the run fails and GitHub emails the maintainer.
 - Staging is not checked.
 
-**Who chose:** a coding agent proposed it; waiting for the maintainer.
+**Who chose:** a coding agent proposed it, and the maintainer chose it over a Sentry uptime monitor and no check.
 
 ## Other options
 
 - A Sentry uptime monitor, which can check hourly, next to the error alerts ([0010](0010-error-alerts-with-sentry.md)).
+- No uptime check, relying on error alerts only.
 - A check every few minutes from an uptime service, which would keep the machine awake.
 
 ## Why
