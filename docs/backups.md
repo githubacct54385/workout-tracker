@@ -52,13 +52,23 @@ Nothing to do. When the app starts and there is no database, it downloads the la
 
 ## Try a restore on your computer
 
-This downloads the latest copy without touching the site. It needs `brew install benbjohnson/litestream/litestream` and the four values above set as environment variables.
+This downloads the latest copy without touching the site. It needs `brew install benbjohnson/litestream/litestream`, and the bucket's four values: the bucket name, the S3 endpoint (`https://<account-id>.r2.cloudflarestorage.com`, without the bucket name), and an access key ID and secret. Cloudflare shows a secret only once; if you don't have it, create a new R2 API token for the bucket (**Object Read** is enough) and delete it afterwards.
+
+From the repository folder, run these one at a time. Each `read` waits for you to type a value; the secret isn't shown, and none of them goes into your shell history.
 
 ```bash
+printf 'Bucket: '; read LITESTREAM_BUCKET
+printf 'Endpoint: '; read LITESTREAM_ENDPOINT
+printf 'Access key ID: '; read LITESTREAM_ACCESS_KEY_ID
+printf 'Secret access key: '; stty -echo; read LITESTREAM_SECRET_ACCESS_KEY; stty echo; echo
+export LITESTREAM_BUCKET LITESTREAM_ENDPOINT LITESTREAM_ACCESS_KEY_ID LITESTREAM_SECRET_ACCESS_KEY
 DATABASE_PATH=restored.db litestream restore -config deploy/litestream.yml restored.db
+sqlite3 restored.db "PRAGMA integrity_check"
 ```
 
-The file holds real account data, so delete it when you're done.
+The last command should print `ok`. The file holds real account data, so delete it (`rm restored.db*`) and close the terminal window, which clears the values.
+
+Without the four values, `litestream restore` stops with "bucket required for s3 replica".
 
 ## Turning backups off
 
