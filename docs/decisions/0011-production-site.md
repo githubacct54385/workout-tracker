@@ -37,5 +37,5 @@ Friends should use a site that is separate from staging, where changes are tried
 
 - The first visit after a quiet spell waits for the machine to start: 6.2 seconds was measured on staging ([#67](https://github.com/githubacct54385/workout-tracker/pull/67)).
 - A frequent uptime check would keep the machine awake, so [#94](https://github.com/githubacct54385/workout-tracker/issues/94) needs another approach.
-- Backups run only while the machine is awake; the daily full copy is skipped on days nobody uses the site.
+- Backups run only while the machine is awake. Changes only happen then, but Litestream's periodic full copies are also taken only then.
 - Deploying to production is a manual step, so it can fall behind staging.
