@@ -12,12 +12,11 @@ The plan is issue [#114](https://github.com/githubacct54385/workout-tracker/issu
 | App name | `workout-tracker-staging` | the GitHub variable `FLY_PRODUCTION_APP` |
 | Deploys | every merge to `master` once CI passes | only when the maintainer starts and approves it |
 | Deploy token | secret `FLY_API_TOKEN` | secret `FLY_PRODUCTION_API_TOKEN`, in the `production` environment |
-| Machine | stops when idle | always running |
 | Backups | its own R2 bucket | its own, separate R2 bucket |
 | Error alerts | Sentry, environment `staging` | the same Sentry project, environment `production` |
 | Sign-up | invite code only | invite code only |
 
-Region (`lax`), volume, health check and image are the same.
+Region (`lax`), volume, health check, image and the machine stopping when idle are the same. The first visit after a quiet spell waits a few seconds for the machine to start.
 
 ## Before you start
 
@@ -129,5 +128,6 @@ Optional: to send reset links by email, set the mail settings from the README wi
 ## Afterwards
 
 - To deploy a change: merge it, check it on staging, then run **Deploy to production** and approve it.
-- The uptime check on `/api/health` is issue [#94](https://github.com/githubacct54385/workout-tracker/issues/94).
+- The uptime check on `/api/health` is issue [#94](https://github.com/githubacct54385/workout-tracker/issues/94). A frequent check would keep the machine awake, so it has to be infrequent or run on a different signal.
+- Backups run only while the machine is awake. That is when changes happen, so nothing is missed, but the daily full copy is taken only on days someone uses the site.
 - The deploy token expires after a year. Create a new one as in step 4.

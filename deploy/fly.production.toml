@@ -27,11 +27,12 @@ primary_region = "lax"
 [http_service]
   internal_port = 8080
   force_https = true
-  # Unlike staging, the machine keeps running, so friends never wait for it to
-  # start and an uptime check can ping it.
-  auto_stop_machines = "off"
+  # Like staging: stop the machine when nobody is using the site, and start it
+  # again on the next visit (a few seconds' wait). Keeps the cost down for a
+  # site used by a few friends. Set "off" and 1 to keep it always running.
+  auto_stop_machines = "stop"
   auto_start_machines = true
-  min_machines_running = 1
+  min_machines_running = 0
 
   [[http_service.checks]]
     method = "GET"
