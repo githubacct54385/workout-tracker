@@ -160,6 +160,6 @@ Optional: to send reset links by email, set the mail settings from the README wi
 ## Afterwards
 
 - To deploy a change: merge it, check it on staging, then run **Deploy to production** and approve it.
-- The uptime check on `/api/health` is issue [#94](https://github.com/githubacct54385/workout-tracker/issues/94). A frequent check would keep the machine awake, so it has to be infrequent or run on a different signal.
+- An hourly uptime check on `/api/health` emails you if the site is down ([error-alerts.md](error-alerts.md#uptime-check)). It runs only hourly so the machine can sleep in between.
 - Backups run only while the machine is awake. That is when changes happen, so nothing is missed. Litestream's periodic full copies are also taken only while it is awake; the restore test in step 9 checks the copies work.
 - The deploy token expires after a year. Create a new one as in step 4.

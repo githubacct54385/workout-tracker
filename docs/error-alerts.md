@@ -4,7 +4,7 @@ When the server hits an error, it sends a report to [Sentry](https://sentry.io),
 
 A report holds the kind of error, where in the code it happened, and the request's method and address. Error messages, logged values, query strings, cookies, headers, form contents and user details are removed first (`src/WorkoutTracker.Api/Monitoring/ErrorReporting.cs`). For the full message, look at `fly logs`.
 
-Not covered: errors that happen only in the browser, and the site being unreachable (see issue #94).
+Not covered: errors that happen only in the browser. The site being unreachable is covered by the [uptime check](#uptime-check) below.
 
 ## Set up (maintainer)
 
@@ -30,3 +30,14 @@ Not covered: errors that happen only in the browser, and the site being unreacha
 ```bash
 fly secrets unset Sentry__Dsn --app workout-tracker-staging
 ```
+
+## Uptime check
+
+Once an hour, GitHub Actions asks the production site for `/api/health` (`.github/workflows/uptime-check.yml`). If the site doesn't report healthy within 2 minutes, the run fails and GitHub emails you. It sends no data, only a request for the health page.
+
+It runs hourly, not more often, because each check wakes the machine, which then stops again after a few idle minutes. That costs a few cents a month. A site that goes down can take up to an hour to be noticed.
+
+- **Getting the email:** on GitHub, open your **Settings** → **Notifications** → **System** → **Actions**, and turn on email for failed workflows. GitHub sends a scheduled workflow's failures to the person who last changed its schedule.
+- **Running it now:** **Actions** → **Uptime check** → **Run workflow**.
+- **Pauses:** GitHub turns scheduled workflows off after 60 days with no commits to the repository, and emails a warning first. Turn it back on from the Actions tab.
+- **Turning it off:** **Actions** → **Uptime check** → **⋯** → **Disable workflow**.
