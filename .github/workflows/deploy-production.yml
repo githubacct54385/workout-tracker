@@ -1,0 +1,90 @@
+name: Deploy to production
+
+# Deploys master to the production site. It never runs on its own: the
+# maintainer starts it from the Actions tab ("Run workflow"), and then approves
+# it, because the "production" environment requires a reviewer.
+#
+# Needs, set up by the maintainer (docs/production-setup.md):
+#   - the repository variable FLY_PRODUCTION_APP, the production app's name
+#   - the "production" environment, with the maintainer as required reviewer
+#   - the environment secret FLY_PRODUCTION_API_TOKEN, a deploy token for that app
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+# One deploy at a time; a newer one waits instead of cancelling a deploy halfway.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the commit can go to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the app name is set
+        run: |
+          if [ -z "$APP" ]; then
+            echo "Set the repository variable FLY_PRODUCTION_APP to the production app's name first." >&2
+            exit 1
+          fi
+        env:
+          APP: ${{ vars.FLY_PRODUCTION_APP }}
+
+      - name: Check it is master
+        if: github.ref != 'refs/heads/master'
+        run: |
+          echo "Only master goes to production. Run this workflow on master." >&2
+          exit 1
+
+      # The same commit has already reached staging, which deploys every
+      # master commit that passes CI.
+      - name: Check CI passed on this commit
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq '.total_count')
+          if [ "$passed" -lt 1 ]; then
+            echo "CI has not passed on $GITHUB_SHA yet. Wait for it, then run this again." >&2
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  deploy:
+    name: Deploy to Fly.io
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Waits here for the maintainer's approval.
+    environment:
+      name: production
+      url: https://${{ vars.FLY_PRODUCTION_APP }}.fly.dev
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: superfly/flyctl-actions/setup-flyctl@1.6
+
+      # Builds the image on Fly.io's builder from deploy/Dockerfile.
+      # --ha=false keeps it to one machine: SQLite can't be shared.
+      - name: Deploy
+        run: flyctl deploy . --config deploy/fly.production.toml --dockerfile deploy/Dockerfile --app "$APP" --ha=false --remote-only
+        env:
+          APP: ${{ vars.FLY_PRODUCTION_APP }}
+          FLY_API_TOKEN: ${{ secrets.FLY_PRODUCTION_API_TOKEN }}
+
+      - name: Check the site is healthy
+        run: |
+          for i in $(seq 1 20); do
+            if curl --silent --fail "https://$APP.fly.dev/api/health" | grep -q '"status":"Healthy"'; then
+              echo "Production is healthy."; exit 0
+            fi
+            sleep 6
+          done
+          echo "Production did not report healthy within 2 minutes." >&2
+          exit 1
+        env:
+          APP: ${{ vars.FLY_PRODUCTION_APP }}

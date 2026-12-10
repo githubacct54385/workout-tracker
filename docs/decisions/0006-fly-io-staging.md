@@ -32,4 +32,4 @@ No other hosting service is recorded as considered.
 - The first visit after a quiet spell waits for the machine to start: 6.2 seconds was measured in [#67](https://github.com/githubacct54385/workout-tracker/pull/67).
 - Regular health pings would keep it awake, which blocks uptime checks ([0010](0010-error-alerts-with-sentry.md)).
 - A merge reaches staging with no separate approval step; the pull request review and CI are the gate.
-- There is no production site yet.
+- There was no production site; [0011](0011-production-site.md) adds one.
