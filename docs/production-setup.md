@@ -21,7 +21,7 @@ Region (`lax`), volume, health check and image are the same.
 
 ## Before you start
 
-Pick the app name. It becomes the address, `https://<app-name>.fly.dev`, and must be unique across Fly.io. Below, replace `<app>` with it everywhere.
+The app name is `workout-tracker`, so the address is https://workout-tracker.fly.dev. Below, `<app>` stands for it. If `fly apps create` says the name is taken, pick another, use it everywhere instead, and update [0011](decisions/0011-production-site.md).
 
 You need the `fly` and `gh` command-line tools, signed in (see [fly-io-setup.md](fly-io-setup.md), steps 2 and 3).
 
@@ -84,9 +84,9 @@ Use the same Sentry project and DSN as staging:
 
 On GitHub, open **Actions** → **Deploy to production** → **Run workflow** on `master`, then **Review deployments** → **Approve**. The workflow checks that CI passed on the commit, deploys, and waits for `/api/health` to report healthy.
 
-## 8. Copy the staging data (only if you choose to)
+## 8. Copy the staging data
 
-Skip this to start with an empty database. To bring the staging accounts and workouts across, after the first deploy:
+The staging accounts and workouts come across once, after the first deploy. Log nothing on production until this is done: the copy replaces its database.
 
 1. On your computer, download the latest staging copy, with the **staging** bucket's four values set as environment variables ([backups.md](backups.md), "Try a restore on your computer"):
 
@@ -103,7 +103,7 @@ Skip this to start with an empty database. To bring the staging accounts and wor
 3. Swap the files and restart, as in [backups.md](backups.md), "The data is wrong", steps 3 and 4, with `--app <app>`.
 4. Check the site, then delete `staging.db` from your computer and `/data/old` from the machine.
 
-This also copies the staging admin account and any unused invite codes.
+This also copies the staging admin account and any unused invite codes. Workouts logged on staging after the copy stay on staging.
 
 ## 9. Check it works
 
@@ -116,7 +116,7 @@ This also copies the staging admin account and any unused invite codes.
    ```
 
 4. Try one restore on your computer from the **production** bucket, as in step 8.1, then delete the file.
-5. Create the admin account (skip if you copied the staging data and want to keep its admin):
+5. Sign in with your staging admin account, which came across in step 8. Only if it didn't, create one:
 
    ```bash
    fly ssh console --app <app> --user app --pty -C "dotnet /app/WorkoutTracker.Api.dll create-admin admin@example.com"

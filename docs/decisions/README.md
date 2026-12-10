@@ -14,7 +14,7 @@ One short record for each decision that shapes this project: the context, what w
 | [0008](0008-litestream-backups-to-r2.md) | Database backups with Litestream to Cloudflare R2 | Recorded |
 | [0009](0009-test-layers-and-time-budget.md) | Three test layers and a 5-minute budget | Recorded |
 | [0010](0010-error-alerts-with-sentry.md) | Server error alerts with Sentry | Recorded |
-| [0011](0011-production-site.md) | A separate production site, deployed only with the maintainer's approval | Partly open |
+| [0011](0011-production-site.md) | A separate production site, deployed only with the maintainer's approval | Partly recorded |
 
 ## How to read them
 
