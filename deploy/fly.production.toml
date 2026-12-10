@@ -1,0 +1,47 @@
+# Fly.io config for the production site, where friends use the app.
+# The staging site has its own config, deploy/fly.toml.
+#
+# The app name is not written here. It is set once, as the GitHub Actions
+# variable FLY_PRODUCTION_APP, and passed with --app. Setup steps:
+# docs/production-setup.md
+#
+# Deployed by .github/workflows/deploy-production.yml, only when the maintainer
+# starts and approves it. To deploy by hand from the repository root:
+#   fly deploy . --config deploy/fly.production.toml --dockerfile deploy/Dockerfile --ha=false --app <production-app-name>
+
+primary_region = "lax"
+
+[env]
+  # SQLite lives on the "data" volume, so it survives deploys and restarts.
+  ConnectionStrings__Default = "Data Source=/data/workouttracker.db"
+  # Sign-up by invite code only. The admin creates codes on the Admin page.
+  Registration__Open = "false"
+  # Names this site in error reports, which go to the same Sentry project as
+  # staging. Reports are sent only when the Sentry__Dsn secret is set.
+  Sentry__Environment = "production"
+
+[mounts]
+  source = "data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Like staging: stop the machine when nobody is using the site, and start it
+  # again on the next visit (a few seconds' wait). Keeps the cost down for a
+  # site used by a few friends. Set "off" and 1 to keep it always running.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+# SQLite allows only one machine, with one volume.
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
