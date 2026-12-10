@@ -13,7 +13,7 @@ on:
 
 permissions:
   contents: read
-  actions: read
+  checks: read
 
 # One deploy at a time; a newer one waits instead of cancelling a deploy halfway.
 concurrency:
@@ -43,13 +43,17 @@ jobs:
 
       # The same commit has already reached staging, which deploys every
       # master commit that passes CI.
+      # Reads the commit's check results, which show both CI jobs. (Listing
+      # CI workflow runs by commit found none, even when CI had passed.)
       - name: Check CI passed on this commit
         run: |
-          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq '.total_count')
-          if [ "$passed" -lt 1 ]; then
-            echo "CI has not passed on $GITHUB_SHA yet. Wait for it, then run this again." >&2
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions" and .conclusion == "success" and (.name == "Build and test" or .name == "Docker smoke test")) | .name] | unique | length')
+          if [ "$passed" -lt 2 ]; then
+            echo "CI has not passed on $GITHUB_SHA yet (Build and test, and Docker smoke test). Wait for it, then run this again." >&2
             exit 1
           fi
+          echo "CI passed on $GITHUB_SHA."
         env:
           GH_TOKEN: ${{ github.token }}
 
