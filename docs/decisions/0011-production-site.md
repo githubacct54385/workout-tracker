@@ -9,7 +9,7 @@ Friends should use a site that is separate from staging, where changes are tried
 ## Decision
 
 - A second Fly.io app in `lax`, with its own volume and database ([`fly.production.toml`](../../deploy/fly.production.toml)).
-- The app is `workout-tracker`, at https://workout-tracker.fly.dev. The name is set once, as the GitHub Actions variable `FLY_PRODUCTION_APP`, not in the repository.
+- The app is `workout-tracker-prod`, at https://workout-tracker-prod.fly.dev. The name is set once, as the GitHub Actions variable `FLY_PRODUCTION_APP`, not in the repository.
 - The staging accounts and workouts are copied to production once, at setup, because the workouts logged on staging are real.
 - Staging still deploys on every merge to `master`. Production deploys only when the maintainer starts the workflow and approves it in the `production` environment, and only a `master` commit that passed CI ([`deploy-production.yml`](../../.github/workflows/deploy-production.yml)).
 - Production has its own deploy token, kept as an environment secret.

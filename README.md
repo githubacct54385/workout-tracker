@@ -4,7 +4,7 @@
 
 Workout Tracker is a web app (an installable PWA) that tells you what to do in the gym each day and makes logging it quick. You pick a focus, your training days, how long you have and the equipment you own, and it builds a plan from an exercise library by fixed rules, not AI. Then you log each set with one tap, and it tracks your progress and your streak.
 
-**Live at [workout-tracker.fly.dev](https://workout-tracker.fly.dev).** It is used by its owner and a few friends. Sign-up is by invite code only, so you can't make an account without one. The code is public so you can read it, or run your own copy.
+**Live at [workout-tracker-prod.fly.dev](https://workout-tracker-prod.fly.dev).** It is used by its owner and a few friends. Sign-up is by invite code only, so you can't make an account without one. The code is public so you can read it, or run your own copy.
 
 **Status:** in production since December 2026, with a staging site in front of it. Every merge goes to staging; production deploys only when the owner starts and approves it. The site sleeps when nobody is using it, so the first visit after a quiet spell takes a few seconds.
 
@@ -118,7 +118,7 @@ docs/                          Guides, decisions and screenshots
 
 ## Privacy
 
-The app stores your email, your password in a scrambled form, your settings, plans, workouts and cardio, and any exercises you suggest. There are no ads or tracking. Other users can't see your account or workouts. From Settings you can download your data or delete your account; copies in the server backups last about 30 more days. Exercises you suggested that were approved stay in the shared library, without your name. The full notice is at [/privacy](https://workout-tracker.fly.dev/privacy) on the site.
+The app stores your email, your password in a scrambled form, your settings, plans, workouts and cardio, and any exercises you suggest. There are no ads or tracking. Other users can't see your account or workouts. From Settings you can download your data or delete your account; copies in the server backups last about 30 more days. Exercises you suggested that were approved stay in the shared library, without your name. The full notice is at [/privacy](https://workout-tracker-prod.fly.dev/privacy) on the site.
 
 No real data is stored in this repository. Tests and screenshots use made-up data.
 

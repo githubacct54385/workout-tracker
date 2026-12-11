@@ -20,7 +20,7 @@ Region (`lax`), volume, health check, image and the machine stopping when idle a
 
 ## Before you start
 
-The app name is `workout-tracker`, so the address is https://workout-tracker.fly.dev. Below, `<app>` stands for it. If `fly apps create` says the name is taken, pick another, use it everywhere instead, and update [0011](decisions/0011-production-site.md).
+The app name is `workout-tracker-prod`, so the address is https://workout-tracker-prod.fly.dev. Below, `<app>` stands for it. If you ever move production to another app name, use it everywhere instead, and update [0011](decisions/0011-production-site.md).
 
 You need the `fly` and `gh` command-line tools, signed in (see [fly-io-setup.md](fly-io-setup.md), steps 2 and 3).
 
