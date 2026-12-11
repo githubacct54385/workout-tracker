@@ -13,7 +13,7 @@ namespace WorkoutTracker.BrowserTests;
 /// Each test gets its own browser context (its own cookies) from <see cref="NewPageAsync"/>.
 /// </summary>
 /// <remarks>
-/// Chromium must be installed first; see "Testing" in the README.
+/// Chromium must be installed first; see "Browser tests" in docs/development.md.
 /// </remarks>
 public sealed class BrowserFixture : IAsyncLifetime, IDisposable
 {

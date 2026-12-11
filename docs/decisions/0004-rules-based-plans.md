@@ -11,7 +11,7 @@ Each user gets a weekly plan built from the exercise library and their choices: 
 - Fixed rules build the plan. No AI model is used, for plans, swaps or weight suggestions.
 - The same inputs and seed give the same plan, with no hidden randomness ([#17](https://github.com/githubacct54385/workout-tracker/issues/17)).
 - The generator has no database or HTTP dependencies.
-- The rules are written out in the [README](../../README.md#plan-rules).
+- The rules are written out in [Plan rules](../plan-rules.md).
 
 **Who chose:** the maintainer ([CLAUDE.md](../../CLAUDE.md)). The sets, reps and split were proposed by a coding agent and accepted by the maintainer in [#17](https://github.com/githubacct54385/workout-tracker/issues/17).
 

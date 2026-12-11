@@ -155,7 +155,7 @@ This also copies the staging admin account and any unused invite codes. Workouts
 
 6. Sign in as the admin and create an invite code for the first friend.
 
-Optional: to send reset links by email, set the mail settings from the README with `fly secrets set --app <app>`, with `Email__PublicUrl=https://<app>.fly.dev/`.
+Optional: to send reset links by email, set the mail settings from [running-the-site.md](running-the-site.md#reset-a-forgotten-password) with `fly secrets set --app <app>`, with `Email__PublicUrl=https://<app>.fly.dev/`.
 
 ## Afterwards
 
